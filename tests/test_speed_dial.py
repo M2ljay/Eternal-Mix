@@ -148,23 +148,64 @@ class ExtractionTests(unittest.TestCase):
 
 
 class HistoryTests(unittest.TestCase):
-    def test_most_recent_distinct_albums_songs_episodes_and_artists(self):
+    def test_most_recent_distinct_albums_songs_and_episodes(self):
         items, counts = sd.history_items(fx.history_tracks())
         self.assertEqual([(item["type"], item["id"]) for item in items], [
             ("album", "MPREb_hist0000001"),
-            ("artist", "UCchillsatellite000000000"),  # behind three albums: a tile of its own, after its newest
             ("song", "hist0000003"),                  # a music video without an album
             ("episode", "hist0000004"),
             ("album", "MPREb_hist0000002"),
             ("album", "MPREb_hist0000003"),
         ])
-        self.assertEqual(counts, {"tracks": 8, "album": 3, "song": 1, "episode": 1, "artist": 1})
-        album, artist, song, episode = items[0], items[1], items[2], items[3]
+        # No picture of the artist itself: no artist tile, never one with an album's cover.
+        self.assertEqual(counts, {"tracks": 8, "album": 3, "song": 1, "episode": 1, "artist": 0})
+        album, song, episode = items[0], items[1], items[2]
         self.assertEqual((album["title"], album["subtitle"], album["browseId"]), ("Sentiment", "Album • Chill Satellite", "MPREb_hist0000001"))
-        self.assertEqual((artist["title"], artist["browseId"]), ("Chill Satellite", "UCchillsatellite000000000"))
         self.assertEqual((song["videoId"], song["subtitle"]), ("hist0000003", "Song • yetep"))
         self.assertEqual((episode["videoId"], episode["subtitle"]), ("hist0000004", "Episode • The Daily Show"))
         self.assertFalse(any(item["pinned"] for item in items))
+
+    def test_an_artist_with_three_entries_is_a_candidate(self):
+        self.assertEqual(sd.history_artist_candidates(fx.history_tracks()),
+                         [{"id": "UCchillsatellite000000000", "name": "Chill Satellite"}])
+        self.assertEqual(sd.history_artist_candidates(None), [])
+
+    def test_no_artist_tile_when_it_would_sit_beside_its_own_albums(self):
+        # Three of five tiles are the band's: every free place touches one of them.
+        pictures = {"UCchillsatellite000000000": fx.artist_picture("chill")}
+        items, counts = sd.history_items(fx.history_tracks(), artist_images=pictures)
+        self.assertEqual(counts["artist"], 0)
+        self.assertNotIn("artist", [item["type"] for item in items])
+
+    def test_an_artist_tile_has_its_own_picture_and_never_sits_beside_its_albums(self):
+        tracks = fx.spread_history_tracks()
+        pictures = {fx.BAND[1]: fx.artist_picture("band")}
+        items, counts = sd.history_items(tracks, artist_images=pictures)
+        self.assertEqual(counts["artist"], 1)
+        kinds = [(item["type"], item["id"]) for item in items]
+        position = kinds.index(("artist", fx.BAND[1]))
+        self.assertEqual(position, 2)
+        artist = items[position]
+        self.assertTrue(artist["thumbnails"][-1]["url"].startswith("https://lh3.googleusercontent.com/artist-band="))
+        band_positions = [index for index, item in enumerate(items) if item["subtitle"].endswith(fx.BAND[0]) and item["type"] != "artist"]
+        for neighbour in (position - 1, position + 1, position - 3, position + 3):
+            self.assertNotIn(neighbour, band_positions)
+        # No tile shows the same picture as another.
+        bases = [sd._image_base(item["thumbnails"][-1]["url"]) for item in items]
+        self.assertEqual(len(bases), len(set(bases)))
+
+    def test_an_artist_picture_that_is_an_album_cover_gives_no_tile(self):
+        tracks = fx.spread_history_tracks()
+        cover = tracks[0]["thumbnails"]
+        items, counts = sd.history_items(tracks, artist_images={fx.BAND[1]: cover})
+        self.assertEqual(counts["artist"], 0)
+
+    def test_sign_in_failures_are_recognised(self):
+        for text in ("Server returned HTTP 401: Unauthorized.", "Server returned HTTP 403: Forbidden.",
+                     "Please provide authentication before using this function", "You must be signed in"):
+            self.assertTrue(sd.is_auth_failure(Exception(text)), text)
+        for text in ("Server returned HTTP 400: Bad Request.", "offline", "Unable to find 'contents'"):
+            self.assertFalse(sd.is_auth_failure(Exception(text)), text)
 
     def test_tiles_get_a_larger_picture(self):
         items, _ = sd.history_items(fx.history_tracks())
@@ -175,11 +216,11 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(len(other[0]["thumbnails"]), 1)
 
     def test_every_history_item_routes_to_playback(self):
-        items, _ = sd.history_items(fx.history_tracks())
-        song = next(item for item in items if item["type"] == "song")
+        song = next(item for item in sd.history_items(fx.history_tracks())[0] if item["type"] == "song")
         self.assertEqual(sd.queue_request(song)["playlistId"], "RDAMVMhist0000003")
+        items, _ = sd.history_items(fx.spread_history_tracks(), artist_images={fx.BAND[1]: fx.artist_picture("band")})
         artist = next(item for item in items if item["type"] == "artist")
-        self.assertEqual(sd.queue_request(artist), {"mode": "artist", "channelId": "UCchillsatellite000000000"})
+        self.assertEqual(sd.queue_request(artist), {"mode": "artist", "channelId": fx.BAND[1]})
 
     def test_capped(self):
         tracks = [fx.history_track(f"cap{index:08d}", f"Song {index}", [("A", "")], (f"Album {index}", f"MPREb_cap{index:05d}"))
@@ -468,16 +509,16 @@ class ServiceSourceTests(unittest.TestCase):
     def test_the_history_is_used_when_the_mobile_home_has_no_speed_dial(self):
         service, log = self.make_service(response=fx.mobile_home_without_speed_dial(), history=fx.history_tracks())
         result = service.get_speed_dial()
-        self.assertEqual((result["source"], result["title"], len(result["items"])), ("history", "", 6))
+        self.assertEqual((result["source"], result["title"], len(result["items"])), ("history", "", 5))
         self.assertEqual(result["items"][0]["thumbnail"], "https://lh3.googleusercontent.com/hhist0000001=w544-h544-l90-rj")
-        self.assertTrue(result["items"][1]["round"])
-        self.assertEqual(result["items"][3]["track"]["videoId"], "hist0000004")
-        self.assertEqual([entry[0] for entry in log], ["send", "history"])
+        self.assertEqual(result["items"][2]["track"]["videoId"], "hist0000004")
+        # The band's own picture is looked up once (the fake answers none: no artist tile).
+        self.assertEqual([entry[0] for entry in log], ["send", "history", "artist"])
         self.assertEqual(log[1][1], "WEB_REMIX")  # cookie auth reads the history with the web client
         line = self.outcome()[0]
-        self.assertIn("speed dial: source=history, items=6", line)
+        self.assertIn("speed dial: source=history, items=5", line)
         self.assertIn("speed dial shelf=none", line)
-        self.assertIn("history: tracks=8, albums=3, songs=1, episodes=1, artists=1; saved as the last good dial", line)
+        self.assertIn("history: tracks=8, albums=3, songs=1, episodes=1, artists=0; saved as the last good dial", line)
         self.assertIn("mobile home structure (no Speed dial shelf):", self.log_text())
         self.assert_private_data_absent(fx.mobile_home_without_speed_dial(), fx.history_tracks())
 

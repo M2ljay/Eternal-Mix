@@ -210,6 +210,8 @@ export function MediaTvCard({
   buttonRef,
   focusKey,
   gridIndex,
+  subtitle: subtitleOverride,
+  progress,
 }: {
   item: any;
   onActivate: () => void;
@@ -218,12 +220,16 @@ export function MediaTvCard({
   buttonRef?: any;
   focusKey?: string;
   gridIndex?: number;
+  /** Replaces the artist line (e.g. "12 min left" for an episode in progress). */
+  subtitle?: string;
+  /** Listened fraction (0-1), drawn as a thin crimson bar along the bottom of the art. */
+  progress?: number;
 }) {
   const t = getTranslations("youtubeMusic");
   const title = String(item?.name ?? t.untitled);
-  const subtitle = itemType(item) === "album" && releaseYear(item)
+  const subtitle = subtitleOverride ?? (itemType(item) === "album" && releaseYear(item)
     ? `${artistText(item)} · ${releaseYear(item)}`
-    : artistText(item);
+    : artistText(item));
   return (
     <DialogButton
       ref={buttonRef}
@@ -248,7 +254,9 @@ export function MediaTvCard({
     >
       <span style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minWidth: 0 }}>
         <span
+          className="npMediaTvArt"
           style={{
+            position: "relative",
             width: "100%",
             aspectRatio: "1 / 1",
             borderRadius: round ? "50%" : "8px",
@@ -265,6 +273,7 @@ export function MediaTvCard({
           ) : (
             <FaMusic size={42} style={{ opacity: 0.45 }} />
           )}
+          {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #D7263D)" }} /></span> : null}
         </span>
         <strong style={{ marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }}>
           {title}

@@ -32,12 +32,12 @@ export const CORE_VARS = {
   "--mix-steel": CORE.steel,
   "--mix-hint": CORE.hint,
   "--mix-track": CORE.gunmetalRaised,
-  // Focus: gunmetal surface plus a crimson ring, no glow.
-  "--mix-focus": `0 0 0 2px ${CORE.crimson}`,
+  // Focus: raised gunmetal, lifted, with a crimson bar; never an outline ring.
+  "--mix-focus": `inset 3px 0 0 ${CORE.crimson}, 0 6px 14px rgba(0,0,0,.5)`,
   "--mix-focus-bg": CORE.gunmetalRaised,
   "--mix-shadow": "none",
   "--mix-divider": CORE.gunmetalRaised,
-  "--mix-cover-focus": `0 0 0 3px ${CORE.crimson}`,
+  "--mix-cover-focus": `inset 0 -4px 0 ${CORE.crimson}, 0 10px 22px rgba(0,0,0,.6)`,
   "--mix-filter-glow": "none",
   "--mix-backdrop": "none",
   "--mix-glow-warm": CORE.crimson,
@@ -56,12 +56,13 @@ export const CORE_VARS = {
 
 export const CORE_ROOT_CLASS = "npCore";
 
-// Buttons without a view-specific rule: gunmetal at rest, raised gunmetal and
-// a crimson ring when focused (Core's QAM style). Cover-art glows and blurred
+// Buttons without a view-specific rule: gunmetal at rest; focused, raised gunmetal,
+// lifted, with a crimson bar on the left (Core's look: no outline ring). Cover-art glows and blurred
 // backdrops (`npCoreNoGlow`) are left out: Core has no glow backgrounds.
 export const CORE_ROOT_CSS = [
   `.${CORE_ROOT_CLASS} button.DialogButton{background:${CORE.gunmetal};color:${CORE.text};border-color:${CORE.gunmetalRaised}}`,
-  `.${CORE_ROOT_CLASS} button.DialogButton:hover,.${CORE_ROOT_CLASS} button.DialogButton:focus,.${CORE_ROOT_CLASS} button.DialogButton.gpfocus{background:${CORE.gunmetalRaised};color:${CORE.white};box-shadow:0 0 0 2px ${CORE.crimson}}`,
+  `.${CORE_ROOT_CLASS} button.DialogButton:hover,.${CORE_ROOT_CLASS} button.DialogButton:focus,.${CORE_ROOT_CLASS} button.DialogButton.gpfocus{background:${CORE.gunmetalRaised};color:${CORE.white};box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5);transform:translateY(-2px)}`,
+  `.${CORE_ROOT_CLASS} button.DialogButton{border-radius:0}`,
   `.${CORE_ROOT_CLASS} input[type=range]{accent-color:${CORE.crimson}}`,
   `.${CORE_ROOT_CLASS} .npCoreNoGlow{display:none!important}`,
 ].join("\n");

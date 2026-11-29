@@ -26,13 +26,17 @@ export type SpeedDialItem = {
 // Quick picks, charts or other generic shelves. The grid is labelled "Speed dial" either way.
 export type SpeedDialSource = "" | "speed_dial" | "history" | "cached";
 
-export type SpeedDialResult = { items: SpeedDialItem[]; reason: SpeedDialReason; title: string; source: SpeedDialSource; fetchedAt: number };
+// expired: YouTube answered as nobody although a sign-in is stored.
+export type SpeedDialResult = { items: SpeedDialItem[]; reason: SpeedDialReason; title: string; source: SpeedDialSource; fetchedAt: number; expired: boolean };
 
-// The Quick Access grid, and the full view (YouTube Music shows 3 rows of 9).
-export const COMPACT_COLUMNS = 4;
-export const COMPACT_ROWS = 2;
-export const FULL_COLUMNS = 9;
+// Quick Access and the full view both show the dial as an app-style 3 x 3 grid of
+// square tiles, paged (L1 / R1 in Quick Access, page dots in the full view), up to 3 pages.
+export const COMPACT_COLUMNS = 3;
+export const COMPACT_ROWS = 3;
+export const COMPACT_PAGES = 3;
+export const FULL_COLUMNS = 3;
 export const FULL_ROWS = 3;
+export const FULL_PAGES = 3;
 
 // Window event: the grid in Quick Access and the one in the full view stay in step.
 export const SPEED_DIAL_EVENT = "nowPlaying:speedDialChanged";
@@ -72,7 +76,7 @@ export function sanitizeResult(value: unknown): SpeedDialResult {
   }
   const reason = REASONS.includes(raw.reason) ? raw.reason : items.length ? "" : "error";
   const source: SpeedDialSource = SOURCES.includes(raw.source) ? raw.source : items.length ? "speed_dial" : "";
-  return { items, reason, title: text(raw.title), source, fetchedAt: Number(raw.fetchedAt) || 0 };
+  return { items, reason, title: text(raw.title), source, fetchedAt: Number(raw.fetchedAt) || 0, expired: raw.expired === true };
 }
 
 /** The full view's small, quiet header hint for a fallback source; "" for Speed dial itself. */
@@ -89,7 +93,7 @@ export function sourceHintKey(source: SpeedDialSource): "" | "fromHistory" | "fr
 export function panelDiagnostic(result: SpeedDialResult | null, shown: number): Record<string, string | number | boolean> {
   if (!result) return { rendered: false, items: 0, hiddenBecause: "no answer from the backend yet" };
   const hiddenBecause = shown > 0 ? "" : {
-    signed_out: "not signed in to YouTube Music",
+    signed_out: result.expired ? "YouTube Music sign-in expired" : "not signed in to YouTube Music",
     missing: "backend found no Speed dial shelf, no history items and no last good dial",
     error: "backend call failed",
     "": "backend answered no playable tiles",
@@ -98,11 +102,17 @@ export function panelDiagnostic(result: SpeedDialResult | null, shown: number): 
 }
 
 export function compactItems(items: SpeedDialItem[]): SpeedDialItem[] {
-  return items.slice(0, COMPACT_COLUMNS * COMPACT_ROWS);
+  return items.slice(0, COMPACT_COLUMNS * COMPACT_ROWS * COMPACT_PAGES);
 }
 
 export function fullItems(items: SpeedDialItem[]): SpeedDialItem[] {
-  return items.slice(0, FULL_COLUMNS * FULL_ROWS);
+  return items.slice(0, FULL_COLUMNS * FULL_ROWS * FULL_PAGES);
+}
+
+/** The tiles shown: pins and fetched tiles, or the pins alone while signed out (the
+ *  fetched ones would be stale or not the account's). */
+export function visibleTiles(pins: SpeedDialItem[], result: SpeedDialResult | null, signedOut: boolean): SpeedDialItem[] {
+  return mergePinned(pins, signedOut || result?.expired ? [] : result?.items ?? []);
 }
 
 export type PlayPlan =

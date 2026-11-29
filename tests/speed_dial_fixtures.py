@@ -450,3 +450,24 @@ def history_tracks() -> List[Dict[str, Any]]:
         {"title": "", "videoId": None, "artists": [], "album": None},
         "junk",
     ]
+
+
+BAND = ("Chill Satellite", "UCchillsatellite000000000")
+
+
+def artist_picture(name: str) -> List[Dict[str, Any]]:
+    """An artist page's own picture (get_artist "thumbnails"), never an album cover."""
+    return [{"url": f"https://lh3.googleusercontent.com/artist-{name}=w540-h225-p-l90-rj", "width": 540, "height": 225}]
+
+
+def spread_history_tracks() -> List[Dict[str, Any]]:
+    """The band's newest album, four other things, then two more of the band's albums: the
+    band's tile has a place that touches none of its own (index 2 in a grid 3 wide)."""
+    others = [("Solo One", "UCsolo1000000000000000000"), ("Solo Two", "UCsolo2000000000000000000"),
+              ("Solo Three", "UCsolo3000000000000000000"), ("Solo Four", "UCsolo4000000000000000000")]
+    tracks = [history_track("band0000001", "One", [BAND], ("Band Album 1", "MPREb_band00001"))]
+    for index, artist in enumerate(others):
+        tracks.append(history_track(f"solo000000{index}", f"Solo {index}", [artist], (f"Solo Album {index}", f"MPREb_solo0000{index}")))
+    tracks.append(history_track("band0000002", "Two", [BAND], ("Band Album 2", "MPREb_band00002")))
+    tracks.append(history_track("band0000003", "Three", [BAND], ("Band Album 3", "MPREb_band00003")))
+    return tracks

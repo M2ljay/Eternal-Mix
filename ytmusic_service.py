@@ -571,6 +571,8 @@ class YouTubeMusicService:
             self.clear_cache()
             self._forget_speed_dial_last_good()
             self._save_settings()
+            self._auth_seen = "signed_in"
+        self._log_auth_state("signed_in", "signed in again")
         return self.public_settings()
 
     def disconnect(self) -> Dict[str, Any]:
@@ -583,6 +585,7 @@ class YouTubeMusicService:
             self.clear_cache()
             self._forget_speed_dial_last_good()
             self._save_settings()
+            self._auth_seen = "unknown"
         try:
             if os.path.isdir(self.browser_profile_dir):
                 shutil.rmtree(self.browser_profile_dir)
@@ -934,7 +937,9 @@ class YouTubeMusicService:
                         values = request_client.get_library_playlists(limit=30)
                     return self._normalize_many(values, "playlist")
                 except Exception as exc:
-                    self._log(f"YouTube Music playlists unavailable: {exc}")
+                    if mix_speed_dial.is_auth_failure(exc):
+                        self._note_auth(False, "library playlists refused the sign-in")
+                    self._log(f"YouTube Music playlists unavailable: {mix_speed_dial.short_error(exc)}")
                     return []
 
             def fetch_releases() -> List[Dict[str, Any]]:
@@ -958,7 +963,9 @@ class YouTubeMusicService:
                 items = self._normalize_many(shelf.get("contents"))
                 if items:
                     normalized_shelves.append({"title": str(shelf.get("title") or ""), "items": items})
-            if not playlists:
+            if not playlists and self._auth_seen == "signed_in":
+                # Only while YouTube is known to answer as the account: a signed-out home
+                # holds generic playlists, which must never be shown as the user's.
                 playlists = [item for shelf in normalized_shelves for item in shelf["items"] if item.get("type") == "playlist"][:30]
             return {
                 "playlists": {"items": playlists},
@@ -1064,6 +1071,9 @@ class YouTubeMusicService:
     # v5: v4 was taken from the web home feed, which has no Speed dial shelf at all.
     SPEED_DIAL_CACHE_KEY = "speeddial:v5"
     _speed_dial_cache_logged: Any = None
+    _auth_seen = "unknown"
+    _auth_logged = ""
+    SIGN_IN_EXPIRED = "YouTube Music sign-in expired — sign in again in Settings"
     SPEED_DIAL_TTL = 1800.0
     # A caller's max_age is clamped to [floor, TTL]: however often the frontend asks, the
     # home feed is fetched at most once a minute.
@@ -1330,6 +1340,7 @@ class YouTubeMusicService:
                     token = mix_speed_dial.continuation_token(page)
         except Exception as exc:
             return {"items": [], "failed": True, "log": f"mobile home request failed ({self._short_failure(exc)})"}
+        self._note_auth(signed_in, "home feed answered " + ("signed in" if signed_in else "signed out"))
         state = {True: "yes", False: "no", None: "unknown"}[signed_in]
         head = f"mobile home: client={label}, logged_in={state}, shelves={len(rows)}, pages={pages}"
         if signed_in is False:
@@ -1347,17 +1358,50 @@ class YouTubeMusicService:
         items = [self._speed_dial_item(raw) for raw in shelf["items"]]
         return {"items": items, "failed": False, "log": f"{head}, {where}, playable={len(items)}"}
 
+    ARTIST_PICTURE_TTL = 7 * 86400.0
+
+    def _artist_pictures(self, client: Any, candidates: List[Dict[str, str]]) -> Dict[str, Any]:
+        """The artists' own pictures (channel id -> thumbnails) for history artist tiles,
+        from the artist page ytmusicapi already reads; cached for a week per artist. An
+        artist whose page fails or has no picture is left out (no tile)."""
+        pictures: Dict[str, Any] = {}
+        for candidate in candidates:
+            channel = str(candidate.get("id") or "")
+            if not channel:
+                continue
+
+            def produce(channel: str = channel) -> Any:
+                with self._request_context(client), self._request_timeout(client, self.SPEED_DIAL_HISTORY_TIMEOUT):
+                    page = client.get_artist(channel)
+                thumbnails = page.get("thumbnails") if isinstance(page, dict) else None
+                return [entry for entry in thumbnails if isinstance(entry, dict) and entry.get("url")] \
+                    if isinstance(thumbnails, list) else []
+
+            try:
+                thumbnails = self._cached(f"artist-picture:{channel}", self.ARTIST_PICTURE_TTL, produce)
+            except Exception:
+                thumbnails = []
+            if thumbnails:
+                pictures[channel] = thumbnails
+        return pictures
+
     def _speed_dial_from_history(self) -> Dict[str, Any]:
         """Step 2: the dial built from the listening history (newest first).
 
-        {"items", "failed", "log"}; log holds counts only."""
+        {"items", "failed", "auth_failed", "log"}; log holds counts only."""
         client = self._independent_client_for_request(True)
         try:
             with self._request_context(client), self._request_timeout(client, self.SPEED_DIAL_HISTORY_TIMEOUT):
                 tracks = client.get_history()
         except Exception as exc:
-            return {"items": [], "failed": True, "log": f"history unavailable ({type(exc).__name__})"}
-        raw_items, counts = mix_speed_dial.history_items(tracks)
+            auth = mix_speed_dial.is_auth_failure(exc)
+            if auth:
+                self._note_auth(False, "history refused the sign-in")
+            return {"items": [], "failed": True, "auth_failed": auth,
+                    "log": f"history unavailable ({type(exc).__name__}{', signed out' if auth else ''})"}
+        self._note_auth(True, "history answered")
+        pictures = self._artist_pictures(client, mix_speed_dial.history_artist_candidates(tracks))
+        raw_items, counts = mix_speed_dial.history_items(tracks, artist_images=pictures)
         items = []
         for raw in raw_items:
             item = self._speed_dial_item(raw)
@@ -1366,7 +1410,36 @@ class YouTubeMusicService:
             items.append(item)
         log = (f"history: tracks={counts['tracks']}, albums={counts['album']}, songs={counts['song']}, "
                f"episodes={counts['episode']}, artists={counts['artist']}")
-        return {"items": items, "failed": False, "log": log}
+        return {"items": items, "failed": False, "auth_failed": False, "log": log}
+
+    # ---- Sign-in state ----
+    # "signed_in" / "expired" are what YouTube's answers last showed while a sign-in is
+    # stored; "signed_out" when none is stored; "unknown" until an answer says. Logged once
+    # per change, with a fixed reason phrase only (never cookies, headers or account data).
+
+    def _note_auth(self, signed_in: Optional[bool], why: str) -> None:
+        if signed_in is None or not self._has_auth():
+            return
+        state = "signed_in" if signed_in else "expired"
+        with self._lock:
+            self._auth_seen = state
+        self._log_auth_state(state, why)
+
+    def _log_auth_state(self, state: str, why: str = "") -> None:
+        with self._lock:
+            if state == self._auth_logged:
+                return
+            self._auth_logged = state
+        self._log(f"YouTube Music sign-in state: {state}" + (f" ({why})" if why else ""))
+
+    def auth_state(self) -> Dict[str, Any]:
+        """{"state": "signed_in" | "expired" | "signed_out" | "unknown"}; no request is sent."""
+        state = self._auth_seen if self._has_auth() else "signed_out"
+        self._log_auth_state(state, "" if state != "signed_out" else "no sign-in stored")
+        return {"state": state}
+
+    def _auth_expired(self) -> bool:
+        return self._has_auth() and self._auth_seen == "expired"
 
     def get_speed_dial(self, refresh: bool = False, max_age: Any = 0) -> Dict[str, Any]:
         """The Speed dial grid. Never raises: empty with a reason instead.
@@ -1393,7 +1466,9 @@ class YouTubeMusicService:
             return empty("signed_out")
         key = self.SPEED_DIAL_CACHE_KEY
         ttl = self._speed_dial_max_age(max_age)
-        if refresh:
+        if refresh or self._auth_expired():
+            # While the sign-in is known to have expired, a held dial is never served: each
+            # call asks again, so signing in again shows the account's dial at once.
             self._forget_cached(key)
         fetched = {"done": False}
 
@@ -1420,6 +1495,11 @@ class YouTubeMusicService:
                         "source": mix_speed_dial.SOURCE_CACHED, "fetchedAt": time.time()}
 
             history = self._speed_dial_from_history()
+            if not history["items"] and self._auth_expired():
+                # YouTube answered as nobody: show the sign-in message, not a stale or generic dial.
+                self._log(f"YouTube Music speed dial: source=none, items=0 ({called}); {mobile['log']}; {history['log']} "
+                          f"(reason=signed_out: the sign-in has expired; nothing is shown)")
+                return empty("signed_out", expired=True)
             if history["items"]:
                 if last and last.get("source") == mix_speed_dial.SOURCE_SPEED_DIAL and age <= self.SPEED_DIAL_REAL_KEEP:
                     return keep_last("the real Speed dial is recent, so the history does not replace it",
@@ -1552,6 +1632,18 @@ class YouTubeMusicService:
                 elif section == "podcasts":
                     raw = client.get_library_podcasts(limit=limit)
                     forced = "podcast"
+                elif section == "new_episodes":
+                    # "New episodes" from the podcasts the account follows (YouTube Music's RDPN list).
+                    try:
+                        latest = client.get_episodes_playlist("RDPN")
+                    except Exception as exc:
+                        if mix_speed_dial.is_auth_failure(exc):
+                            raise
+                        self._log(f"YouTube Music new episodes unavailable ({type(exc).__name__}: "
+                                  f"{mix_speed_dial.short_error(exc)}); showing none")
+                        latest = {}
+                    raw = latest.get("episodes") if isinstance(latest, dict) else []
+                    forced = "episode"
                 elif section == "episodes":
                     # "Episodes for Later" is the saved-episodes playlist (SE).
                     try:
@@ -1573,7 +1665,13 @@ class YouTubeMusicService:
             self._write_library_cache(section, payload, load_all, library_cache_generation)
             return payload
 
-        return self._without_unavailable(self._cached(f"library:{section}:{'all' if load_all else limit}", 360.0, produce))
+        try:
+            return self._without_unavailable(self._cached(f"library:{section}:{'all' if load_all else limit}", 360.0, produce))
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                self._note_auth(False, "library refused the sign-in")
+                raise RuntimeError(self.SIGN_IN_EXPIRED) from None
+            raise
 
     def get_detail(self, kind: str, item_id: str) -> Dict[str, Any]:
         kind = str(kind or "").lower()

@@ -1,17 +1,13 @@
-// "Play this game's soundtrack" in the Quick Access panel, and the optional launch notice.
+// The game soundtrack's launch notice (the Quick Access entry was removed at the
+// user's request: the panel no longer shows a Game soundtrack entry).
 // The running game comes from Steam (lifetime notifications, Router.MainRunningApp) and,
 // for The Collector's ROM shortcuts, from its now-playing record (window first, its file
 // through the backend second). Logic that needs no Steam lives in src/gameSoundtrack.ts.
-import { DialogButton, Focusable, Navigation, QuickAccessTab, Router } from "@decky/ui";
+import { Router } from "@decky/ui";
 import { toaster } from "@decky/api";
-import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
-import { FaCompactDisc, FaListUl, FaRedo } from "react-icons/fa";
 import * as python from "./python";
 import type { SoundtrackCandidate } from "./python";
-import { CORE } from "./corePalette";
 import { formatTranslation, getTranslations } from "./i18n";
-import { MediaRow } from "./mediaRows";
 import { playYouTubeMusicCollection } from "./youtubeMusic";
 import {
   COLLECTOR_EVENT,
@@ -92,13 +88,21 @@ async function playPick(game: RunningGame, pick: Omit<SoundtrackPick, "at">): Pr
   return played;
 }
 
-function openQuickAccess() {
-  try { Navigation.OpenQuickAccessMenu(QuickAccessTab.Decky); } catch {
-    try { Navigation.OpenQuickAccessMenu(); } catch { /* nothing else to open */ }
-  }
+/** The notice's press without a remembered pick: search, and play the best match only when
+ *  the search is confident (there is no panel left to choose in). */
+async function playFound(game: RunningGame): Promise<void> {
+  const t = getTranslations("soundtrack");
+  let result: python.SoundtrackSearch | undefined;
+  try {
+    const answer = await python.youtubeMusicFindSoundtrack(game.title, game.platform);
+    result = answer?.ok ? answer.data : undefined;
+  } catch { result = undefined; }
+  const best = result?.candidates?.[0];
+  if (best && result?.confident) { await playPick(game, asPick(best)); return; }
+  toaster.toast({ title: t.title, body: formatTranslation(t.noneFound, { game: game.title }), duration: 3500 });
 }
 
-async function offerOnLaunch(appName: string) {
+async function offerOnLaunch(_appName: string) {
   await new Promise((resolve) => window.setTimeout(resolve, LAUNCH_SETTLE_MS));
   const game = await currentRunningGame();
   if (!game) return;
@@ -107,10 +111,11 @@ async function offerOnLaunch(appName: string) {
   const pick = store ? recallPick(store, game.key) : null;
   toaster.toast({
     title: game.title,
-    body: pick ? formatTranslation(t.offerToastPlay, { album: pick.name }) : formatTranslation(t.offerToastPick, { app: appName }),
+    body: pick ? formatTranslation(t.offerToastPlay, { album: pick.name }) : t.play,
     duration: 6000,
-    // Only on the user's press: the notice itself never plays anything.
-    onClick: () => { if (pick) void playPick(game, pick); else openQuickAccess(); },
+    // Only on the user's press: the notice itself never plays anything. Without a
+    // remembered pick, the press plays the soundtrack only when the search is confident.
+    onClick: () => { if (pick) void playPick(game, pick); else void playFound(game); },
   });
 }
 
@@ -141,138 +146,4 @@ export function startGameSoundtrack(options: { appName: string; available: () =>
     tracker?.stop();
     tracker = null;
   };
-}
-
-function useRunningGame(): RunningGame | null {
-  const [game, setGame] = useState<RunningGame | null>(null);
-  useEffect(() => {
-    let serial = 0;
-    const refresh = () => {
-      const id = ++serial;
-      void currentRunningGame().then((next) => {
-        if (id !== serial) return;
-        setGame((previous) => previous?.key === next?.key && previous?.title === next?.title ? previous : next);
-      });
-    };
-    refresh();
-    window.addEventListener(RUNNING_GAME_EVENT, refresh);
-    window.addEventListener(COLLECTOR_EVENT, refresh);
-    return () => {
-      serial += 1;
-      window.removeEventListener(RUNNING_GAME_EVENT, refresh);
-      window.removeEventListener(COLLECTOR_EVENT, refresh);
-    };
-  }, []);
-  return game;
-}
-
-const card: CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  borderRadius: "10px",
-  border: `1px solid var(--mix-line, ${CORE.gunmetalRaised})`,
-  background: `var(--mix-surface, ${CORE.gunmetal})`,
-  padding: "10px",
-  display: "flex",
-  flexDirection: "column",
-  gap: "6px",
-};
-const label: CSSProperties = { fontSize: ".72em", fontWeight: 800, letterSpacing: ".035em", textTransform: "uppercase", color: `var(--mix-accent-text, ${CORE.crimsonText})` };
-const gameLine: CSSProperties = { fontSize: ".82em", color: `var(--mix-steel, ${CORE.steel})`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-const hint: CSSProperties = { fontSize: ".76em", lineHeight: 1.35, color: `var(--mix-hint, ${CORE.hint})` };
-const button: CSSProperties = { width: "100%", minWidth: "100%", maxWidth: "100%", minHeight: "34px", padding: "0 10px", lineHeight: 1.2 };
-const buttonContent: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", fontSize: ".82em", overflow: "hidden" };
-const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-
-type Phase = { name: "idle" } | { name: "searching" } | { name: "picking"; candidates: SoundtrackCandidate[] } | { name: "none" };
-
-/** The Quick Access entry, shown only while a game runs. */
-export function GameSoundtrackEntry() {
-  const t = getTranslations("soundtrack");
-  const game = useRunningGame();
-  const [phase, setPhase] = useState<Phase>({ name: "idle" });
-  const [busy, setBusy] = useState(false);
-  const [pickVersion, setPickVersion] = useState(0);
-  const gameKeyRef = useRef("");
-
-  useEffect(() => {
-    if (gameKeyRef.current !== (game?.key ?? "")) {
-      gameKeyRef.current = game?.key ?? "";
-      setPhase({ name: "idle" });
-    }
-  }, [game?.key]);
-
-  if (!game) return null;
-  const store = storage();
-  const pick = store ? recallPick(store, game.key) : null;
-  void pickVersion;
-
-  const play = async (chosen: Omit<SoundtrackPick, "at">) => {
-    setBusy(true);
-    try {
-      if (await playPick(game, chosen)) { setPhase({ name: "idle" }); setPickVersion((v) => v + 1); }
-    } finally { setBusy(false); }
-  };
-
-  const search = async (offerChoice: boolean) => {
-    const key = game.key;
-    setPhase({ name: "searching" });
-    let result: python.SoundtrackSearch | undefined;
-    try {
-      const answer = await python.youtubeMusicFindSoundtrack(game.title, game.platform);
-      result = answer?.ok ? answer.data : undefined;
-    } catch { result = undefined; }
-    if (gameKeyRef.current !== key) return;
-    const candidates = (result?.candidates ?? []).slice(0, 3);
-    if (!candidates.length) { setPhase({ name: "none" }); return; }
-    if (result?.confident && !offerChoice) { await play(asPick(candidates[0])); return; }
-    setPhase({ name: "picking", candidates });
-  };
-
-  const typeLabel = (candidate: SoundtrackCandidate) => {
-    const parts = [candidate.type === "album" ? t.album : t.playlist, candidateArtist(candidate), candidate.release_date ?? ""];
-    return parts.filter(Boolean).join(" · ");
-  };
-
-  return (
-    <div className="npGameSoundtrack" style={card}>
-      <div style={label}>{t.title}</div>
-      <div style={gameLine}>{formatTranslation(t.forGame, { game: game.platform ? `${game.title} · ${game.platform}` : game.title })}</div>
-      {phase.name === "picking" ? (
-        <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-          <div style={hint}>{t.pickTitle}</div>
-          {phase.candidates.map((candidate, index) => (
-            <MediaRow
-              key={`${candidate.type}-${candidate.id}`}
-              item={{ ...candidate, images: candidate.images ?? [] }}
-              subtitle={typeLabel(candidate)}
-              preferredFocus={index === 0}
-              onActivate={() => { if (!busy) void play(asPick(candidate)); }}
-            />
-          ))}
-          <DialogButton style={button} onClick={() => setPhase({ name: "idle" })}><span style={buttonContent}>{t.cancel}</span></DialogButton>
-        </Focusable>
-      ) : (
-        <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          {phase.name === "none" ? <div style={hint}>{formatTranslation(t.noneFound, { game: game.title })}</div> : null}
-          {phase.name === "searching" ? <div style={hint}>{t.searching}</div> : null}
-          <DialogButton
-            style={button}
-            disabled={busy || phase.name === "searching"}
-            onClick={() => void (pick ? play(pick) : search(false))}
-          >
-            <span style={buttonContent}>
-              {phase.name === "none" ? <FaRedo /> : <FaCompactDisc />}
-              <span style={ellipsis}>{pick ? formatTranslation(t.playPick, { album: pick.name }) : phase.name === "none" ? t.retry : t.play}</span>
-            </span>
-          </DialogButton>
-          {pick ? (
-            <DialogButton style={button} disabled={busy || phase.name === "searching"} onClick={() => void search(true)}>
-              <span style={buttonContent}><FaListUl /><span style={ellipsis}>{t.choose}</span></span>
-            </DialogButton>
-          ) : null}
-        </Focusable>
-      )}
-    </div>
-  );
 }

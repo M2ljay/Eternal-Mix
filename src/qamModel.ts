@@ -1,0 +1,185 @@
+// Awesome Mix: the pieces of the Quick Access panel and the full-screen pages that
+// need no Steam or React (paging, the Resume row's last song, the sign-in state, which
+// YouTube Music rows show). Self-contained, so tests/qam-model.test.mjs can load it alone.
+
+// ---- Speed dial paging (3 x 3 pages, up to 3 pages) ----
+
+export const DIAL_COLUMNS = 3;
+export const DIAL_ROWS = 3;
+export const DIAL_PAGE_SIZE = DIAL_COLUMNS * DIAL_ROWS;
+export const DIAL_MAX_PAGES = 3;
+
+export function dialPageCount(total: number, pageSize = DIAL_PAGE_SIZE, maxPages = DIAL_MAX_PAGES): number {
+  const count = Math.ceil(Math.max(0, Math.floor(Number(total) || 0)) / Math.max(1, pageSize));
+  return Math.max(0, Math.min(maxPages, count));
+}
+
+export function clampPage(page: number, pages: number): number {
+  if (pages <= 0) return 0;
+  return Math.max(0, Math.min(pages - 1, Math.floor(Number(page) || 0)));
+}
+
+export function dialPage<T>(items: T[], page: number, pageSize = DIAL_PAGE_SIZE, maxPages = DIAL_MAX_PAGES): T[] {
+  const list = Array.isArray(items) ? items : [];
+  const pages = dialPageCount(list.length, pageSize, maxPages);
+  if (!pages) return [];
+  const index = clampPage(page, pages);
+  return list.slice(index * pageSize, index * pageSize + pageSize);
+}
+
+/** L1 / R1 (or an edge press): the next page, wrapping round; the same page with one page. */
+export function stepPage(page: number, delta: number, pages: number): number {
+  if (pages <= 1) return 0;
+  return ((clampPage(page, pages) + Math.sign(delta)) % pages + pages) % pages;
+}
+
+/** "1 / 3" for the pager; "" with a single page. */
+export function pageLabel(page: number, pages: number): string {
+  return pages > 1 ? `${clampPage(page, pages) + 1} / ${pages}` : "";
+}
+
+/** The tile focus lands on after a page change: the same slot, or the last tile of a shorter page. */
+export function focusSlotAfterPaging(slot: number, itemsOnPage: number): number {
+  if (itemsOnPage <= 0) return -1;
+  return Math.max(0, Math.min(itemsOnPage - 1, Math.floor(Number(slot) || 0)));
+}
+
+// ---- Sign-in state ----
+
+export type AuthState = "signed_in" | "expired" | "signed_out" | "unknown";
+const AUTH_STATES: readonly AuthState[] = ["signed_in", "expired", "signed_out", "unknown"];
+
+export function normalizeAuthState(value: unknown): AuthState {
+  const state = String((value as any)?.state ?? value ?? "");
+  return (AUTH_STATES as readonly string[]).includes(state) ? (state as AuthState) : "unknown";
+}
+
+/** Whether the panel shows the sign-in message (expired, or no sign-in stored at all). */
+export function needsSignIn(state: AuthState): boolean {
+  return state === "expired" || state === "signed_out";
+}
+
+/**
+ * Which YouTube Music entries show. Anything derived from the account (its home, playlists,
+ * library, followed podcasts) hides while YouTube answers signed out, so guest or generic
+ * content is never shown as the user's. Search, New albums & singles (a public shelf) and
+ * Continue listening (kept on this device) stay.
+ */
+export function ytmVisibility(state: AuthState) {
+  const account = !needsSignIn(state);
+  return {
+    search: true,
+    library: account,
+    podcasts: account,
+    home: account,
+    continueListening: true,
+    playlists: account,
+    newReleases: true,
+    newEpisodes: account,
+  };
+}
+
+// ---- Resume: the last song played, per source ----
+
+export const LAST_PLAYED_PREFIX = "nowPlaying.lastPlayed.";
+
+export type StorageLike = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+
+export type LastPlayed = {
+  sourceKey: string;
+  id: string;
+  videoId: string;
+  name: string;
+  artist: string;
+  album: string;
+  image: string;
+  isPodcast: boolean;
+  track: any;
+};
+
+function text(value: unknown, max = 300): string {
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function bestImage(track: any): string {
+  const images = Array.isArray(track?.images) && track.images.length ? track.images : track?.album?.images;
+  if (!Array.isArray(images)) return "";
+  const sorted = images.filter((entry: any) => entry?.url).sort((a: any, b: any) => Number(b?.width || 0) * Number(b?.height || 0) - Number(a?.width || 0) * Number(a?.height || 0));
+  return text(sorted[0]?.url, 2000);
+}
+
+/** The record kept for the Resume row: what is needed to show and play the track again. */
+export function lastPlayedFrom(track: any): LastPlayed | null {
+  if (!track || typeof track !== "object") return null;
+  const sourceKey = text(track.sourceKey || "localMusic", 40);
+  const id = text(track.id, 200);
+  const name = text(track.name);
+  if (!id || !name) return null;
+  const artists = Array.isArray(track.artists) ? track.artists.map((artist: any) => text(artist?.name)).filter(Boolean) : [];
+  const keep: any = {
+    id: track.id,
+    uri: track.uri,
+    type: "track",
+    name: track.name,
+    duration_ms: Number(track.duration_ms || 0),
+    artists: Array.isArray(track.artists) ? track.artists.map((artist: any) => ({ name: text(artist?.name), id: text(artist?.id, 200) })) : [],
+    album: track.album && typeof track.album === "object" ? { id: text(track.album.id, 200), name: text(track.album.name), images: Array.isArray(track.album.images) ? track.album.images.slice(-3) : [] } : undefined,
+    images: Array.isArray(track.images) ? track.images.slice(-3) : [],
+    sourceKey,
+    videoId: track.videoId,
+    isPodcast: Boolean(track.isPodcast),
+    coverId: track.coverId,
+  };
+  return {
+    sourceKey,
+    id,
+    videoId: text(track.videoId, 64),
+    name,
+    artist: artists.join(", "),
+    album: text(track.album?.name),
+    image: bestImage(track),
+    isPodcast: Boolean(track.isPodcast),
+    track: keep,
+  };
+}
+
+export function rememberLastPlayed(storage: StorageLike | undefined, track: any): LastPlayed | null {
+  const record = lastPlayedFrom(track);
+  if (!record || !storage) return record;
+  try { storage.setItem(LAST_PLAYED_PREFIX + record.sourceKey, JSON.stringify(record)); } catch { /* storage full or gone */ }
+  return record;
+}
+
+export function recallLastPlayed(storage: StorageLike | undefined, sourceKey: string): LastPlayed | null {
+  if (!storage) return null;
+  try {
+    const raw = JSON.parse(String(storage.getItem(LAST_PLAYED_PREFIX + sourceKey) || "null"));
+    const record = raw && typeof raw === "object" ? lastPlayedFrom(raw.track) : null;
+    return record && record.sourceKey === sourceKey ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The Resume row's words: "<song> — <artist>" (the "Resume ·" prefix is drawn apart). */
+export function resumeText(record: Pick<LastPlayed, "name" | "artist"> | null): { song: string; artist: string } {
+  if (!record) return { song: "", artist: "" };
+  return { song: text(record.name), artist: text(record.artist) };
+}
+
+// ---- Up next (full-screen now playing) ----
+
+/** The tracks after the current one in the player's queue (at most `limit`). */
+export function upNext(queue: any[], index: number, limit = 8): any[] {
+  if (!Array.isArray(queue) || !queue.length) return [];
+  const start = Math.max(0, Math.floor(Number(index) || 0) + 1);
+  return queue.slice(start, start + Math.max(0, limit));
+}
+
+export function formatClock(milliseconds: number): string {
+  const total = Math.max(0, Math.floor(Number(milliseconds || 0) / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}

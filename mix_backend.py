@@ -4678,6 +4678,14 @@ class Plugin:
     async def youtube_music_get_speed_dial(self, refresh: bool = False, max_age: float = 0) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_speed_dial, bool(refresh), max_age)
 
+    async def youtube_music_get_auth_state(self) -> Dict[str, Any]:
+        """Whether YouTube Music still accepts the stored sign-in, as its answers last
+        showed (no request is sent): {"state": "signed_in" | "expired" | "signed_out" | "unknown"}."""
+        try:
+            return {"ok": True, "data": self._youtube_music.auth_state()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
     async def youtube_music_get_speed_dial_pins(self) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_speed_dial_pins)
 

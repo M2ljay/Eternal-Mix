@@ -4,7 +4,8 @@ import { DialogButton, Focusable, GamepadButton, Navigation, PanelSection, Panel
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { IconType } from "react-icons";
-import { FaArrowLeft, FaCheck, FaCog, FaExpandAlt, FaFileAlt, FaMusic, FaPause, FaPlay, FaRandom, FaRedoAlt, FaStepBackward, FaStepForward, FaSyncAlt } from "react-icons/fa";
+import { FaArrowLeft, FaCheck, FaFileAlt, FaMusic, FaSyncAlt } from "react-icons/fa";
+import { FiBookOpen, FiMaximize2, FiRadio, FiRotateCcw, FiRotateCw, FiSearch, FiSettings, FiTv } from "react-icons/fi";
 import { SiApplemusic, SiYoutubemusic } from "react-icons/si";
 import * as python from "./python";
 import type { PlayerSnapshot, Snapshot, SourceBehaviorSettings } from "./python";
@@ -12,21 +13,22 @@ import { FanartSettingsPanel, LocalMusicBigPicture, LocalMusicBrowser, LocalMusi
 import { UpdateSettingsPanel } from "./updatePanel";
 import { InstallCheckGate } from "./installCheck";
 import { SurroundUpmixControls } from "./surroundControls";
-import { localAudioPlayer, useLocalAudioState } from "./localAudio";
-import { LocalSeekBar, LocalSeekButtons } from "./seekControls";
-import { YouTubeMusicBigPicture, YouTubeMusicBrowser, YouTubeMusicSettingsPanel } from "./youtubeMusic";
-import { GameSoundtrackEntry, startGameSoundtrack } from "./gameSoundtrackPanel";
+import { isPodcastEpisode, localAudioPlayer, useLocalAudioState } from "./localAudio";
+import { playYouTubeMusicTracks, YouTubeMusicBigPicture, YouTubeMusicQamRows, YouTubeMusicQamView, YouTubeMusicSettingsPanel, type QamView } from "./youtubeMusic";
+import { startGameSoundtrack } from "./gameSoundtrackPanel";
 import { SpeedDialGrid, reportSpeedDialOnce, startSpeedDialFreshness } from "./speedDialPanel";
 import { offerEnabled as soundtrackOfferEnabled, setOfferEnabled as setSoundtrackOfferEnabled } from "./gameSoundtrack";
 import { formatTranslation, getTranslations, localizeRuntimeMessage } from "./i18n";
 import type { CoreTranslation } from "./i18n";
 import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } from "./sourceVolume";
-import { SmoothProgressFill, SmoothProgressTime } from "./smoothProgress";
 import { ReactiveParticlesLayer, PARTICLE_RESOLUTION_KEY, PARTICLE_RESOLUTION_EVENT, particlePixelRatio } from "./reactiveParticles";
 import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
-import { CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
+import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
+import { ActionRow, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingBlock, ResumeRow, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type ActionItem } from "./coreParts";
+import { formatClock, needsSignIn, recallLastPlayed, rememberLastPlayed, upNext, ytmVisibility } from "./qamModel";
+import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
 import { scopedSelectorList, steamClassSelectors } from "./steamClasses";
@@ -66,7 +68,6 @@ function snapshotNeedsRender(previous: Snapshot, next: Snapshot, previousSampleA
   return playerSnapshotNeedsRender(previousPlayer, nextPlayer, previousSampleAt, nextSampleAt);
 }
 
-const CONTROL_GAP = 8;
 const BUTTON_HEIGHT = 28;
 const APP_SETTINGS_KEY = "nowPlaying.enabledApps";
 const APP_SETTINGS_CHANGED_EVENT = "nowPlaying:source-changed";
@@ -119,25 +120,7 @@ const centeredColumnStyle: CSSProperties = {
   overflow: "visible",
 };
 
-const controlsWrapStyle: CSSProperties = {
-  width: "100%",
-  minWidth: "100%",
-  maxWidth: "100%",
-  display: "flex",
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: `${CONTROL_GAP}px`,
-};
 
-const compactButtonStyle: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  height: `${BUTTON_HEIGHT}px`,
-  minHeight: `${BUTTON_HEIGHT}px`,
-  padding: 0,
-  lineHeight: 1,
-};
 
 const wideButtonStyle: CSSProperties = {
   width: "100%",
@@ -149,14 +132,6 @@ const wideButtonStyle: CSSProperties = {
   lineHeight: 1,
 };
 
-const splitWideButtonStyle: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  height: `${BUTTON_HEIGHT}px`,
-  minHeight: `${BUTTON_HEIGHT}px`,
-  padding: 0,
-  lineHeight: 1,
-};
 
 const buttonContentStyle: CSSProperties = {
   display: "flex",
@@ -206,49 +181,11 @@ const legendChipStyle: CSSProperties = {
   fontWeight: 700,
 };
 
-const subtleRowTextStyle: CSSProperties = {
-  width: "100%",
-  display: "flex",
-  justifyContent: "space-between",
-  fontSize: "0.72em",
-  opacity: 0.66,
-  marginTop: "3px",
-};
 
 
-const meterBoxStyle: CSSProperties = {
-  width: "100%",
-  minWidth: "100%",
-  maxWidth: "100%",
-  boxSizing: "border-box",
-  overflow: "hidden",
-};
 
-const meterTrackStyle: CSSProperties = {
-  width: "100%",
-  minWidth: "100%",
-  maxWidth: "100%",
-  height: "6px",
-  borderRadius: "999px",
-  background: "var(--mix-track, rgba(255,255,255,0.18))",
-  overflow: "hidden",
-  boxSizing: "border-box",
-};
 
-const meterFillBaseStyle: CSSProperties = {
-  height: "100%",
-  borderRadius: "999px",
-  background: "var(--np-accent, #D7263D)",
-  transition: "width 160ms linear",
-};
 
-const marqueeShellStyle: CSSProperties = {
-  width: "100%",
-  maxWidth: "100%",
-  overflow: "hidden",
-  whiteSpace: "nowrap",
-  boxSizing: "border-box",
-};
 
 function resolveTranslations(): CoreTranslation {
   return getTranslations("core");
@@ -444,79 +381,6 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-function directionFromKey(key: string) {
-  if (key === "ArrowLeft" || key === "Left") return "left";
-  if (key === "ArrowRight" || key === "Right") return "right";
-  return null;
-}
-
-function directionFromGamepadButton(button: unknown) {
-  if (button === GamepadButton.DIR_LEFT) return "left";
-  if (button === GamepadButton.DIR_RIGHT) return "right";
-  return null;
-}
-
-function formatTime(milliseconds: number) {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-}
-
-function ScrollingText(props: { text: string; style?: CSSProperties }) {
-  const textRef = useRef<HTMLDivElement>(null);
-  const [shouldScroll, setShouldScroll] = useState(false);
-
-  useEffect(() => {
-    const measure = () => {
-      const element = textRef.current;
-      const parent = element?.parentElement;
-      if (!element || !parent) return;
-      const overflow = element.scrollWidth - parent.clientWidth;
-      setShouldScroll(overflow > 2);
-      element.style.setProperty("--np-marq", (overflow > 2 ? -(overflow + 8) : 0) + "px");
-    };
-
-    measure();
-    const timer = window.setTimeout(measure, 120);
-    window.addEventListener("resize", measure);
-
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("resize", measure);
-    };
-  }, [props.text]);
-
-  const duration = `${clamp(5 + props.text.length * 0.08, 7, 14)}s`;
-
-  return (
-    <div
-      style={{
-        ...marqueeShellStyle,
-        WebkitMaskImage: shouldScroll
-          ? "linear-gradient(90deg, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)"
-          : undefined,
-        maskImage: shouldScroll
-          ? "linear-gradient(90deg, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)"
-          : undefined,
-      }}
-    >
-      <div
-        ref={textRef}
-        style={{
-          ...props.style,
-          display: "inline-block",
-          whiteSpace: "nowrap",
-          animation: shouldScroll ? `inRiproduzioneMarquee ${duration} ease-in-out infinite alternate` : undefined,
-          willChange: shouldScroll ? "transform" : undefined,
-        }}
-      >
-        {props.text}
-      </div>
-    </div>
-  );
-}
-
 function QamGlowLayer(props: { artUrl?: string; playing?: boolean; bottomFadeTop: number }) {
   const { artUrl, playing, bottomFadeTop } = props;
   if (!artUrl || !artUrl.trim()) return null;
@@ -537,101 +401,8 @@ function QamGlowLayer(props: { artUrl?: string; playing?: boolean; bottomFadeTop
   );
 }
 
-function CoverBox(props: { artUrl?: string; onActivate?: () => void; ariaLabel?: string; placeholderIcon?: React.ReactNode; showPlaceholder?: boolean }) {
-  const { artUrl, onActivate, ariaLabel, placeholderIcon, showPlaceholder = true } = props;
-  const outerStyle: CSSProperties = {
-    position: "relative",
-    zIndex: 2,
-    width: "80%",
-    margin: "6px auto 4px",
-  };
-  const squareStyle: CSSProperties = {
-    position: "relative",
-    width: "100%",
-    height: 0,
-    paddingBottom: "100%",
-    borderRadius: "4px",
-    overflow: "hidden",
-    background: artUrl && artUrl.trim() ? undefined : "var(--mix-surface, rgba(255,255,255,0.08))",
-    boxShadow: artUrl && artUrl.trim()
-      ? "0 14px 38px rgba(0,0,0,0.55)"
-      : "0 14px 38px rgba(0,0,0,0.45)",
-  };
-  const artwork = (
-    <div className="npAlbumCoverArtwork" style={squareStyle}>
-      {artUrl && artUrl.trim() ? (
-        <img src={artUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-      ) : showPlaceholder ? (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          {placeholderIcon ?? <FaMusic size={96} />}
-        </div>
-      ) : null}
-    </div>
-  );
-
-  if (!onActivate) return <div style={outerStyle}>{artwork}</div>;
-
-  return (
-    <DialogButton
-      className="npAlbumCoverButton"
-      noFocusRing
-      aria-label={ariaLabel}
-      style={{
-        ...outerStyle,
-        display: "block",
-        minWidth: 0,
-        maxWidth: "80%",
-        minHeight: 0,
-        height: "auto",
-        padding: 0,
-        border: 0,
-        background: "transparent",
-        lineHeight: 1,
-      }}
-      onClick={onActivate}
-    >
-      {artwork}
-    </DialogButton>
-  );
-}
-function ProgressView(props: { current: PlayerSnapshot | null; snapshotAt: number }) {
-  const { current, snapshotAt } = props;
-  const length = Math.max(1, current?.length ?? 1);
-  const basePosition = current?.position ?? 0;
-
-  return (
-    <div style={{ ...meterBoxStyle, marginTop: "12px" }}>
-      <div style={meterTrackStyle}>
-        <SmoothProgressFill
-          position={basePosition}
-          duration={length}
-          playing={current?.status === "Playing"}
-          sampledAt={snapshotAt}
-          style={meterFillBaseStyle}
-        />
-      </div>
-      <div style={subtleRowTextStyle}>
-        <SmoothProgressTime position={basePosition} duration={length} playing={current?.status === "Playing"} sampledAt={snapshotAt} format={formatTime} />
-        <span>{formatTime(length)}</span>
-      </div>
-    </div>
-  );
-}
-
 // The in-plugin player (Your Music, YouTube Music) can seek; other sources keep
 // the read-only bar. Falls back to it when the local player has no track.
-function LocalPlaybackProgress(props: { current: PlayerSnapshot | null; snapshotAt: number }) {
-  const state = useLocalAudioState();
-  if (!state.track) return <ProgressView current={props.current} snapshotAt={props.snapshotAt} />;
-  return (
-    <div style={{ ...meterBoxStyle, marginTop: "6px" }}>
-      <LocalSeekBar accent="var(--np-accent, #D7263D)" timeStyle={{ fontSize: "0.72em", opacity: 0.66, marginTop: "3px" }} />
-      <div style={{ height: "6px" }} />
-      <LocalSeekButtons buttonStyle={{ ...compactButtonStyle, fontSize: "0.8em" }} gap={CONTROL_GAP} />
-    </div>
-  );
-}
-
 let fullscreenChromeObservers: MutationObserver[] = [];
 let fullscreenChromeFrame = 0;
 let fullscreenSuppressionLeaseCount = 0;
@@ -1201,51 +972,6 @@ function extractCoverPalette(url: string, fallback: CoverPaletteColor[]): Promis
   });
 }
 
-function coverNeedsDarkMetadata(url: string): Promise<boolean> {
-  if (!url.trim()) return Promise.resolve(false);
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
-      try {
-        const sample = document.createElement("canvas");
-        sample.width = 36;
-        sample.height = 36;
-        const context = sample.getContext("2d", { willReadFrequently: true });
-        if (!context) return resolve(false);
-        context.drawImage(image, 0, 0, sample.width, sample.height);
-        const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
-        let count = 0;
-        let luminanceTotal = 0;
-        let lightPixels = 0;
-        for (let index = 0; index < pixels.length; index += 4) {
-          if (pixels[index + 3] < 160) continue;
-          const red = pixels[index] / 255;
-          const green = pixels[index + 1] / 255;
-          const blue = pixels[index + 2] / 255;
-          const luminance = red * .2126 + green * .7152 + blue * .0722;
-          luminanceTotal += luminance;
-          const minChannel = Math.min(red, green, blue);
-          const maxChannel = Math.max(red, green, blue);
-          // A pixel is "light" if it is bright overall OR a light pastel — light
-          // yellow, cyan (azzurro), green or pink washed toward white have all
-          // channels fairly high, so white metadata text is hard to read on them.
-          if (luminance >= .72 || (minChannel >= .55 && maxChannel >= .82)) lightPixels += 1;
-          count += 1;
-        }
-        if (!count) return resolve(false);
-        const average = luminanceTotal / count;
-        const lightShare = lightPixels / count;
-        resolve(average >= .68 || lightShare >= .5);
-      } catch {
-        resolve(false);
-      }
-    };
-    image.onerror = () => resolve(false);
-    image.src = url;
-  });
-}
-
 function ParticleVisualizerLayer(props: {
   mode: "flower" | "circle";
   coverUrl?: string;
@@ -1444,6 +1170,48 @@ function FullscreenEffectLayer(props: { effect: FullscreenEffectKey; coverUrl?: 
   );
 }
 
+// The now-playing page in Core's look (the approved board): the cover on the left,
+// big title, artist and album beside it, a thin seek bar with the seek buttons under it,
+// one control row, a slim volume, "Up next" from the player's queue on the right, the
+// clock and weather top right, the effect chip and the button hints. Sizes in board units
+// (1920 wide). Every button shortcut and view / cover mode is unchanged.
+const FULLSCREEN_CORE_CSS = [
+  `.npFullscreenStatus{position:absolute;right:${u(64)};top:${u(36)};z-index:4;font-size:${u(20)};font-weight:600;color:${CORE.white};white-space:nowrap;transition:opacity .55s ease;text-shadow:0 2px 12px rgba(0,0,0,.5)}`,
+  ".npFullscreenStatusWeather{font-weight:400}",
+  ".npFullscreenBackdrop{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}",
+  ".npFullscreenBackdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.6) saturate(.9)}",
+  ".npFullscreenBackdrop::after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.72) 60%,rgba(0,0,0,.9) 100%)}",
+  `.npFullscreenCover{position:absolute;left:${u(120)};top:${u(170)};width:var(--np-cover);height:var(--np-cover);z-index:2;overflow:hidden;background:${CORE.gunmetal};box-shadow:0 30px 70px rgba(0,0,0,.6);transition:width .5s ease,height .5s ease,opacity .5s ease}`,
+  `.npFullscreenMain{position:absolute;left:calc(${u(184)} + var(--np-cover));top:${u(210)};width:${u(660)};z-index:3;transition:left .5s ease,opacity .55s ease}`,
+  `.npFullscreenCoverMode-hidden .npFullscreenMain{left:${u(120)}}`,
+  ".npFullscreenMeta{transition:opacity .55s ease}",
+  `.npFullscreenLabel{font-size:${u(14)};font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${CORE.crimsonText}}`,
+  `.npFullscreenTitle{margin:${u(12)} 0 0;font-size:${u(60)};line-height:1.08;font-weight:700;color:${CORE.white};text-shadow:0 2px 18px rgba(0,0,0,.5)}`,
+  `.npFullscreenText{margin:${u(14)} 0 0;font-size:${u(28)};line-height:1.2;color:${CORE.steel};text-shadow:0 2px 16px rgba(0,0,0,.5)}`,
+  `.npFullscreenAlbum{margin-top:${u(6)};font-size:${u(20)};color:${CORE.hint}}`,
+  `.npFullscreenControls{margin-top:${u(44)};transition:opacity .55s ease}`,
+  ".npFullscreenControlChain{display:flex;flex-direction:column;align-items:stretch}",
+  `.npFullscreenSeek{display:flex;justify-content:center;gap:${u(12)};margin-top:${u(-24)};margin-bottom:${u(4)};align-items:center}`,
+  `.npFullscreenSeek .amIcon{font-size:${u(14)};color:${CORE.hint};padding:${u(4)} ${u(10)};font-variant-numeric:tabular-nums}`,
+  `.npFullscreenControlChain>.npFullscreenSeek+div,.npFullscreenControlChain>div:last-child{margin-top:${u(14)}}`,
+  `.npFullscreenVolume{margin:${u(26)} ${u(60)} 0}`,
+  `.npFullscreenUpNext{position:absolute;left:${u(1440)};top:${u(150)};width:${u(416)};max-height:${u(790)};overflow:hidden;padding-bottom:${u(18)};background:rgba(26,29,33,.92);z-index:3}`,
+  `.npFullscreenChip{position:absolute;left:${u(120)};top:${u(930)};display:flex;align-items:center;gap:${u(12)};height:${u(46)};padding:0 ${u(16)};background:rgba(26,29,33,.92);font-size:${u(16)};color:${CORE.steel};z-index:3}`,
+  `.npFullscreenPad{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint}}`,
+  `.npFullscreenFooter{position:absolute;right:${u(64)};bottom:${u(30)};display:flex;gap:${u(28)};font-size:${u(16)};color:${CORE.steel};z-index:3}`,
+  `.npFullscreenPadRound{width:${u(30)};height:${u(30)};border-radius:50%;border:1.5px solid ${CORE.steel};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700}`,
+  ".npFullscreenControlsFade{transition:opacity .55s ease}",
+  ".npFullscreenControlsHidden .npFullscreenControlsFade{opacity:0!important;pointer-events:none}",
+  ".npFullscreenView-clockOnly .npFullscreenMain,.npFullscreenView-effectOnly .npFullscreenMain{opacity:0!important;pointer-events:none}",
+].join("\n");
+
+function queueImage(track: any): string {
+  const images = Array.isArray(track?.images) && track.images.length ? track.images : track?.album?.images;
+  if (!Array.isArray(images) || !images.length) return "";
+  const small = images.find((entry: any) => Number(entry?.width || 0) >= 60) ?? images[0];
+  return String(small?.url ?? "");
+}
+
 function FullscreenRoute() {
   const t = useTranslations();
   const { coreVars, coreClass } = useCoreRoot();
@@ -1454,15 +1222,9 @@ function FullscreenRoute() {
   const effectToastTimerRef = useRef<number>(0);
   const [viewMode, setViewMode] = useState<FullscreenViewMode>("standard");
   const [coverMode, setCoverMode] = useState<FullscreenCoverMode>("default");
-  const [smallCoverPx, setSmallCoverPx] = useState<number>(0);
   const [controlsHidden, setControlsHidden] = useState<boolean>(false);
-  const [metaShift, setMetaShift] = useState<number>(0);
   const idleTimerRef = useRef<number>(0);
   const playPauseRef = useRef<any>(null);
-  const metaRef = useRef<HTMLDivElement>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
-  const coverRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
   const [coverUrl, setCoverUrl] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
   const [fullscreenNow, setFullscreenNow] = useState<Date>(() => new Date());
@@ -1484,6 +1246,44 @@ function FullscreenRoute() {
   const canUsePlayPause = !busy && !!current;
   const canUseNext = !busy && !!current?.canNext;
   const fullscreenTime = fullscreenNow.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const qT = useMemo(() => getTranslations("qam"), []);
+  const ytT = useMemo(() => getTranslations("youtubeMusic"), []);
+  const audio = useLocalAudioState();
+  const queue = localMusicFullscreen ? upNext(audio.queue, audio.index, 8) : [];
+  const queueAlbum = localMusicFullscreen ? String(audio.track?.album?.name ?? "") : "";
+  const [externalVolume, setExternalVolume] = useState<number>(() => getSavedSourceVolume(sourceVolumeStorageKey(fullscreenService), 100));
+  const shownVolume = localMusicFullscreen ? audio.volume : externalVolume;
+  const [artistBackdrop, setArtistBackdrop] = useState<string>("");
+  const shuffleOn = current?.shuffleActive === true;
+  const repeatMode = current?.repeatMode || "Off";
+  const run = (command: "previous" | "play_pause" | "next" | "shuffle" | "repeat") => void runAction(() => {
+    if (localMusicFullscreen) return localAudioPlayer.command(command);
+    if (command === "previous") return python.previousTrack();
+    if (command === "next") return python.nextTrack();
+    if (command === "shuffle") return python.shuffle();
+    if (command === "repeat") return python.repeat();
+    return python.playPause();
+  });
+
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (detail && String(detail.source || "") === sourceVolumeStorageKey(fullscreenService)) setExternalVolume(clamp(Number(detail.volume), 0, 100));
+    };
+    window.addEventListener(SOURCE_VOLUME_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(SOURCE_VOLUME_CHANGED_EVENT, sync);
+  }, [fullscreenService]);
+
+  // Energy Saver draws no effect: the page shows the artist's picture, dimmed, instead
+  // (the cover when there is none). Every other effect, Glow by default, is unchanged.
+  const firstArtist = String(current?.artist ?? "").split(",")[0].trim();
+  useEffect(() => {
+    if (fullscreenEffect !== "energySaver" || !firstArtist) { setArtistBackdrop(""); return; }
+    let cancelled = false;
+    const lookup = fullscreenService === "youtubeMusic" ? python.getYouTubeMusicArtistBackground(firstArtist) : python.getArtistBackground(firstArtist);
+    void lookup.then((url) => { if (!cancelled) setArtistBackdrop(String(url || "")); }).catch(() => { if (!cancelled) setArtistBackdrop(""); });
+    return () => { cancelled = true; };
+  }, [fullscreenEffect, firstArtist, fullscreenService]);
 
   async function refresh(_force = false) {
     if (refreshingRef.current) return;
@@ -1589,43 +1389,8 @@ function FullscreenRoute() {
   // (and are always hidden in the clock-only and effect-only views).
   const controlsFadedOut = controlsHidden || viewMode === "clockOnly" || viewMode === "effectOnly";
 
-  // In the "small" cover mode the cover is a fixed size whose top edge lines up
-  // with the song title in the no-controls layout (metadata dropped down). It is
-  // only (re)measured while the controls are hidden, so showing the controls
-  // just moves the metadata text and never resizes the cover.
-  useLayoutEffect(() => {
-    if (coverMode !== "small") return;
-    if (!controlsFadedOut && smallCoverPx > 0) return;
-    const cover = coverRef.current;
-    const title = titleRef.current;
-    if (!cover || !title) return;
-    const coverBottom = cover.getBoundingClientRect().bottom;
-    const titleTop = title.getBoundingClientRect().top;
-    const size = Math.round(coverBottom - titleTop);
-    if (size > 48 && Math.abs(size - smallCoverPx) > 1) setSmallCoverPx(size);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coverMode, controlsFadedOut, metaShift, viewMode, title, artist, album]);
-
   // The right stick lets the user freely spin the current fullscreen effect.
   useEffect(() => retainVisualizerControl(), []);
-
-  useLayoutEffect(() => {
-    if (!controlsFadedOut || viewMode === "clockOnly" || viewMode === "effectOnly") {
-      setMetaShift(0);
-      return;
-    }
-    const meta = metaRef.current;
-    const controls = controlsRef.current;
-    if (!meta || !controls) return;
-    const metaRect = meta.getBoundingClientRect();
-    const controlsRect = controls.getBoundingClientRect();
-    // metaRect already includes any currently applied shift, so remove it
-    // before computing the total translation that bottom-aligns the metadata
-    // with the (now hidden) playback controls.
-    const shift = Math.max(0, Math.round(controlsRect.bottom - (metaRect.bottom - metaShift)));
-    setMetaShift(shift);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controlsFadedOut, viewMode]);
 
   async function runAction(action: () => Promise<unknown>) {
     try {
@@ -1884,17 +1649,8 @@ function FullscreenRoute() {
           mask-image: radial-gradient(circle, black 0%, black 48%, rgba(0,0,0,0.74) 62%, transparent 78%);
         }
 
-        .npFullscreenStatus {
-          transition: opacity .55s ease;
-        }
 
-        .npFullscreenControls {
-          transition: opacity .55s ease, left .5s ease;
-        }
 
-        .npFullscreenMeta {
-          transition: transform .65s ease, opacity .55s ease, left .5s ease;
-        }
 
         .npFullscreenControlsHidden .npFullscreenControls {
           opacity: 0 !important;
@@ -1936,138 +1692,22 @@ function FullscreenRoute() {
           transition: opacity .1s ease;
         }
 
-        .npFullscreenStatus {
-          position: absolute;
-          left: clamp(64px, 5vw, 108px);
-          top: clamp(42px, 5vh, 74px);
-          z-index: 2;
-          display: flex;
-          align-items: baseline;
-          gap: 0.55em;
-          max-width: calc(100vw - 128px);
-          font-size: clamp(22px, 1.75vw, 34px);
-          line-height: 1.1;
-          font-weight: 700;
-          color: rgba(255,255,255,1);
-          opacity: 1;
-          text-shadow: 0 2px 18px rgba(0,0,0,0.58);
-          mix-blend-mode: normal;
-          white-space: nowrap;
-        }
 
-        .npFullscreenStatusWeather {
-          font-weight: 400;
-          opacity: 1;
-        }
 
-        .npFullscreenCover {
-          position: absolute;
-          left: var(--np-cover-left, clamp(64px, 5vw, 108px));
-          bottom: clamp(76px, 8.4vh, 118px);
-          width: var(--np-cover-w, clamp(170px, 13.6vw, 278px));
-          height: var(--np-cover-w, clamp(170px, 13.6vw, 278px));
-          border-radius: clamp(7px, 0.65vw, 12px);
-          overflow: hidden;
-          background: var(--mix-surface, rgba(255,255,255,0.08));
-          box-shadow: 0 0 0 1px var(--mix-line, rgba(255,255,255,0.08));
-          opacity: 1;
-          transform-origin: left bottom;
-          transition: width .5s ease, height .5s ease, opacity .5s ease;
-          z-index: 2;
-        }
 
-        .npFullscreenCover {
-          box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 18px 70px 26px rgba(0,0,0,0.5);
-        }
 
         .npFullscreenCoverMode-hidden .npFullscreenCover {
           opacity: 0;
           pointer-events: none;
         }
 
-        .npFullscreenMeta::before {
-          content: "";
-          position: absolute;
-          inset: -14% -10% -18% -8%;
-          background: radial-gradient(ellipse at 30% 55%, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.34) 42%, transparent 74%);
-          filter: blur(26px);
-          z-index: -1;
-          pointer-events: none;
-        }
 
-        .npFullscreenMeta {
-          position: absolute;
-          left: calc(var(--np-cover-left, clamp(64px, 5vw, 108px)) + var(--np-cover-reserve, clamp(170px, 13.6vw, 278px)) + var(--np-cover-gap, clamp(28px, 2.2vw, 48px)));
-          right: clamp(64px, 7vw, 144px);
-          top: calc(100vh - clamp(76px, 8.4vh, 118px) - clamp(170px, 13.6vw, 278px));
-          transform: translateY(clamp(4px, 0.32vw, 7px));
-          min-width: 0;
-          z-index: 2;
-        }
 
-        .npFullscreenTitle {
-          margin: 0 0 16px;
-          font-size: clamp(34px, 3.1vw, 58px);
-          line-height: 1.02;
-          font-weight: 700;
-          letter-spacing: 0;
-          overflow-wrap: anywhere;
-          color: rgba(255,255,255,1);
-          opacity: 1;
-          text-shadow: 0 2px 18px rgba(0,0,0,0.58);
-          mix-blend-mode: normal;
-        }
 
-        .npFullscreenText {
-          margin: 0;
-          font-size: clamp(23px, 2vw, 38px);
-          line-height: 1.2;
-          letter-spacing: 0;
-          color: var(--mix-steel, #B8B8B8);
-          opacity: 1;
-          overflow-wrap: anywhere;
-          text-shadow: 0 2px 16px rgba(0,0,0,0.54);
-          mix-blend-mode: normal;
-        }
 
-        .npFullscreenAlbum {
-          color: var(--mix-hint, #808080);
-          opacity: 1;
-          font-size: clamp(20px, 1.8vw, 34px);
-        }
 
-        .npFullscreenControls {
-          position: absolute;
-          left: calc(var(--np-cover-left, clamp(64px, 5vw, 108px)) + var(--np-cover-reserve, clamp(170px, 13.6vw, 278px)) + var(--np-cover-gap, clamp(28px, 2.2vw, 48px)));
-          bottom: clamp(76px, 8.4vh, 118px);
-          display: flex;
-          align-items: center;
-          gap: clamp(12px, 1vw, 18px);
-          opacity: 0.72;
-          z-index: 2;
-        }
 
-        .npFullscreenControlButton {
-          width: clamp(44px, 3.4vw, 68px) !important;
-          min-width: clamp(44px, 3.4vw, 68px) !important;
-          max-width: clamp(44px, 3.4vw, 68px) !important;
-          height: clamp(38px, 2.75vw, 48px) !important;
-          min-height: clamp(38px, 2.75vw, 48px) !important;
-          max-height: clamp(38px, 2.75vw, 48px) !important;
-          padding: 0 !important;
-          line-height: 1;
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          flex: 0 0 clamp(44px, 3.4vw, 68px) !important;
-        }
 
-        .npFullscreenControlButton svg {
-          width: clamp(13px, 1.1vw, 20px);
-          height: clamp(13px, 1.1vw, 20px);
-          display: block;
-          margin: 0;
-        }
 
         @keyframes npFullscreenGlowDrift {
           from { transform: translate3d(-6vw, -3vh, 0) rotate(0deg) scale(0.92); }
@@ -2096,67 +1736,15 @@ function FullscreenRoute() {
             min-width: 448px;
             min-height: 448px;
           }
-
-          .npFullscreenCover {
-            left: 42px;
-            bottom: 74px;
-            width: 154px;
-            height: 154px;
-          }
-
-          .npFullscreenMeta {
-            left: 226px;
-            right: 42px;
-            top: calc(100vh - 74px - 154px);
-            transform: translateY(4px);
-          }
-
-          .npFullscreenTitle {
-            margin-bottom: 10px;
-            font-size: 30px;
-          }
-
-          .npFullscreenText {
-            font-size: 21px;
-          }
-
-          .npFullscreenStatus {
-            left: 42px;
-            top: 34px;
-            max-width: calc(100vw - 84px);
-            font-size: 22px;
-          }
-
-          .npFullscreenControls {
-            left: 226px;
-            bottom: 74px;
-            gap: 14px;
-          }
-
-          .npFullscreenControlButton {
-            width: 44px !important;
-            min-width: 44px !important;
-            max-width: 44px !important;
-            height: 35px !important;
-            min-height: 35px !important;
-            max-height: 35px !important;
-            flex-basis: 44px !important;
-          }
         }
       `}</style>
 
       <div
         className={`npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`}
-        style={(() => {
-          const left = "clamp(64px, 5vw, 108px)";
-          const gap = "clamp(28px, 2.2vw, 48px)";
-          const full = "clamp(170px, 13.6vw, 278px)";
-          const small = smallCoverPx > 0 ? `${smallCoverPx}px` : "clamp(110px, 8.6vw, 172px)";
-          const coverW = coverMode === "default" ? full : small;
-          const reserve = coverMode === "hidden" ? `calc(-1 * ${gap})` : coverW;
-          return { "--np-cover-left": left, "--np-cover-gap": gap, "--np-cover-w": coverW, "--np-cover-reserve": reserve } as CSSProperties;
-        })()}
+        style={{ ["--amu" as any]: "calc(100vw / 1920)", ["--np-cover" as any]: coverMode === "small" ? u(320) : u(500) } as CSSProperties}
       >
+        <style>{CORE_PARTS_CSS}</style>
+        <style>{FULLSCREEN_CORE_CSS}</style>
         <EffectLayerBoundary key={fullscreenEffect}>
           <FullscreenEffectLayer
             effect={fullscreenEffect}
@@ -2165,107 +1753,132 @@ function FullscreenRoute() {
             useLocalAudio={localMusicFullscreen}
           />
         </EffectLayerBoundary>
+        {fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (
+          <div className="npFullscreenBackdrop" aria-hidden="true">
+            <img src={artistBackdrop || coverUrl} alt="" referrerPolicy="no-referrer" style={artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" }} />
+          </div>
+        ) : null}
         {fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (
           <div className="npFullscreenNoise" aria-hidden="true" />
         ) : null}
 
         <div className="npFullscreenStatus">
+          {fullscreenWeather ? <span className="npFullscreenStatusWeather">{fullscreenWeather} · </span> : null}
           <span>{fullscreenTime}</span>
-          {fullscreenWeather ? <span className="npFullscreenStatusWeather">{fullscreenWeather}</span> : null}
         </div>
 
         <div className={`npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`} aria-hidden="true">
           {effectToastLabel}
         </div>
 
-        <div className="npFullscreenCover" ref={coverRef}>
+        <div className="npFullscreenCover">
           {coverUrl && coverUrl.trim() ? (
-            <img
-              src={coverUrl}
-              alt=""
-              style={{
-                width: "100%",
-                height: "100%",
-                display: "block",
-                objectFit: "cover",
-              }}
-            />
+            <img src={coverUrl} alt="" style={{ width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
           ) : (
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "var(--mix-surface, rgba(255,255,255,0.07))",
-              }}
-            >
-              <FaMusic size={92} />
+            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(201,209,217,.35)" }}>
+              <FaMusic size="1em" style={{ fontSize: u(80) }} />
             </div>
           )}
         </div>
 
-        <div
-          className="npFullscreenMeta"
-          ref={metaRef}
-          style={metaShift > 0 ? { transform: `translateY(calc(clamp(4px, 0.32vw, 7px) + ${metaShift}px))` } : undefined}
-        >
-          <h1 className="npFullscreenTitle" ref={titleRef}>{title}</h1>
-          <p className="npFullscreenText">{artist}</p>
-          <p className="npFullscreenText npFullscreenAlbum">{album}</p>
+        <div className="npFullscreenMain">
+          <div className="npFullscreenMeta">
+            <div className="npFullscreenLabel">{current ? qT.nowPlaying : " "}</div>
+            <h1 className="npFullscreenTitle amTwoLines">{title}</h1>
+            <p className="npFullscreenText amOneLine">{artist}</p>
+            <p className="npFullscreenText npFullscreenAlbum amOneLine">{album}</p>
+          </div>
+
+          <div className="npFullscreenControls">
+            <ThinProgress position={Number(current?.position || 0)} length={Number(current?.length || 0)} playing={isPlaying} sampledAt={Date.now()} rate={localMusicFullscreen ? audio.playbackRate : 1} />
+            <Focusable
+              className="npFullscreenControlChain"
+              flow-children="horizontal"
+              onButtonDown={(event: any) => {
+                // Up and down rotate the 3D effect; focus never leaves this row for
+                // elements hidden behind the full-screen page.
+                const button = event?.detail?.button;
+                if (button === GamepadButton.DIR_UP || button === GamepadButton.DIR_DOWN) {
+                  event?.preventDefault?.();
+                  event?.stopPropagation?.();
+                  nudgeManualRotation(button === GamepadButton.DIR_DOWN ? 1 : -1);
+                }
+              }}
+            >
+              {localMusicFullscreen && audio.track ? (
+                <Focusable flow-children="horizontal" className="npFullscreenSeek">
+                  <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekBackLabel, { seconds: isPodcastEpisode(audio.track) ? 15 : 10 })} onActivate={() => localAudioPlayer.seekBy(-(isPodcastEpisode(audio.track) ? 15 : 10) * 1000)}>
+                    <FiRotateCcw size="1em" />&nbsp;{isPodcastEpisode(audio.track) ? 15 : 10} s
+                  </Focusable>
+                  {isPodcastEpisode(audio.track) ? (
+                    <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={t.playbackSpeedLabel} onActivate={() => localAudioPlayer.cyclePodcastSpeed()}>
+                      {`${Number(Number(audio.playbackRate || 1).toFixed(2))}×`}
+                    </Focusable>
+                  ) : null}
+                  <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekForwardLabel, { seconds: isPodcastEpisode(audio.track) ? 30 : 10 })} onActivate={() => localAudioPlayer.seekBy((isPodcastEpisode(audio.track) ? 30 : 10) * 1000)}>
+                    {isPodcastEpisode(audio.track) ? 30 : 10} s&nbsp;<FiRotateCw size="1em" />
+                  </Focusable>
+                </Focusable>
+              ) : null}
+              <ControlRow
+                playRef={playPauseRef}
+                playing={isPlaying}
+                shuffleActive={shuffleOn}
+                repeatMode={repeatMode}
+                canPrevious={canUsePrevious}
+                canNext={canUseNext}
+                canPlay={canUsePlayPause}
+                canShuffle={!busy && Boolean(current?.canShuffle)}
+                canRepeat={!busy && Boolean(current?.canRepeat)}
+                onShuffle={() => run("shuffle")}
+                onPrevious={() => run("previous")}
+                onPlayPause={() => run("play_pause")}
+                onNext={() => run("next")}
+                onRepeat={() => run("repeat")}
+                playSize={88}
+                iconSize={30}
+                padding={30}
+                labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
+              />
+            </Focusable>
+            <div className="npFullscreenVolume">
+              <SlimVolume value={shownVolume} label={t.volume} focusable={false} enabled={Boolean(current)} />
+            </div>
+          </div>
         </div>
 
-        <Focusable
-          className="npFullscreenControls"
-          flow-children="horizontal"
-          ref={controlsRef as any}
-          onButtonDown={(event: any) => {
-            // Block up/down navigation so focus can never leave the playback row
-            // for the search bar or elements hidden behind the fullscreen overlay.
-            // Up/down instead rotate the 3D effect and never re-show the controls.
-            const button = event?.detail?.button;
-            if (button === GamepadButton.DIR_UP || button === GamepadButton.DIR_DOWN) {
-              event?.preventDefault?.();
-              event?.stopPropagation?.();
-              nudgeManualRotation(button === GamepadButton.DIR_DOWN ? 1 : -1);
-            }
-          }}
-        >
-          <DialogButton
-            className="npFullscreenControlButton"
-            style={{ opacity: canUsePrevious ? 1 : 0.38 }}
-            disabled={!canUsePrevious}
-            onClick={() => {
-              if (canUsePrevious) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("previous") : python.previousTrack());
-            }}
-          >
-            <FaStepBackward />
-          </DialogButton>
+        {queue.length ? (
+          <div className="npFullscreenUpNext npFullscreenControlsFade">
+            <div style={{ display: "flex", alignItems: "baseline", padding: `${u(22)} ${u(24)} ${u(8)}` }}>
+              <span className="amLabel">{qT.upNext}</span>
+              {queueAlbum ? <span className="amOneLine" style={{ marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }}>{formatTranslation(qT.fromAlbum, { album: queueAlbum })}</span> : null}
+            </div>
+            {queue.map((track: any, index: number) => (
+              <div key={`${track?.id}-${index}`} style={{ display: "flex", alignItems: "center", gap: u(14), height: u(76), margin: `0 ${u(16)}`, padding: `0 ${u(10)}`, marginTop: index ? u(12) : 0 }}>
+                <div style={{ width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }}>
+                  {queueImage(track) ? <img src={queueImage(track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="amOneLine" style={{ fontSize: u(17), color: CORE.steel }}>{String(track?.name ?? "")}</div>
+                  <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{Array.isArray(track?.artists) ? track.artists.map((entry: any) => entry?.name).filter(Boolean).join(", ") : ""}</div>
+                </div>
+                <span style={{ fontSize: u(14), color: CORE.hint, fontVariantNumeric: "tabular-nums" }}>{Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : ""}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
-          <DialogButton
-            className="npFullscreenControlButton"
-            ref={playPauseRef}
-            style={{ opacity: canUsePlayPause ? 1 : 0.38 }}
-            disabled={!canUsePlayPause}
-            onClick={() => {
-              if (canUsePlayPause) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("play_pause") : python.playPause());
-            }}
-          >
-            {isPlaying ? <FaPause /> : <FaPlay />}
-          </DialogButton>
+        <div className="npFullscreenChip npFullscreenControlsFade">
+          <span className="npFullscreenPad">L1</span>
+          <span><span style={{ color: CORE.hint }}>{qT.visualEffect} · </span>{formatEffectLabel(t, fullscreenEffect)}</span>
+          <span className="npFullscreenPad">R1</span>
+        </div>
 
-          <DialogButton
-            className="npFullscreenControlButton"
-            style={{ opacity: canUseNext ? 1 : 0.38 }}
-            disabled={!canUseNext}
-            onClick={() => {
-              if (canUseNext) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("next") : python.nextTrack());
-            }}
-          >
-            <FaStepForward />
-          </DialogButton>
-        </Focusable>
+        <div className="npFullscreenFooter npFullscreenControlsFade">
+          {([["L2", qT.previous], ["R2", qT.next], ["X", qT.layout], ["Y", qT.coverSize], ["B", qT.back]] as const).map(([pad, label]) => (
+            <span key={pad} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}><span className="npFullscreenPadRound">{pad}</span>{label}</span>
+          ))}
+        </div>
       </div>
     </Focusable>
   );
@@ -2284,7 +1897,7 @@ function YouTubeMusicBigPictureRoute() {
     retainFullscreenChromeSuppression();
     return () => releaseFullscreenChromeSuppression();
   }, []);
-  return <YouTubeMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} homeTop={<SpeedDialGrid variant="full" />} />;
+  return <YouTubeMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} homeTop={(signedOut) => <SpeedDialGrid variant="full" signedOut={signedOut} style={{ height: "100%" }} />} />;
 }
 
 // Plain stacked option buttons (one under another) with a check on the active
@@ -2621,29 +2234,6 @@ function FullscreenSettingsRoute() {
   );
 }
 
-function RepeatIcon(props: { repeatMode?: string }) {
-  const isTrack = props.repeatMode === "Track";
-
-  return (
-    <span style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-      <FaRedoAlt />
-      {isTrack ? (
-        <span
-          style={{
-            position: "absolute",
-            right: "-6px",
-            bottom: "-6px",
-            fontSize: "0.64em",
-            fontWeight: 700,
-          }}
-        >
-          1
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 function SettingsView(props: {
   enabledAppKeys: MusicAppKey[];
   coverSource: CoverSource;
@@ -2943,7 +2533,6 @@ function Content() {
   const [loading, setLoading] = useState<boolean>(true);
   const [busy, setBusy] = useState<boolean>(false);
   const [coverUrl, setCoverUrl] = useState<string>("");
-  const [useDarkCoverMetadata, setUseDarkCoverMetadata] = useState<boolean>(false);
   const [coverResolving, setCoverResolving] = useState<boolean>(false);
   const [appVolume, setAppVolume] = useState<number>(100);
   const [volumeReady, setVolumeReady] = useState<boolean>(false);
@@ -2951,6 +2540,10 @@ function Content() {
   const [mediaVisible, setMediaVisible] = useState<boolean>(true);
   const [bottomGlowFadeTop, setBottomGlowFadeTop] = useState<number>(520);
   const qamRootRef = useRef<HTMLDivElement>(null);
+  const [ytView, setYtView] = useState<QamView | null>(null);
+  const ytT = useMemo(() => getTranslations("youtubeMusic"), []);
+  const qT = useMemo(() => getTranslations("qam"), []);
+  useBoardUnit(qamRootRef, 520);
   const qamThemed = useQamThemeMatch();
   const { coreVars, coreClass } = useCoreRoot();
   const volumeWrapperRef = useRef<HTMLDivElement>(null);
@@ -2995,15 +2588,7 @@ function Content() {
   }, []);
 
   const activeServiceKey = enabledAppKeys[0] ?? "localMusic";
-
-  useEffect(() => {
-    let cancelled = false;
-    setUseDarkCoverMetadata(false);
-    void coverNeedsDarkMetadata(coverUrl).then((needsDark) => {
-      if (!cancelled) setUseDarkCoverMetadata(needsDark);
-    });
-    return () => { cancelled = true; };
-  }, [coverUrl]);
+  const authState = useYtmAuthState(activeServiceKey === "youtubeMusic");
 
   useEffect(() => {
     let cancelled = false;
@@ -3111,6 +2696,21 @@ function Content() {
     const heartbeat = window.setInterval(publish, 2000);
     return () => window.clearInterval(heartbeat);
   }, [activeServiceKey, current?.status, current?.name, current?.id, current?.title]);
+
+  // Windows media sessions (Apple Music): the Resume row names the last song seen playing
+  // and its button resumes the app's own session.
+  useEffect(() => {
+    if (activeServiceKey === "localMusic" || activeServiceKey === "youtubeMusic") return;
+    if (current?.status !== "Playing" || !current?.title?.trim()) return;
+    rememberLastPlayed(safeStorage(), {
+      id: `${current.title}|${current.artist ?? ""}`,
+      name: current.title,
+      artists: current.artist ? [{ name: current.artist }] : [],
+      album: current.album ? { name: current.album, images: [] } : undefined,
+      images: current.artworkUrl ? [{ url: current.artworkUrl }] : [],
+      sourceKey: activeServiceKey,
+    });
+  }, [activeServiceKey, current?.status, current?.title, current?.artist]);
 
   const enabledApps = useMemo(
     () => musicApps.filter((app) => app.key === activeServiceKey),
@@ -3610,21 +3210,9 @@ function Content() {
     changeAppVolume(steppedVolume(volumeValueRef.current, delta));
   }
 
-  function handleVolumeKeyDown(event: React.KeyboardEvent<HTMLElement>) {
-    const direction = directionFromKey(event.key);
-    if (!direction) return;
-    event.preventDefault();
-    event.stopPropagation();
-    nudgeAppVolume(direction === "right" ? 1 : -1);
-  }
 
-  function handleVolumeButtonDown(event: any) {
-    const direction = directionFromGamepadButton(event?.detail?.button);
-    if (!direction) return;
-    event.preventDefault?.();
-    event.stopPropagation?.();
-    nudgeAppVolume(direction === "right" ? 1 : -1);
-  }
+
+
 
   useEffect(() => {
     return () => {
@@ -3791,18 +3379,42 @@ function Content() {
     };
   }, [coverUrl, current?.title, snapshot.players.length, enabledApps.length]);
 
-  const title = current?.title?.trim() ? current.title : t.notPlaying;
-  const artist = current?.artist?.trim() ? current.artist : " ";
-  const album = current?.album?.trim() ? current.album : " ";
   const isPlaying = current?.status === "Playing";
   const isShuffleActive = current?.shuffleActive === true;
   const repeatMode = current?.repeatMode || "None";
-  const repeatActive = !["", "None", "Off"].includes(repeatMode);
   const controlsDisabled = loading;
+  const hasTrack = Boolean(current?.title?.trim());
+  const ytmActive = activeServiceKey === "youtubeMusic";
+  const signedOut = ytmActive && needsSignIn(authState);
+  const visible = ytmVisibility(ytmActive ? authState : "signed_in");
+  const lastPlayed = hasTrack ? null : recallLastPlayed(safeStorage(), activeServiceKey);
   const mediaTransitionStyle: CSSProperties = {
     opacity: mediaVisible ? 1 : 0.28,
-    transform: mediaVisible ? "translateY(0)" : "translateY(2px)",
-    transition: "opacity 160ms ease, transform 160ms ease",
+    transition: "opacity 160ms ease",
+  };
+
+  const focusFirstIn = (selector: string) => {
+    window.setTimeout(() => {
+      try { (qamRootRef.current?.querySelector(selector) as HTMLElement | null)?.focus?.(); } catch { /* keep Steam's focus */ }
+    }, 30);
+  };
+  const openYtView = (view: QamView) => {
+    setYtView(view);
+    focusFirstIn(".npQamYtm .amRow");
+  };
+  const closeYtView = () => {
+    setYtView(null);
+    focusFirstIn(".npQamYtm .npSpeedDialTile, .npQamYtm .amRow");
+  };
+  const resumeLast = () => {
+    if (!lastPlayed) return;
+    if (activeServiceKey === "youtubeMusic") void playYouTubeMusicTracks([lastPlayed.track], 0);
+    else if (activeServiceKey === "localMusic") void localAudioPlayer.playItems([lastPlayed.track], 0).catch(() => undefined);
+    else void runAction(() => playPauseAction());
+  };
+  const signIn = async () => {
+    await startYouTubeMusicSignIn();
+    setShowSettings(true);
   };
 
   if (showSettings) {
@@ -3819,427 +3431,156 @@ function Content() {
     );
   }
 
+  const actions: ActionItem[] = [
+    ...(ytmActive ? [
+      { key: "search", icon: <FiSearch />, label: ytT.search, onActivate: () => openYtView("search") },
+      ...(visible.library ? [{ key: "library", icon: <FiBookOpen />, label: ytT.library, onActivate: () => openYtView("library") }] : []),
+      ...(visible.podcasts ? [{ key: "podcasts", icon: <FiRadio />, label: ytT.podcasts, onActivate: () => openYtView("podcasts") }] : []),
+    ] : []),
+    { key: "fullscreen", icon: <FiMaximize2 />, label: ytT.fullscreen, onActivate: navigateToFullscreen },
+    { key: "settings", icon: <FiSettings />, label: ytT.settings, onActivate: () => setShowSettings(true) },
+  ];
+  const externalApps = enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic");
+
   return (
     <PanelSection>
-        <style>{`
-        @keyframes inRiproduzioneMarquee {
-          from { transform: translateX(0); }
-          to { transform: translateX(var(--np-marq, 0px)); }
-        }
+      <style>{CORE_PARTS_CSS}</style>
+      <style>{`
         @keyframes npQamHaloSpin {
           from { transform: translate3d(-50%, -50%, 0) rotate(0deg); }
           to { transform: translate3d(-50%, -50%, 0) rotate(360deg); }
         }
-        .npQamGlowLayer {
-          position: absolute;
-          inset: 0;
-          z-index: 0;
-          overflow: visible;
-          pointer-events: none;
-        }
-        .npQamGlowAnchor {
-          position: absolute;
-          left: 50%;
-          top: 6px;
-          width: 80%;
-          aspect-ratio: 1 / 1;
-          transform: translateX(-50%);
-          overflow: visible;
-        }
-        .npQamCoverHalo {
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          width: 439%;
-          height: 439%;
-          border-radius: 999px;
-          overflow: hidden;
-          transform: translate3d(-50%, -50%, 0);
-          transform-origin: 50% 50%;
-          transition: opacity 520ms ease;
-          animation: npQamHaloSpin 32s linear infinite;
-          will-change: transform, opacity;
-          -webkit-mask-image: radial-gradient(circle, #000 0%, #000 31%, rgba(0,0,0,0.84) 47%, rgba(0,0,0,0.38) 61%, transparent 76%, transparent 100%);
-          mask-image: radial-gradient(circle, #000 0%, #000 31%, rgba(0,0,0,0.84) 47%, rgba(0,0,0,0.38) 61%, transparent 76%, transparent 100%);
-        }
-        .npQamCoverHalo img {
-          width: 100%;
-          height: 100%;
-          display: block;
-          object-fit: cover;
-          border-radius: inherit;
-          filter: blur(58px) saturate(1.68);
-          transform: scale(1.06);
-        }
-        .npQamGlowVeil {
-          pointer-events: none;
-          z-index: 1;
-        }
-        .npQamGlowVeilTop {
-          position: fixed;
-          left: 0;
-          right: 0;
-          top: 0;
-          height: 220px;
-          background: linear-gradient(180deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.88) 42%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0) 100%);
-        }
-        .npQamGlowVeilBottom {
-          position: absolute;
-          left: -32px;
-          right: -32px;
-          bottom: -220px;
-          min-height: 420px;
-          background: linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0.48) 62px, rgba(0,0,0,0.9) 132px, #000 210px, #000 100%);
-        }
-        .npAlbumCoverButton {
-          transition: transform 140ms ease, filter 140ms ease;
-        }
-        .npAlbumCoverButton .npAlbumCoverArtwork {
-          transition: box-shadow 140ms ease, outline-color 140ms ease;
-          outline: 2px solid transparent;
-          outline-offset: 3px;
-        }
-        .npAlbumCoverButton:focus,
-        .npAlbumCoverButton.gpfocus {
-          transform: scale(1.012);
-          filter: var(--mix-filter-glow, drop-shadow(0 0 10px color-mix(in srgb, var(--np-accent, #D7263D) 32%, transparent)));
-        }
-        .npAlbumCoverButton:focus .npAlbumCoverArtwork,
-        .npAlbumCoverButton.gpfocus .npAlbumCoverArtwork {
-          outline-color: color-mix(in srgb, var(--np-accent, #D7263D) 78%, white 8%);
-          box-shadow: 0 14px 38px rgba(0,0,0,0.55), 0 0 0 1px color-mix(in srgb, var(--np-accent, #D7263D) 42%, transparent);
-        }
-        .npAppVolume {
-          box-sizing: border-box;
-          display: grid;
-          grid-template-columns: 78px minmax(0, 1fr) 42px;
-          align-items: center;
-          gap: 8px;
-          width: 100%;
-          max-width: 100%;
-          margin: 0;
-          padding: 6px 8px;
-          border-radius: 6px;
-          border: 1px solid transparent;
-          background: var(--mix-surface, rgba(255, 255, 255, 0.04));
-          ${qamThemed ? "color: inherit;" : "color: var(--mix-text, rgba(255, 255, 255, 0.82));"}
-          font-size: 0.86em;
-          line-height: 1.15;
-          outline: none;
-          overflow: hidden;
-        }
-        .npAppVolume.npAppVolumeFocused,
-        .npAppVolume:focus-visible {
-          border-color: color-mix(in srgb, var(--np-accent, #D7263D) 62%, transparent);
-          box-shadow: var(--mix-focus, 0 0 0 1px color-mix(in srgb, var(--np-accent, #D7263D) 20%, transparent), 0 0 18px color-mix(in srgb, var(--np-accent, #D7263D) 22%, transparent));
-        }
-        .npAppVolume span,
-        .npAppVolume strong {
-          min-width: 0;
-          font-size: 1em;
-          line-height: 1.15;
-          font-weight: 500;
-        }
-        .npAppVolume strong {
-          text-align: right;
-          font-weight: 700;
-        }
-        .npAppVolume input[type="range"] {
-          min-width: 0;
-          width: 100%;
-          height: 18px;
-          margin: 0;
-          padding: 0;
-          accent-color: var(--np-accent, #D7263D);
-        }
-        .npAppVolume input[type="range"]::-webkit-slider-runnable-track {
-          height: 6px;
-          border-radius: 999px;
-          background: var(--mix-track, rgba(255, 255, 255, 0.18));
-        }
-        .npAppVolume input[type="range"]::-webkit-slider-thumb {
-          width: 14px;
-          height: 14px;
-          margin-top: -4px;
-          border-radius: 999px;
-        }
+        .npQamGlowLayer { position: absolute; inset: 0; z-index: 0; overflow: visible; pointer-events: none; }
+        .npQamGlowAnchor { position: absolute; left: 50%; top: 6px; width: 80%; aspect-ratio: 1 / 1; transform: translateX(-50%); overflow: visible; }
+        .npQamCoverHalo { position: absolute; left: 50%; top: 50%; width: 439%; height: 439%; border-radius: 999px; overflow: hidden; transform: translate3d(-50%, -50%, 0); transition: opacity 520ms ease; animation: npQamHaloSpin 32s linear infinite; -webkit-mask-image: radial-gradient(circle, #000 0%, #000 31%, rgba(0,0,0,0.84) 47%, rgba(0,0,0,0.38) 61%, transparent 76%, transparent 100%); mask-image: radial-gradient(circle, #000 0%, #000 31%, rgba(0,0,0,0.84) 47%, rgba(0,0,0,0.38) 61%, transparent 76%, transparent 100%); }
+        .npQamCoverHalo img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; filter: blur(58px) saturate(1.68); transform: scale(1.06); }
+        .npQamGlowVeil { pointer-events: none; z-index: 1; }
+        .npQamGlowVeilTop { position: fixed; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(180deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.88) 42%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0) 100%); }
+        .npQamGlowVeilBottom { position: absolute; left: -32px; right: -32px; bottom: -220px; min-height: 420px; background: linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0.48) 62px, rgba(0,0,0,0.9) 132px, #000 210px, #000 100%); }
+        .npQamRoot { --amu: 0.62px; }
       `}</style>
       <PanelSectionRow>
         <div
           ref={qamRootRef}
-          className={coreClass.trim() || undefined}
-          style={{ ...qamCenterRowStyle, ...coreVars, ["--np-accent" as any]: qamThemed ? THEME_ACCENT : accentForKey(enabledAppKeys[0]) }}
+          className={`npQamRoot${coreClass}`}
+          style={{ position: "relative", width: "100%", boxSizing: "border-box", ...coreVars, ["--np-accent" as any]: qamThemed ? THEME_ACCENT : accentForKey(enabledAppKeys[0]) }}
         >
           <style>{CORE_ROOT_CSS}</style>
           {/* Core has no glow backgrounds: the cover halo is left out. */}
           {coreClass ? null : <QamGlowLayer artUrl={coverUrl || coverUrlRef.current} playing={isPlaying} bottomFadeTop={bottomGlowFadeTop} />}
-          <div style={{ ...centeredColumnStyle, position: "relative", zIndex: 3 }}>
-            {enabledAppKeys[0] === "youtubeMusic" ? (
-              <SpeedDialGrid variant="compact" onOpenFull={navigateToYouTubeMusicBigPicture} />
-            ) : null}
-            <div style={mediaTransitionStyle}>
-              <CoverBox
-                artUrl={coverUrl}
-                showPlaceholder={!coverResolving}
-                ariaLabel={t.openCurrentAlbum}
-                onActivate={localCoverActive ? () => void openCurrentLocalAlbum() : undefined}
-              />
-
-              <div
-                style={{
-                  width: "100%",
-                  textAlign: "center",
-                  marginTop: "14px",
-                }}
-              >
-                <ScrollingText
-                  text={title}
-                  style={{
-                    color: useDarkCoverMetadata ? "#1A1A1A" : undefined,
-                    fontSize: "1.08em",
-                    fontWeight: 700,
-                    lineHeight: 1.2,
-                    marginBottom: "6px",
-                  }}
+          <Focusable flow-children="vertical" style={{ position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }}>
+            {hasTrack ? (
+              <div style={{ ...mediaTransitionStyle, display: "flex", flexDirection: "column", gap: u(18) }}>
+                <NowPlayingBlock
+                  cover={coverUrl || (coverResolving ? "" : coverUrlRef.current)}
+                  label={qT.nowPlaying}
+                  title={String(current?.title ?? "")}
+                  artist={current?.artist?.trim() ? current.artist : ""}
+                  album={current?.album?.trim() ? current.album : ""}
+                  onCover={localCoverActive && activeServiceKey === "localMusic" ? () => void openCurrentLocalAlbum() : undefined}
                 />
-
-                <ScrollingText
-                  text={artist}
-                  style={{
-                    color: useDarkCoverMetadata ? "#1A1A1A" : undefined,
-                    opacity: 0.84,
-                    lineHeight: 1.2,
-                    marginBottom: "4px",
-                  }}
+                <ThinProgress
+                  position={Number(current?.position || 0)}
+                  length={Number(current?.length || 0)}
+                  playing={isPlaying}
+                  sampledAt={snapshotAt}
+                  rate={isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1}
                 />
-
-                <ScrollingText
-                  text={album}
-                  style={{
-                    color: useDarkCoverMetadata ? "#1A1A1A" : undefined,
-                    opacity: 0.62,
-                    fontSize: "0.9em",
-                    lineHeight: 1.2,
-                  }}
+                <ControlRow
+                  playing={isPlaying}
+                  shuffleActive={isShuffleActive}
+                  repeatMode={repeatMode}
+                  canPrevious={!controlsDisabled && Boolean(current?.canPrevious)}
+                  canNext={!controlsDisabled && Boolean(current?.canNext)}
+                  canPlay={!controlsDisabled && Boolean(current)}
+                  canShuffle={!controlsDisabled && Boolean(current?.canShuffle)}
+                  canRepeat={!controlsDisabled && Boolean(current?.canRepeat)}
+                  onShuffle={() => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive })))}
+                  onPrevious={() => void runAction(() => previousAction())}
+                  onPlayPause={() => void runAction(() => playPauseAction(), () => patchCurrentPlayer((player) => ({ ...player, status: player.status === "Playing" ? "Paused" : "Playing" })))}
+                  onNext={() => void runAction(() => nextAction())}
+                  onRepeat={() => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" })))}
+                  labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
+                />
+                <SlimVolume
+                  wrapperRef={volumeWrapperRef}
+                  value={appVolume}
+                  enabled={Boolean(current) && volumeReady}
+                  label={t.volume}
+                  onStep={(direction) => nudgeAppVolume(direction)}
+                  onSet={changeAppVolume}
                 />
               </div>
-            </div>
-
-            {isLocalMusicActive ? <LocalPlaybackProgress current={current} snapshotAt={snapshotAt} /> : <ProgressView current={current} snapshotAt={snapshotAt} />}
-
-            <div style={{ height: "14px" }} />
-
-            <Focusable style={controlsWrapStyle} flow-children="horizontal">
-              <DialogButton
-                style={compactButtonStyle}
-                disabled={controlsDisabled || !current?.canPrevious}
-                onClick={() => void runAction(() => previousAction())}
-              >
-                <FaStepBackward />
-              </DialogButton>
-
-              <DialogButton
-                style={compactButtonStyle}
-                disabled={controlsDisabled || !current}
-                onClick={() => void runAction(
-                  () => playPauseAction(),
-                  () => patchCurrentPlayer((player) => ({
-                    ...player,
-                    status: player.status === "Playing" ? "Paused" : "Playing",
-                  }))
-                )}
-              >
-                {isPlaying ? <FaPause /> : <FaPlay />}
-              </DialogButton>
-
-              <DialogButton
-                style={compactButtonStyle}
-                disabled={controlsDisabled || !current?.canNext}
-                onClick={() => void runAction(() => nextAction())}
-              >
-                <FaStepForward />
-              </DialogButton>
-            </Focusable>
-
-            <div style={{ height: "8px" }} />
-
-            <Focusable style={controlsWrapStyle} flow-children="horizontal">
-              <DialogButton
-                style={{ ...compactButtonStyle, position: "relative", opacity: isShuffleActive ? 1 : 0.58 }}
-                disabled={controlsDisabled || !current?.canShuffle}
-                onClick={() => void runAction(
-                  () => shuffleAction(),
-                  () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive })),
-                )}
-              >
-                <FaRandom />
-                {isShuffleActive ? (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      top: "5px",
-                      right: "5px",
-                      width: "4px",
-                      height: "4px",
-                      borderRadius: "50%",
-                      background: "var(--np-accent, #D7263D)",
-                      boxShadow: "var(--mix-shadow, 0 0 5px var(--np-accent, #D7263D))",
-                      pointerEvents: "none",
-                    }}
-                  />
-                ) : null}
-              </DialogButton>
-
-              <DialogButton
-                style={{ ...compactButtonStyle, position: "relative", opacity: repeatActive ? 1 : 0.58 }}
-                disabled={controlsDisabled || !current?.canRepeat}
-                onClick={() => void runAction(
-                  () => repeatAction(),
-                  () => patchCurrentPlayer((player) => ({
-                    ...player,
-                    repeatMode: player.repeatMode === "Off"
-                      ? "List"
-                      : player.repeatMode === "List"
-                        ? "Track"
-                        : "Off",
-                  })),
-                )}
-              >
-                <RepeatIcon repeatMode={repeatMode} />
-                {repeatActive ? (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      top: "5px",
-                      right: "5px",
-                      width: "4px",
-                      height: "4px",
-                      borderRadius: "50%",
-                      background: "var(--np-accent, #D7263D)",
-                      boxShadow: "var(--mix-shadow, 0 0 5px var(--np-accent, #D7263D))",
-                      pointerEvents: "none",
-                    }}
-                  />
-                ) : null}
-              </DialogButton>
-            </Focusable>
-
-            <div style={{ height: "8px" }} />
-            <Focusable
-              ref={volumeWrapperRef as any}
-              className="npAppVolume"
-              focusClassName="npAppVolumeFocused"
-              noFocusRing
-              onActivate={() => undefined}
-              onButtonDown={handleVolumeButtonDown}
-              onKeyDown={handleVolumeKeyDown}
-              role="slider"
-              tabIndex={0}
-              aria-label={t.volume}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(appVolume)}
-              style={{ opacity: current && volumeReady ? 1 : 0.46 }}
-            >
-              <span>{t.volume}</span>
-              <input
-                type="range"
-                value={Math.round(appVolume)}
-                min={0}
-                max={100}
-                step={1}
-                disabled={!current}
-                tabIndex={-1}
-                onChange={(event) => changeAppVolume(Number(event.currentTarget.value))}
-              />
-              <strong>{Math.round(appVolume)}%</strong>
-            </Focusable>
+            ) : (
+              <div ref={volumeWrapperRef as any}>
+                <ResumeRow record={lastPlayed} resumeLabel={qT.resume} emptyText={qT.nothingPlayed} onResume={resumeLast} />
+              </div>
+            )}
 
             {snapshot.players.length > 1 ? (
-              <>
-                <div style={{ height: "14px" }} />
-                <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: "6px", width: "100%" }}>
-                  {snapshot.players.map((player) => (
-                    <DialogButton
-                      key={player.id}
-                      style={wideButtonStyle}
-                      disabled={busy}
-                      onClick={() =>
-                        void runAction(async () => {
-                          await python.setMediaPlayer(player.id);
-                        })
-                      }
-                    >
-                      <span style={buttonContentStyle}>
-                        {(player.id === snapshot.selectedPlayer ? "\u2022 " : "") + player.name}
-                      </span>
-                    </DialogButton>
-                  ))}
-                </Focusable>
-              </>
+              <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(6), marginTop: u(14) }}>
+                <CoreLabel>{qT.players}</CoreLabel>
+                {snapshot.players.map((player) => (
+                  <CoreRow
+                    key={player.id}
+                    chevron={false}
+                    label={player.name}
+                    right={player.id === snapshot.selectedPlayer ? <span style={{ color: CORE.crimsonText }}>{"●"}</span> : undefined}
+                    onActivate={() => { if (!busy) void runAction(async () => { await python.setMediaPlayer(player.id); }); }}
+                  />
+                ))}
+              </Focusable>
             ) : null}
-            <div style={{ height: "10px" }} />
 
-            <Focusable style={controlsWrapStyle} flow-children="horizontal">
-              <DialogButton
-                style={splitWideButtonStyle}
-                onClick={navigateToFullscreen}
-              >
-                <FaExpandAlt />
-              </DialogButton>
+            <div style={{ marginTop: u(6) }}>
+              <ActionRow items={actions} />
+            </div>
 
-              <DialogButton
-                style={splitWideButtonStyle}
-                onClick={() => setShowSettings(true)}
-              >
-                <FaCog />
-              </DialogButton>
-            </Focusable>
+            {ytmActive ? (
+              <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%", marginTop: u(10) }}>
+                {signedOut ? (
+                  <div style={{ marginBottom: u(12) }}>
+                    <SignInNotice state={authState} expiredText={qT.signInExpired} signedOutText={qT.signedOut} buttonText={qT.signIn} onSignIn={() => void signIn()} />
+                  </div>
+                ) : null}
+                {ytView ? (
+                  <YouTubeMusicQamView view={ytView} onBack={closeYtView} signedOut={signedOut} />
+                ) : (
+                  <>
+                    <SpeedDialGrid variant="qam" signedOut={signedOut} onOpenFull={navigateToYouTubeMusicBigPicture} />
+                    <CoreLabel style={{ margin: `${u(24)} 0 ${u(8)}` }}>YouTube Music</CoreLabel>
+                    <YouTubeMusicQamRows onOpen={openYtView} signedOut={signedOut} />
+                    <div style={{ height: u(8) }} />
+                    <CoreRow icon={<FiTv />} label={ytT.bigPicture} right={qT.fullView} onActivate={navigateToYouTubeMusicBigPicture} />
+                  </>
+                )}
+              </Focusable>
+            ) : null}
 
-            {enabledAppKeys[0] === "localMusic" ? (
-              <>
-                <div style={{ height: "10px" }} />
+            {activeServiceKey === "localMusic" ? (
+              <div style={{ marginTop: u(14) }}>
                 <LocalMusicBrowser openAlbumRequest={localAlbumRequest} onOpenBigPicture={navigateToLocalMusicBigPicture} />
-              </>
+              </div>
             ) : null}
 
-            {enabledAppKeys[0] === "youtubeMusic" ? (
-              <>
-                <div style={{ height: "10px" }} />
-                <GameSoundtrackEntry />
-                <div style={{ height: "10px" }} />
-                <YouTubeMusicBrowser onOpenBigPicture={navigateToYouTubeMusicBigPicture} onOpenSettings={() => setShowSettings(true)} />
-              </>
+            {externalApps.length > 0 ? (
+              <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8), marginTop: u(16) }}>
+                <CoreLabel>{qT.otherSources}</CoreLabel>
+                {externalApps.map((app) => {
+                  const Icon = app.Icon;
+                  return (
+                    <CoreRow
+                      key={app.key}
+                      icon={<Icon />}
+                      chevron={false}
+                      label={formatOpenAppLabel(activeAppRunning ? t.closeApp : t.openApp, appProgramLabel(app))}
+                      onActivate={() => { if (!busy) void (activeAppRunning ? closeMusicApp(app) : openMusicApp(app)); }}
+                    />
+                  );
+                })}
+              </Focusable>
             ) : null}
-
-            {enabledApps.length > 0 ? (
-              <>
-                <div style={{ height: "6px" }} />
-
-                <Focusable style={{ ...centeredColumnStyle, gap: "6px" }} flow-children="vertical">
-                  {enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic").map((app) => {
-                    const Icon = app.Icon;
-
-                    return (
-                      <DialogButton
-                        key={app.key}
-                        style={wideButtonStyle}
-                        disabled={busy}
-                        onClick={() => void (activeAppRunning ? closeMusicApp(app) : openMusicApp(app))}
-                      >
-                        <span style={buttonContentStyle}>
-                          <Icon />
-                          {formatOpenAppLabel(activeAppRunning ? t.closeApp : t.openApp, appProgramLabel(app))}
-                        </span>
-                      </DialogButton>
-                    );
-                  })}
-                </Focusable>
-              </>
-            ) : null}
-          </div>
+          </Focusable>
         </div>
       </PanelSectionRow>
     </PanelSection>
@@ -4262,16 +3603,16 @@ function NowPlayingTitle() {
     };
   }, []);
   const app = musicApps.find((a) => a.key === key);
-  const Icon = app?.Icon ?? FaMusic;
   const t = resolveTranslations();
   const label = app ? appDisplayLabel(app, t) : PLUGIN_DISPLAY_NAME;
+  // The board's header: the selected source's name, small and quiet, at the right.
   return (
     <div
       aria-label={label}
       title={label}
-      style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", width: "100%", minWidth: "34px", height: "34px", marginLeft: "auto", paddingRight: "8px", boxSizing: "border-box" }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", width: "100%", minWidth: "34px", height: "34px", marginLeft: "auto", paddingRight: "8px", boxSizing: "border-box", fontSize: "12px", color: CORE.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
     >
-      <Icon size={20} style={{ display: "block", flexShrink: 0 }} />
+      {label}
     </div>
   );
 }
@@ -4323,9 +3664,30 @@ function startGameDucking(): () => void {
   });
 }
 
+// The Resume row's last song: each track the in-plugin player starts playing is kept (per
+// source, in localStorage under the nowPlaying prefix). Never restores playback by itself.
+function startLastPlayedTracking(): () => void {
+  let lastKey = "";
+  return localAudioPlayer.subscribe(() => {
+    try {
+      const state = localAudioPlayer.getSnapshot();
+      if (state.status !== "Playing" || !state.track) return;
+      const key = `${String(state.track.sourceKey ?? "localMusic")}|${String(state.track.id ?? "")}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      rememberLastPlayed(safeStorage(), state.track);
+    } catch { /* storage unavailable */ }
+  });
+}
+
 let stopGameDucking: () => void = () => {};
+let stopLastPlayed: () => void = () => {};
 let stopGameSoundtrack: () => void = () => {};
 let stopSpeedDialFreshness: () => void = () => {};
+
+function safeStorage(): Storage | undefined {
+  try { return window.localStorage; } catch { return undefined; }
+}
 
 function soundtrackStorage(): Storage | undefined {
   try { return window.localStorage; } catch { return undefined; }
@@ -4338,6 +3700,7 @@ export default definePlugin(() => {
     stopGameSoundtrack = startGameSoundtrack({ appName: PLUGIN_DISPLAY_NAME, available: () => loadEnabledAppKeys()[0] === "youtubeMusic" });
   } catch { stopGameSoundtrack = () => {}; }
   try { stopSpeedDialFreshness = startSpeedDialFreshness(); } catch { stopSpeedDialFreshness = () => {}; }
+  try { stopLastPlayed = startLastPlayedTracking(); } catch { stopLastPlayed = () => {}; }
   routerHook.addRoute(FULLSCREEN_ROUTE, FullscreenRoute);
   routerHook.addRoute(LOCAL_MUSIC_BIG_PICTURE_ROUTE, LocalMusicBigPictureRoute);
   routerHook.addRoute(YOUTUBE_MUSIC_BIG_PICTURE_ROUTE, YouTubeMusicBigPictureRoute);
@@ -4358,6 +3721,7 @@ export default definePlugin(() => {
       try { stopGameDucking(); } catch { /* best effort */ }
       try { stopGameSoundtrack(); } catch { /* best effort */ }
       try { stopSpeedDialFreshness(); } catch { /* best effort */ }
+      try { stopLastPlayed(); } catch { /* best effort */ }
       publishPlaybackActivity(false, "Stopped", "", "", "");
       localAudioPlayer.destroy();
       routerHook.removeRoute(FULLSCREEN_ROUTE);

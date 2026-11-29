@@ -293,7 +293,7 @@ export function youtubeMusicSearch(query: string): Promise<ApiResult> {
   return call<[query: string], ApiResult>("youtube_music_search", query);
 }
 
-export function youtubeMusicGetLibrary(section: "tracks" | "albums" | "playlists" | "artists" | "podcasts" | "episodes", maxItems = 100): Promise<ApiResult> {
+export function youtubeMusicGetLibrary(section: "tracks" | "albums" | "playlists" | "artists" | "podcasts" | "episodes" | "new_episodes", maxItems = 100): Promise<ApiResult> {
   return call<[section: string, maxItems: number], ApiResult>("youtube_music_get_library", section, maxItems);
 }
 
@@ -303,6 +303,10 @@ export function youtubeMusicGetDetail(kind: "album" | "playlist" | "artist", ite
 
 export function youtubeMusicGetSpeedDial(refresh = false, maxAge = 0): Promise<ApiResult<unknown>> {
   return call<[refresh: boolean, maxAge: number], ApiResult<unknown>>("youtube_music_get_speed_dial", refresh, maxAge);
+}
+
+export function youtubeMusicGetAuthState(): Promise<ApiResult<{ state: string }>> {
+  return call<[], ApiResult<{ state: string }>>("youtube_music_get_auth_state");
 }
 
 export function youtubeMusicGetSpeedDialPins(): Promise<ApiResult<unknown>> {

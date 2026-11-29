@@ -7,6 +7,7 @@ export type SoundtrackTranslation = typeof catalogs.en.soundtrack;
 export type SpeedDialTranslation = typeof catalogs.en.speedDial;
 export type LocalMusicTranslation = typeof catalogs.en.localMusic;
 export type RuntimeTranslation = typeof catalogs.en.runtime;
+export type QamTranslation = typeof catalogs.en.qam;
 export type SupportedLocale = keyof typeof catalogs;
 
 const DEFAULT_LOCALE: SupportedLocale = "en";
@@ -116,6 +117,8 @@ export function localizeRuntimeMessage(message: unknown, fallback = ""): string 
   const raw = String(message ?? "").trim();
   if (!raw) return fallback;
   const normalized = raw.startsWith("Error: ") ? raw.slice(7).trim() : raw;
+  // The backend's sign-in-expired answer (ytmusic_service.SIGN_IN_EXPIRED).
+  if (normalized === getTranslations("qam").signInExpired || normalized === catalogs.en.qam.signInExpired) return String(getTranslations("qam").signInExpired);
   const key = runtimeMessageKeys[normalized];
   return key ? String(getTranslations("runtime")[key]) : raw;
 }

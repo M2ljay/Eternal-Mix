@@ -419,6 +419,10 @@ def logged_in(response: Any) -> Optional[bool]:
 PODCAST_EPISODE = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
 # An artist gets a tile of its own once it is behind this many distinct history tiles.
 ARTIST_MIN_ENTRIES = 3
+# At most this many artists get their own picture looked up (one request each, cached).
+MAX_ARTIST_TILES = 3
+# Quick Access shows the dial three tiles wide; "beside" is read on that grid.
+GRID_COLUMNS = 3
 # Tile picture size asked from YouTube's image server for history items (its history
 # answer carries 60 and 120 pixel thumbnails).
 HISTORY_THUMBNAIL_SIZE = 544
@@ -453,23 +457,16 @@ def _history_item(kind: str, item_id: str, title: str, subtitle: str, thumbnails
     return item
 
 
-def history_items(tracks: Any, max_items: int = MAX_ITEMS) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
-    """Speed dial items from ytmusicapi get_history (newest first), and counts for the log.
-
-    Each history track becomes, in order of its most recent play: its album (when it has
-    one), else the song itself (a music video, a single without an album), or a podcast
-    episode. An artist behind ARTIST_MIN_ENTRIES or more of those gets a tile of its own,
-    right after its most recent one. Duplicates are dropped, so the dial is the most recent
-    distinct things listened to. The history has no playlist context, so no playlists.
-    Counts: {"tracks", "album", "song", "episode", "artist"}; no titles or ids.
-    """
-    counts = {"tracks": 0, "album": 0, "song": 0, "episode": 0, "artist": 0}
+def _history_entries(tracks: Any) -> Tuple[List[Tuple[Dict[str, Any], List[Dict[str, str]]]], int]:
+    """The history's distinct albums, songs and episodes (newest first), each with the
+    artists behind it, and the number of tracks read."""
     entries: List[Tuple[Dict[str, Any], List[Dict[str, str]]]] = []
     seen = set()
+    count = 0
     for track in tracks if isinstance(tracks, list) else []:
         if not isinstance(track, dict):
             continue
-        counts["tracks"] += 1
+        count += 1
         video_id = _str(track.get("videoId"))
         title = _str(track.get("title"))
         artists = _artists(track)
@@ -496,23 +493,91 @@ def history_items(tracks: Any, max_items: int = MAX_ITEMS) -> Tuple[List[Dict[st
             continue
         seen.add(key)
         entries.append((item, artists if item["type"] != "episode" else []))
+    return entries, count
+
+
+def history_artist_candidates(tracks: Any, limit: int = MAX_ARTIST_TILES) -> List[Dict[str, str]]:
+    """Artists behind ARTIST_MIN_ENTRIES or more distinct history tiles, most recent first
+    ({"id", "name"}): the ones worth a tile of their own if their own picture is found."""
+    entries, _count = _history_entries(tracks)
     by_artist: Dict[str, int] = {}
+    names: Dict[str, str] = {}
+    order: List[str] = []
     for _item, artists in entries:
         for artist in artists:
-            if artist["id"].startswith("UC"):
-                by_artist[artist["id"]] = by_artist.get(artist["id"], 0) + 1
-    items: List[Dict[str, Any]] = []
-    for item, artists in entries:
-        items.append(item)
-        for artist in artists:
             channel = artist["id"]
-            if by_artist.get(channel, 0) >= ARTIST_MIN_ENTRIES and ("artist", channel) not in seen:
-                seen.add(("artist", channel))
-                items.append(_history_item("artist", channel, artist["name"], "Artist", item["thumbnails"], browseId=channel))
+            if not channel.startswith("UC"):
+                continue
+            if channel not in by_artist:
+                order.append(channel)
+                names[channel] = artist["name"]
+            by_artist[channel] = by_artist.get(channel, 0) + 1
+    return [{"id": channel, "name": names[channel]} for channel in order
+            if by_artist[channel] >= ARTIST_MIN_ENTRIES][:max(0, int(limit))]
+
+
+def _touches(owners: List[set], position: int, artist: str, columns: int) -> bool:
+    """Whether the tile at `position` sits beside (left, right, above or below in a grid of
+    `columns`) a tile by `artist`. Left and right are read in list order, so a row break
+    still counts as beside: stricter than the grid needs, and right for any width."""
+    for other in (position - 1, position + 1, position - columns, position + columns):
+        if 0 <= other < len(owners) and other != position and artist in owners[other]:
+            return True
+    return False
+
+
+def history_items(tracks: Any, max_items: int = MAX_ITEMS, artist_images: Optional[Dict[str, Any]] = None,
+                  columns: int = GRID_COLUMNS) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
+    """Speed dial items from ytmusicapi get_history (newest first), and counts for the log.
+
+    Each history track becomes, in order of its most recent play: its album (when it has
+    one), else the song itself (a music video, a single without an album), or a podcast
+    episode. Duplicates are dropped, so the dial is the most recent distinct things listened
+    to. The history has no playlist context, so no playlists.
+
+    Artist tiles: an artist behind ARTIST_MIN_ENTRIES or more of those gets a tile
+    only when `artist_images` holds a picture of the artist itself (channel id -> thumbnails,
+    fetched by the service), never one of its albums' covers, and that tile is never placed
+    beside one of the artist's own albums or songs (see _touches); when no such place is
+    left within max_items the artist gets no tile. Counts: {"tracks", "album", "song",
+    "episode", "artist"}; no titles or ids.
+    """
+    counts = {"tracks": 0, "album": 0, "song": 0, "episode": 0, "artist": 0}
+    entries, counts["tracks"] = _history_entries(tracks)
+    entries = entries[:max_items]
+    items = [item for item, _artists in entries]
+    owners = [{artist["id"] for artist in artists if artist["id"]} for _item, artists in entries]
+    shown_art = {_image_base(entry.get("url")) for item in items for entry in item["thumbnails"]} - {""}
+    images = artist_images if isinstance(artist_images, dict) else {}
+    for candidate in history_artist_candidates(tracks, limit=len(images) or 0):
+        channel = candidate["id"]
+        thumbnails = _sized_thumbnails(images.get(channel))
+        bases = {_image_base(entry.get("url")) for entry in thumbnails} - {""}
+        if not thumbnails or not bases or bases & shown_art:
+            continue  # no picture of its own, or one of the covers already shown
+        newest = next((index for index, artists in enumerate(owners) if channel in artists), len(items))
+        for position in range(newest + 1, min(len(items), max_items - 1) + 1):
+            trial = owners[:position] + [{channel}] + owners[position:]
+            if not _touches(trial, position, channel, columns):
+                items.insert(position, _history_item("artist", channel, candidate["name"], "Artist", thumbnails,
+                                                     browseId=channel))
+                owners = trial
+                shown_art |= bases
+                break
     items = items[:max_items]
     for item in items:
         counts[item["type"]] = counts.get(item["type"], 0) + 1
     return items, counts
+
+
+def is_auth_failure(exc: BaseException) -> bool:
+    """Whether a failed request failed because YouTube no longer accepts the stored sign-in
+    (HTTP 401/403, or ytmusicapi's own "provide authentication" / sign-in wording)."""
+    text = " ".join(str(exc).split()).casefold()
+    if "http 401" in text or "http 403" in text:
+        return True
+    return any(word in text for word in ("provide authentication", "sign in", "signed in", "log in", "logged in",
+                                         "login required", "not logged"))
 
 
 def is_parser_error(exc: BaseException) -> bool:

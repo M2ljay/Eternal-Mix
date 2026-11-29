@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+
+const source = readFileSync(new URL("../src/qamModel.ts", import.meta.url), "utf8");
+const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
+const mod = { exports: {} };
+new Function("module", "exports", js)(mod, mod.exports);
+const m = mod.exports;
+const read = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");
+
+function store() {
+  const map = new Map();
+  return { map, getItem: (key) => (map.has(key) ? map.get(key) : null), setItem: (key, value) => map.set(key, String(value)) };
+}
+
+test("speed dial pages: 3 x 3, at most 3 pages, L1 / R1 wrap", () => {
+  assert.equal(m.DIAL_PAGE_SIZE, 9);
+  assert.equal(m.dialPageCount(0), 0);
+  assert.equal(m.dialPageCount(9), 1);
+  assert.equal(m.dialPageCount(10), 2);
+  assert.equal(m.dialPageCount(40), 3);
+  const items = Array.from({ length: 22 }, (_, index) => index);
+  assert.deepEqual(m.dialPage(items, 0), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(m.dialPage(items, 2), [18, 19, 20, 21]);
+  assert.deepEqual(m.dialPage(items, 7), [18, 19, 20, 21]);
+  assert.equal(m.stepPage(0, 1, 3), 1);
+  assert.equal(m.stepPage(2, 1, 3), 0);
+  assert.equal(m.stepPage(0, -1, 3), 2);
+  assert.equal(m.stepPage(0, 1, 1), 0);
+  assert.equal(m.pageLabel(0, 3), "1 / 3");
+  assert.equal(m.pageLabel(0, 1), "");
+  // Focus keeps its slot, or moves to the last tile of a shorter page.
+  assert.equal(m.focusSlotAfterPaging(7, 9), 7);
+  assert.equal(m.focusSlotAfterPaging(7, 4), 3);
+  assert.equal(m.focusSlotAfterPaging(0, 0), -1);
+});
+
+test("sign-in state: account rows hide while signed out, public ones stay", () => {
+  assert.equal(m.normalizeAuthState({ state: "expired" }), "expired");
+  assert.equal(m.normalizeAuthState("bogus"), "unknown");
+  assert.equal(m.needsSignIn("expired"), true);
+  assert.equal(m.needsSignIn("signed_out"), true);
+  assert.equal(m.needsSignIn("unknown"), false);
+  const out = m.ytmVisibility("expired");
+  assert.deepEqual([out.playlists, out.home, out.library, out.podcasts, out.newEpisodes], [false, false, false, false, false]);
+  assert.deepEqual([out.search, out.newReleases, out.continueListening], [true, true, true]);
+  const inside = m.ytmVisibility("signed_in");
+  assert.ok(Object.values(inside).every(Boolean));
+});
+
+test("Resume: the last song per source, under the nowPlaying prefix, never the whole queue", () => {
+  const storage = store();
+  assert.match(m.LAST_PLAYED_PREFIX, /^nowPlaying\./);
+  assert.equal(m.recallLastPlayed(storage, "youtubeMusic"), null);
+  const track = { id: "v1", videoId: "v1", name: "Song", sourceKey: "youtubeMusic", artists: [{ name: "Artist", id: "UC1" }],
+    album: { id: "MPRE1", name: "Album", images: [{ url: "https://x/a.jpg", width: 60, height: 60 }] },
+    images: [{ url: "https://x/s.jpg", width: 120, height: 120 }, { url: "https://x/l.jpg", width: 544, height: 544 }], queue: ["nope"] };
+  m.rememberLastPlayed(storage, track);
+  const record = m.recallLastPlayed(storage, "youtubeMusic");
+  assert.deepEqual([record.name, record.artist, record.album, record.image], ["Song", "Artist", "Album", "https://x/l.jpg"]);
+  assert.equal(record.track.queue, undefined);
+  assert.equal(m.recallLastPlayed(storage, "localMusic"), null);
+  assert.deepEqual(m.resumeText(record), { song: "Song", artist: "Artist" });
+  assert.equal(m.lastPlayedFrom({ id: "", name: "x" }), null);
+  storage.setItem(`${m.LAST_PLAYED_PREFIX}youtubeMusic`, "{broken");
+  assert.equal(m.recallLastPlayed(storage, "youtubeMusic"), null);
+});
+
+test("Up next: the tracks after the current one", () => {
+  assert.deepEqual(m.upNext([1, 2, 3, 4], 1, 8), [3, 4]);
+  assert.deepEqual(m.upNext([1, 2, 3], 2), []);
+  assert.deepEqual(m.upNext(null, 0), []);
+  assert.equal(m.formatClock(221000), "3:41");
+});
+
+test("Quick Access follows the approved order and drops the old blocks", () => {
+  const index = read("index.tsx");
+  const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
+  const order = ["<NowPlayingBlock", "<ThinProgress", "<ControlRow", "<SlimVolume", "<ResumeRow", "<ActionRow", "<SignInNotice", "<SpeedDialGrid variant=\"qam\"", "<YouTubeMusicQamRows", "qT.otherSources"];
+  let at = -1;
+  for (const marker of order) {
+    const next = content.indexOf(marker);
+    assert.ok(next > at, `${marker} out of order`);
+    at = next;
+  }
+  // Game soundtrack is not in the panel any more (the user asked); the toast stays.
+  assert.doesNotMatch(content, /GameSoundtrack/);
+  assert.doesNotMatch(read("gameSoundtrackPanel.tsx"), /export function GameSoundtrackEntry/);
+  assert.match(index, /startGameSoundtrack\(/);
+  // Action row: Search, Library, Podcasts, Fullscreen, Settings.
+  const actions = content.slice(content.indexOf("const actions: ActionItem[]"), content.indexOf("const externalApps"));
+  const keys = [...actions.matchAll(/key: "([a-z]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(keys, ["search", "library", "podcasts", "fullscreen", "settings"]);
+  // Big Picture and the player picker are still reachable.
+  assert.match(content, /navigateToYouTubeMusicBigPicture/);
+  assert.match(content, /snapshot\.players\.length > 1/);
+  assert.doesNotMatch(content, /<CoverBox|wideButtonStyle|splitWideButtonStyle/);
+});
+
+test("Core look: no outline ring on focus, Core page class kept, Glow stays the default effect", () => {
+  const parts = read("coreParts.tsx");
+  assert.doesNotMatch(parts, /outline:\s*\d+px solid/);
+  assert.doesNotMatch(parts, /box-shadow:0 0 0 2px/);
+  assert.match(parts, /translateY\(-3px\)/);
+  for (const color of ["#1A1D21", "#2A2F36", "#D7263D", "#EA5A68", "#C9D1D9", "#9AA4AE"]) {
+    assert.ok(read("corePalette.ts").includes(color), color);
+  }
+  assert.match(read("youtubeMusic.tsx"), /npYtmTvRoot npFullscreenRoot awesome-mix-core-page/);
+  assert.match(read("index.tsx"), /const defaultFullscreenEffect: FullscreenEffectKey = "glow";/);
+  assert.doesNotMatch(read("corePalette.ts"), /"--mix-focus": `0 0 0 2px/);
+});
+
+test("the sign-in message: plain words, a sign-in button, both in the panel and the full view", () => {
+  const locales = JSON.parse(read("locales.json"));
+  assert.equal(locales.en.qam.signInExpired, "YouTube Music sign-in expired — sign in again in Settings");
+  for (const name of ["index.tsx", "youtubeMusic.tsx"]) assert.match(read(name), /<SignInNotice/, name);
+  assert.match(read("ytmAuth.ts"), /startYouTubeMusicBrowserAuth/);
+  // Nothing in the interface reads cookies or the auth file.
+  for (const name of ["ytmAuth.ts", "coreParts.tsx", "qamModel.ts"]) assert.doesNotMatch(read(name), /cookie|headers_raw|youtube-music\.json/i, name);
+});
+
+test("full-screen now playing keeps every button shortcut", () => {
+  const index = read("index.tsx");
+  const route = index.slice(index.indexOf("function FullscreenRoute()"), index.indexOf("function LocalMusicBigPictureRoute()"));
+  for (const button of ["BUMPER_LEFT", "BUMPER_RIGHT", "SECONDARY", "OPTIONS", "TRIGGER_LEFT", "TRIGGER_RIGHT", "RSTICK_CLICK", "DIR_UP", "DIR_DOWN", "DIR_LEFT"]) {
+    assert.match(route, new RegExp(`GamepadButton\\.${button}`), button);
+  }
+  assert.match(route, /setControlsHidden\(true\);\n    \}, 5000\)/);
+  assert.match(route, /npFullscreenUpNext/);
+  assert.match(route, /isPodcastEpisode\(audio\.track\) \? 15 : 10/);
+  assert.match(route, /isPodcastEpisode\(audio\.track\) \? 30 : 10/);
+});

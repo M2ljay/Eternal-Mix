@@ -8,7 +8,7 @@ const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarg
 const mod = { exports: {} };
 new Function("module", "exports", js)(mod, mod.exports);
 const {
-  SPEED_DIAL_EVENT, COMPACT_COLUMNS, COMPACT_ROWS, FULL_COLUMNS, FULL_ROWS,
+  SPEED_DIAL_EVENT, COMPACT_COLUMNS, COMPACT_ROWS, COMPACT_PAGES, FULL_COLUMNS, FULL_ROWS, FULL_PAGES, visibleTiles,
   sanitizeResult, compactItems, fullItems, playPlan, pickEpisodeIndex, sourceHintKey, panelDiagnostic,
   isStale, stepListen, mergePinned, togglePin, sanitizePins, isPinned, LISTEN_IDLE, LISTEN_AFTER_MS, OPEN_MAX_AGE_S, LISTEN_MAX_AGE_S,
 } = mod.exports;
@@ -22,13 +22,24 @@ test("the window event keeps the nowPlaying prefix", () => {
   assert.match(SPEED_DIAL_EVENT, /^nowPlaying:/);
 });
 
-test("grids: 2 by 4 in Quick Access, up to 3 by 9 in the full view", () => {
-  assert.equal(COMPACT_COLUMNS * COMPACT_ROWS, 8);
-  assert.equal(FULL_COLUMNS * FULL_ROWS, 27);
+test("grids: 3 by 3 pages, up to 3 pages, in Quick Access and in the full view", () => {
+  assert.deepEqual([COMPACT_COLUMNS, COMPACT_ROWS, COMPACT_PAGES], [3, 3, 3]);
+  assert.deepEqual([FULL_COLUMNS, FULL_ROWS, FULL_PAGES], [3, 3, 3]);
   const items = Array.from({ length: 30 }, (_, index) => tile("album", `MPRE${index}`));
-  assert.equal(compactItems(items).length, 8);
+  assert.equal(compactItems(items).length, 27);
   assert.equal(fullItems(items).length, 27);
   assert.equal(compactItems(items.slice(0, 3)).length, 3);
+});
+
+test("signed out: only the pins show, never a held or expired answer", () => {
+  const pins = [tile("album", "MPREpin", { pinned: true })];
+  const answer = sanitizeResult({ items: [tile("album", "MPRE1")], reason: "", source: "history" });
+  assert.deepEqual(visibleTiles(pins, answer, false).map((item) => item.id), ["MPREpin", "MPRE1"]);
+  assert.deepEqual(visibleTiles(pins, answer, true).map((item) => item.id), ["MPREpin"]);
+  const expired = sanitizeResult({ items: [], reason: "signed_out", expired: true });
+  assert.equal(expired.expired, true);
+  assert.deepEqual(visibleTiles([], expired, false), []);
+  assert.equal(panelDiagnostic(expired, 0).hiddenBecause, "YouTube Music sign-in expired");
 });
 
 test("play routing per tile type", () => {
@@ -62,17 +73,21 @@ test("answers are checked: unknown types and empty tiles are dropped, reasons ke
   assert.equal(result.reason, "");
   assert.deepEqual(sanitizeResult({ items: [], reason: "signed_out" }).reason, "signed_out");
   assert.deepEqual(sanitizeResult({ items: [], reason: "missing" }).reason, "missing");
-  assert.deepEqual(sanitizeResult(undefined), { items: [], reason: "error", title: "", source: "", fetchedAt: 0 });
+  assert.deepEqual(sanitizeResult(undefined), { items: [], reason: "error", title: "", source: "", fetchedAt: 0, expired: false });
   assert.equal(sanitizeResult({ items: [], reason: "bogus" }).reason, "error");
 });
 
 test("the grid shows only for YouTube Music, uses the Core palette and never gold", () => {
   const panel = readFileSync(new URL("../src/speedDialPanel.tsx", import.meta.url), "utf8");
   const index = readFileSync(new URL("../src/index.tsx", import.meta.url), "utf8");
-  assert.match(index, /enabledAppKeys\[0\] === "youtubeMusic" \? \(\s*<SpeedDialGrid variant="compact"/);
-  assert.match(index, /homeTop=\{<SpeedDialGrid variant="full" \/>\}/);
+  assert.match(index, /const ytmActive = activeServiceKey === "youtubeMusic";/);
+  assert.match(index, /\{ytmActive \? \([\s\S]*?<SpeedDialGrid variant="qam" signedOut=\{signedOut\}/);
+  assert.match(index, /homeTop=\{\(signedOut\) => <SpeedDialGrid variant="full" signedOut=\{signedOut\}/);
+  // Tiles: square, name over a dark gradient in two lines, focus a lift with a crimson bar, no ring.
+  assert.match(panel, /aspect-ratio:1\/1/);
+  assert.match(panel, /-webkit-line-clamp:2/);
+  assert.doesNotMatch(panel, /box-shadow:0 0 0 2px/);
   assert.match(panel, /CORE\.crimson\b/);
-  assert.match(panel, /CORE\.crimsonText/);
   assert.doesNotMatch(panel, /gold|#ffd700|#d4af37|#c9a227/i);
   assert.match(panel, /if \(!items\.length\) return null;/);
 });
@@ -120,6 +135,7 @@ test("the panel logs once through the diagnostic route, and Quick Access says wh
   // The label stays "Speed dial"; the source hint is in the full view only.
   assert.equal((panel.match(/sourceHintKey\(/g) ?? []).length, 1);
   assert.ok(panel.indexOf("sourceHintKey(") > panel.indexOf("if (full) {"));
+  assert.match(panel, /onButtonDown=\{gridButtons\}/);
 });
 
 test("freshness: no answer or an old one is stale", () => {

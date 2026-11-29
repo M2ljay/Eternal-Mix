@@ -1,44 +1,39 @@
-"""YouTube Music's "Speed dial" shelf: find it in the raw home feed and route a tile to playback.
+"""YouTube Music's "Speed dial": find the real shelf, else build the dial from the listening
+history, and route a tile to playback.
 
 Pure logic, no network: ytmusic_service.YouTubeMusicService.get_speed_dial sends the
-home browse request (``FEmusic_home``) with the signed-in client and hands the raw
-response here.
+requests and hands the raw answers here.
 
-Why raw: ytmusicapi's get_home (parsers/browsing.parse_mixed_content) keeps only a
-shelf's title and parsed items. It drops what tells Speed dial apart from the other
-shelves (the header's avatar and strapline, ``numItemsPerColumn``, the pin menu on each
-tile), and it skips any shelf whose body has no ``contents`` (a ``gridRenderer`` keeps
-its tiles under ``items``). The shelf title is localised, so it is a hint, not the key.
+Where the dial comes from (1.1.3), in order:
+  1. The home feed as the YouTube Music Android app asks for it (``browse`` of
+     ``FEmusic_home`` with the ANDROID_MUSIC client, ytmusicapi's ``as_mobile``). The web
+     client's home (WEB_REMIX) has no Speed dial shelf at all: whatever was picked from it
+     was some other shelf. find_speed_dial accepts a shelf only by its identity, never by
+     its position and never by a title alone (see speed_dial_signals).
+  2. The listening history (ytmusicapi ``get_history``, newest first): history_items builds
+     the dial from the most recent distinct albums, songs, episodes and often played artists.
+  3. Neither: ytmusic_service keeps the last good dial. Quick picks, charts, "popular",
+     seasonal or other generic shelves are never used, whatever happens.
 
-Known response shape (no live capture in this repository yet; see tests/test_speed_dial.py):
-  - Speed dial is the first shelf of the home section list: a
-    ``musicCarouselShelfRenderer`` with ``numItemsPerColumn`` "3" (it replaced
-    "Listen again", which used "2"), a ``musicCarouselShelfBasicHeaderRenderer`` with
-    the account avatar in ``thumbnail`` and the account name in ``strapline``, and
-    27 ``musicTwoRowItemRenderer`` tiles. Two independent YouTube Music clients
-    identify it this way: Mochy-Music's innertube HomePage.kt (numItemsPerColumn >= 3,
-    a header thumbnail, all two-row tiles) and Prism's innertube Parser.kt (stacked
-    card shelves, and ``gridRenderer`` shelves read from ``items``).
-  - Tiles use ytmusicapi's two-row item layout (navigation.py: TITLE, SUBTITLE_RUNS,
-    THUMBNAIL_RENDERER, THUMBNAIL_OVERLAY_NAVIGATION, MENU_ITEMS). A pinned tile's menu
-    offers "unpin" (``toggleMenuServiceItemRenderer`` with icon ``KEEP_OFF``), an
-    unpinned one offers "pin" (``KEEP``); ytmusicapi reads the same icons in
-    parsers/songs.parse_song_menu_data as ``pinnedToListenAgain``. Only Speed dial and
-    Listen again tiles carry that menu entry.
-
-When the feed has no Speed dial (the web client often shows "Listen again" and
-"Quick picks" instead; Speed dial may exist only in the mobile apps), select_grid falls
-back to the closest shelf of the same response: Listen again (stacked two-row tiles of
-mixed kinds from the listening history, near the top), then Quick picks (list rows of
-songs). ytmusic_service adds the last fallback, the user's library.
+Known shape of the Speed dial shelf (no live capture in this repository; see
+tests/speed_dial_fixtures.py): a ``musicCarouselShelfRenderer`` (or a ``gridRenderer``)
+with ``numItemsPerColumn`` "3", a ``musicCarouselShelfBasicHeaderRenderer`` with the title
+"Speed dial" (the client asks for hl=en), the account avatar in ``thumbnail`` and the
+account name in ``strapline``, and up to 27 ``musicTwoRowItemRenderer`` tiles. A tile's
+menu offers "unpin" (``toggleMenuServiceItemRenderer`` icon ``KEEP_OFF``) or "pin"
+(``KEEP``); ytmusicapi reads the same icons in parsers/songs.parse_song_menu_data as
+``pinnedToListenAgain``. Only Speed dial (and the retired Listen again) tiles carry it.
+Mochy-Music's innertube HomePage.kt recognises the shelf the same way (the title, or three
+tiles per column of two-row tiles under a header thumbnail).
 
 summarize_home describes a response's structure for the log (renderer types, header
 features, item counts) and never carries a title, name, id, thumbnail or account detail.
 
-Standard library only (typing is in Decky's frozen Python).
+Standard library only (re and typing are in Decky's frozen Python).
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 MTRIR = "musicTwoRowItemRenderer"
@@ -46,24 +41,19 @@ MRLIR = "musicResponsiveListItemRenderer"
 CAROUSEL = "musicCarouselShelfRenderer"
 GRID = "gridRenderer"
 
-# English names of the shelf. The client asks for hl=en, so the title is normally one of
-# these, but a title is only one signal among several (see shelf_score).
-KNOWN_TITLES = ("speed dial", "listen again")
-
-# A shelf needs at least this score to be taken for Speed dial.
-MIN_SCORE = 5
-# Listen again and Quick picks sit among the first shelves of the home feed.
-TOP_ROWS = 6
-
 SOURCE_SPEED_DIAL = "speed_dial"
-SOURCE_LISTEN_AGAIN = "listen_again"
-SOURCE_QUICK_PICKS = "quick_picks"
-SOURCE_LIBRARY = "library"
-SOURCES = (SOURCE_SPEED_DIAL, SOURCE_LISTEN_AGAIN, SOURCE_QUICK_PICKS, SOURCE_LIBRARY)
+SOURCE_HISTORY = "history"
+SOURCE_CACHED = "cached"
+# What the frontend may be told. "cached" is the last good dial, kept when neither the
+# Speed dial shelf nor the history gave anything this time.
+SOURCES = (SOURCE_SPEED_DIAL, SOURCE_HISTORY, SOURCE_CACHED)
+# Sources a last good dial may come from.
+GOOD_SOURCES = (SOURCE_SPEED_DIAL, SOURCE_HISTORY)
 
 # English shelf names (the client asks for hl=en). For the log they become these fixed
-# keys, never the text itself.
-TITLE_KEYS = {"speed dial": SOURCE_SPEED_DIAL, "listen again": SOURCE_LISTEN_AGAIN, "quick picks": SOURCE_QUICK_PICKS}
+# keys, never the text itself. Only "speed dial" ever counts toward finding the shelf; the
+# others are named so they can be refused.
+TITLE_KEYS = {"speed dial": "speed_dial", "listen again": "listen_again", "quick picks": "quick_picks"}
 # The full grid on YouTube Music: 3 rows of 9.
 MAX_ITEMS = 27
 
@@ -282,41 +272,6 @@ def _pin_capable(row: Any) -> bool:
     return bool(tiles) and sum(1 for tile in tiles if pin_state(tile) is not None) * 2 >= len(tiles)
 
 
-def shelf_score(row: Any, account: Optional[Dict[str, Any]] = None) -> int:
-    """How much a home shelf looks like Speed dial; 0 when it cannot be.
-
-    Needs one stable sign that the shelf is the user's own: the known title, pin entries on
-    the tiles, or the account's own header (account_header_match). Layout alone (tiles per
-    column, a grid) never qualifies a shelf, so seasonal and editorial shelves never do."""
-    kind, body, entries = _shelf_body(row)
-    if not kind:
-        return 0
-    tiles = [entry.get(MTRIR) for entry in entries if isinstance(entry, dict) and isinstance(entry.get(MTRIR), dict)]
-    # Quick picks and other song-row shelves use list rows, never two-row tiles.
-    if len(tiles) < 2 or len(tiles) * 5 < len(entries) * 4:
-        return 0
-    own = account_header_match(row, account)
-    pins = _pin_capable(row)
-    titled = shelf_title(row).casefold() in KNOWN_TITLES
-    if not (own or pins or titled):
-        return 0
-    score = 0
-    per_column = _per_column(body)
-    if per_column >= 3:
-        score += 3
-    elif per_column == 2:
-        score += 2
-    if kind == GRID:
-        score += 2
-    if own:
-        score += 3
-    if pins:
-        score += 3
-    if titled:
-        score += 3
-    return score
-
-
 def home_rows(response: Any) -> List[Any]:
     """The home feed's shelves, in order: the usual section list, else any shelf found in it."""
     tabs = _nav(response, "contents", "singleColumnBrowseResultsRenderer", "tabs")
@@ -344,19 +299,6 @@ def home_rows(response: Any) -> List[Any]:
     return found
 
 
-def extract_speed_dial(response: Any, max_items: int = MAX_ITEMS, account: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """{"found", "title", "score", "items"} for the Speed dial shelf of a raw home response."""
-    best: Optional[Tuple[int, Any]] = None
-    for row in home_rows(response):
-        score = shelf_score(row, account)
-        if score >= MIN_SCORE and _speed_dial_layout(row) and (best is None or score > best[0]):
-            best = (score, row)
-    if best is None:
-        return {"found": False, "title": "", "score": 0, "items": []}
-    score, row = best
-    return {"found": True, "title": shelf_title(row), "score": score, "items": _tiles(row, max_items)}
-
-
 def _per_column(body: Dict[str, Any]) -> int:
     try:
         return int(str(body.get("numItemsPerColumn") or "1"))
@@ -366,15 +308,6 @@ def _per_column(body: Dict[str, Any]) -> int:
 
 def _title_key(row: Any) -> str:
     return TITLE_KEYS.get(shelf_title(row).casefold(), "")
-
-
-def _speed_dial_layout(row: Any) -> bool:
-    """Speed dial's own layout: 3 or more tiles per column or a grid (Listen again stacks 2)."""
-    kind, body, _ = _shelf_body(row)
-    key = _title_key(row)
-    if key == SOURCE_LISTEN_AGAIN:
-        return False
-    return kind == GRID or _per_column(body) >= 3 or key == SOURCE_SPEED_DIAL
 
 
 def _dedupe(parsed: List[Optional[Dict[str, Any]]], max_items: int) -> List[Dict[str, Any]]:
@@ -395,180 +328,191 @@ def _tiles(row: Any, max_items: int) -> List[Dict[str, Any]]:
     return _dedupe([parse_tile(entry.get(MTRIR) if isinstance(entry, dict) else None) for entry in entries], max_items)
 
 
-# How many continuation pages of the home feed are read, at most, looking for a shelf.
-MAX_CONTINUATION_PAGES = 2
-# Sources that come from the listening history: once one is shown, a later answer that
-# only has Quick picks or the library does not replace it (ytmusic_service keeps it).
-GOOD_SOURCES = (SOURCE_SPEED_DIAL, SOURCE_LISTEN_AGAIN)
+# ---- 1. The Speed dial shelf of the mobile (ANDROID_MUSIC) home feed ----
+
+# How many continuation pages of the mobile home are read, at most, looking for the shelf.
+MAX_CONTINUATION_PAGES = 1
 
 
-def _two_row_tiles(row: Any) -> int:
-    _kind, _body, entries = _shelf_body(row)
-    return sum(1 for entry in entries if isinstance(entry, dict) and isinstance(entry.get(MTRIR), dict))
+def _header_has_thumbnail(row: Any) -> bool:
+    return bool(_thumbnails(_header(row)))
 
 
-def _strapline(row: Any) -> str:
-    _kind, body, _entries = _shelf_body(row)
-    header = _nav(body, "header", "musicCarouselShelfBasicHeaderRenderer") or {}
-    return _runs_text(header.get("strapline") if isinstance(header, dict) else None)
+def speed_dial_signals(row: Any, account: Optional[Dict[str, Any]] = None) -> List[str]:
+    """Why a home shelf is the Speed dial, as fixed keys; [] when it is not.
 
-
-def is_account_shelf(row: Any, account: Optional[Dict[str, Any]] = None) -> bool:
-    """The web client's account-headed shelf, in any position: two-row tiles under the
-    signed-in account's own header (account_header_match). Never Quick picks."""
-    kind, _body, entries = _shelf_body(row)
-    if kind != CAROUSEL or _title_key(row) == SOURCE_QUICK_PICKS:
-        return False
-    tiles = _two_row_tiles(row)
-    return tiles >= 2 and tiles * 5 >= len(entries) * 4 and bool(account_header_match(row, account))
-
-
-def listen_again_score(row: Any) -> int:
-    """How much a shelf looks like Listen again; 0 when it cannot be.
-
-    Only by stable signs: the known title, or pin entries on most tiles (YouTube Music
-    offers "pin" only on Speed dial and Listen again tiles). A header strapline or avatar
-    counts for nothing (seasonal and editorial shelves have them). Its tiles are of mixed
-    kinds (albums, playlists, artists, songs); stacked two per column adds weight.
+    Structure first: a carousel or grid whose entries are (at least 4 in 5) two-row tiles,
+    laid out as Speed dial is (three or more tiles per column, or a grid). Never a shelf
+    named Listen again or Quick picks. Then identity, at least one of:
+      - "pins": most tiles carry YouTube Music's pin entry (only Speed dial tiles do);
+      - "account_name" / "account_avatar": the header is the signed-in account's own
+        (account_header_match; compared in memory, never logged);
+      - "title" with "avatar": the shelf is named Speed dial and its header has a picture.
+    A title alone, a strapline, a position or a layout never makes a shelf the Speed dial,
+    so seasonal, editorial, chart and recommendation shelves never qualify.
     """
     kind, body, entries = _shelf_body(row)
     if not kind:
-        return 0
-    tiles = [entry.get(MTRIR) for entry in entries if isinstance(entry, dict) and isinstance(entry.get(MTRIR), dict)]
-    if len(tiles) < 2 or len(tiles) * 5 < len(entries) * 4:
-        return 0
-    kinds = {item["type"] for item in (parse_tile(tile) for tile in tiles) if item}
-    if len(kinds) < 2:
-        return 0
-    titled = _title_key(row) == SOURCE_LISTEN_AGAIN
-    pins = _pin_capable(row)
-    if not (titled or pins):
-        return 0
-    score = 0
-    if _per_column(body) == 2:
-        score += 2
-    if pins:
-        score += 3
+        return []
+    tiles = sum(1 for entry in entries if isinstance(entry, dict) and isinstance(entry.get(MTRIR), dict))
+    if tiles < 2 or tiles * 5 < len(entries) * 4:
+        return []
+    if not (kind == GRID or _per_column(body) >= 3):
+        return []
+    key = _title_key(row)
+    if key in ("listen_again", "quick_picks"):
+        return []
+    signals: List[str] = []
+    titled = key == "speed_dial"
     if titled:
-        score += 3
-    return score
+        signals.append("title")
+    if _pin_capable(row):
+        signals.append("pins")
+    how = account_header_match(row, account)
+    if how:
+        signals.append("account_" + how)
+    elif titled and _header_has_thumbnail(row):
+        signals.append("avatar")
+    if not ("pins" in signals or how or "avatar" in signals):
+        return []
+    return signals
 
 
-def parse_list_row(renderer: Any) -> Optional[Dict[str, Any]]:
-    """One Quick picks row (a musicResponsiveListItemRenderer) as a song item, or None."""
-    if not isinstance(renderer, dict):
-        return None
-    columns = renderer.get("flexColumns") if isinstance(renderer.get("flexColumns"), list) else []
-    texts = [_nav(column, "musicResponsiveListItemFlexColumnRenderer", "text") for column in columns]
-    title = _runs_text(texts[0]) if texts else ""
-    subtitle = " • ".join(text for text in (_runs_text(value) for value in texts[1:]) if text)
-    play = _endpoint(_nav(renderer, "overlay", "musicItemThumbnailOverlayRenderer", "content",
-                          "musicPlayButtonRenderer", "playNavigationEndpoint"))
-    title_runs = _nav(texts[0], "runs") if texts else None
-    title_watch = _endpoint(_nav(title_runs, 0, "navigationEndpoint")) if isinstance(title_runs, list) else {}
-    video_id = (_str(_nav(renderer, "playlistItemData", "videoId")) or play.get("videoId", "")
-                or title_watch.get("videoId", ""))
-    if not video_id or not title:
-        return None
-    video_type = play.get("videoType") or title_watch.get("videoType") or ""
-    return {
-        "type": "episode" if video_type == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" else "song",
-        "id": video_id,
-        "title": title,
-        "subtitle": subtitle,
-        "thumbnails": _thumbnails(renderer),
-        "browseId": "",
-        "videoId": video_id,
-        "playlistId": "",
-        "params": "",
-        "pinned": False,
-    }
+def find_speed_dial(rows: List[Any], max_items: int = MAX_ITEMS, account: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """The Speed dial shelf among a home feed's shelves.
 
-
-def quick_picks_score(row: Any) -> int:
-    """How much a shelf looks like Quick picks (a carousel of song rows); 0 when it cannot be."""
-    kind, body, entries = _shelf_body(row)
-    if kind != CAROUSEL:
-        return 0
-    rows = [entry for entry in entries if isinstance(entry, dict) and isinstance(entry.get(MRLIR), dict)]
-    if len(rows) < 2 or len(rows) * 5 < len(entries) * 4:
-        return 0
-    score = 0
-    if _per_column(body) >= 3:
-        score += 2
-    if _title_key(row) == SOURCE_QUICK_PICKS:
-        score += 3
-    return score
-
-
-def _quick_pick_items(row: Any, max_items: int) -> List[Dict[str, Any]]:
-    _, _, entries = _shelf_body(row)
-    return _dedupe([parse_list_row(entry.get(MRLIR) if isinstance(entry, dict) else None) for entry in entries], max_items)
-
-
-def select_grid(response: Any, max_items: int = MAX_ITEMS, account: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """select_rows over one raw home response."""
-    return select_rows(home_rows(response), max_items, account)
-
-
-def select_rows(rows: List[Any], max_items: int = MAX_ITEMS, account: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """The grid to show from the home feed's shelves (in order), with the fallback chain.
-
-    {"found", "source", "title", "score", "items", "checked", "index", "why"}:
-      1. Speed dial (its own layout: 3 tiles per column or a grid);
-      2. else the first shelf under the signed-in account's own header, in any position
-         (source speed_dial: on the web client it is the Speed dial's place, laid out one
-         tile per column). `account` ({"name", "photo"}) is compared in memory only;
-         without it this step finds nothing, never a shelf that merely has a strapline;
-      3. else Listen again, else Quick picks (both among the first shelves).
-    "checked" says, per source, whether a candidate shelf was seen (a shelf whose tiles all
-    failed to parse is seen but gives no items). "index" is the chosen shelf's position in
-    `rows` (-1 when none) and "why" a fixed phrase for the log. source is "" when nothing
-    fits; the library fallback is ytmusic_service's.
+    {"found", "index", "signals", "kind", "perColumn", "tiles", "items"}: the shelf with the
+    most identity signals (speed_dial_signals; the earlier one on a tie, its position is
+    otherwise irrelevant). found is False when no shelf qualifies; a shelf that qualifies
+    but whose tiles all fail to parse is found with no items.
     """
-    checked = {SOURCE_SPEED_DIAL: False, SOURCE_LISTEN_AGAIN: False, SOURCE_QUICK_PICKS: False}
-
-    def chosen(source: str, index: int, score: int, items: List[Dict[str, Any]], why: str) -> Dict[str, Any]:
-        return {"found": True, "source": source, "title": shelf_title(rows[index]), "score": score,
-                "items": items, "checked": checked, "index": index, "why": why}
-
-    best: Optional[Tuple[int, int]] = None
+    best: Optional[Tuple[int, int, List[str]]] = None
     for index, row in enumerate(rows):
-        score = shelf_score(row, account)
-        if score >= MIN_SCORE and _speed_dial_layout(row) and (best is None or score > best[0]):
-            best = (score, index)
-    if best is not None:
-        checked[SOURCE_SPEED_DIAL] = True
-        items = _tiles(rows[best[1]], max_items)
-        if items:
-            return chosen(SOURCE_SPEED_DIAL, best[1], best[0], items, "speed dial layout")
-    for index, row in enumerate(rows):
-        if not is_account_shelf(row, account):
+        signals = speed_dial_signals(row, account)
+        if signals and (best is None or len(signals) > best[0]):
+            best = (len(signals), index, signals)
+    if best is None:
+        return {"found": False, "index": -1, "signals": [], "kind": "", "perColumn": 0, "tiles": 0, "items": []}
+    _count, index, signals = best
+    kind, body, entries = _shelf_body(rows[index])
+    return {"found": True, "index": index, "signals": signals, "kind": kind,
+            "perColumn": _per_column(body) if kind == CAROUSEL else 0, "tiles": len(entries),
+            "items": _tiles(rows[index], max_items)}
+
+
+def logged_in(response: Any) -> Optional[bool]:
+    """Whether YouTube answered as the signed-in account: its responseContext carries
+    GFEEDBACK's "logged_in" ("1" or "0"). None when the answer does not say."""
+    services = _nav(response, "responseContext", "serviceTrackingParams")
+    for service in services if isinstance(services, list) else []:
+        params = service.get("params") if isinstance(service, dict) else None
+        for param in params if isinstance(params, list) else []:
+            if isinstance(param, dict) and param.get("key") == "logged_in":
+                value = _str(param.get("value"))
+                if value in ("0", "1"):
+                    return value == "1"
+    return None
+
+
+# ---- 2. The dial built from the listening history ----
+
+PODCAST_EPISODE = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+# An artist gets a tile of its own once it is behind this many distinct history tiles.
+ARTIST_MIN_ENTRIES = 3
+# Tile picture size asked from YouTube's image server for history items (its history
+# answer carries 60 and 120 pixel thumbnails).
+HISTORY_THUMBNAIL_SIZE = 544
+_SIZE_SUFFIX = re.compile(r"=w\d+-h\d+")
+
+
+def _sized_thumbnails(value: Any) -> List[Dict[str, Any]]:
+    """A history track's thumbnails, plus a larger copy of the last one when YouTube's
+    image server can resize it (googleusercontent / ggpht "=wN-hN" URLs)."""
+    thumbnails = [entry for entry in value if isinstance(entry, dict) and isinstance(entry.get("url"), str) and entry.get("url")] \
+        if isinstance(value, list) else []
+    if thumbnails:
+        url = str(thumbnails[-1]["url"])
+        if ("googleusercontent.com" in url or "ggpht.com" in url) and _SIZE_SUFFIX.search(url):
+            size = HISTORY_THUMBNAIL_SIZE
+            thumbnails = thumbnails + [{"url": _SIZE_SUFFIX.sub(f"=w{size}-h{size}", url, count=1), "width": size, "height": size}]
+    return thumbnails
+
+
+def _artists(track: Dict[str, Any]) -> List[Dict[str, str]]:
+    found: List[Dict[str, str]] = []
+    for artist in track.get("artists") or []:
+        if isinstance(artist, dict) and _str(artist.get("name")):
+            found.append({"name": _str(artist.get("name")), "id": _str(artist.get("id"))})
+    return found
+
+
+def _history_item(kind: str, item_id: str, title: str, subtitle: str, thumbnails: List[Dict[str, Any]], **ids: str) -> Dict[str, Any]:
+    item: Dict[str, Any] = {"type": kind, "id": item_id, "title": title, "subtitle": subtitle, "thumbnails": thumbnails,
+                            "browseId": "", "videoId": "", "playlistId": "", "params": "", "pinned": False}
+    item.update(ids)
+    return item
+
+
+def history_items(tracks: Any, max_items: int = MAX_ITEMS) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
+    """Speed dial items from ytmusicapi get_history (newest first), and counts for the log.
+
+    Each history track becomes, in order of its most recent play: its album (when it has
+    one), else the song itself (a music video, a single without an album), or a podcast
+    episode. An artist behind ARTIST_MIN_ENTRIES or more of those gets a tile of its own,
+    right after its most recent one. Duplicates are dropped, so the dial is the most recent
+    distinct things listened to. The history has no playlist context, so no playlists.
+    Counts: {"tracks", "album", "song", "episode", "artist"}; no titles or ids.
+    """
+    counts = {"tracks": 0, "album": 0, "song": 0, "episode": 0, "artist": 0}
+    entries: List[Tuple[Dict[str, Any], List[Dict[str, str]]]] = []
+    seen = set()
+    for track in tracks if isinstance(tracks, list) else []:
+        if not isinstance(track, dict):
             continue
-        how = account_header_match(row, account)
-        # Named Listen again (or carrying its pin entries), it stays Listen again: the hint says so.
-        source = SOURCE_LISTEN_AGAIN if (_title_key(row) == SOURCE_LISTEN_AGAIN or listen_again_score(row) >= 3) else SOURCE_SPEED_DIAL
-        checked[source] = True
-        items = _tiles(row, max_items)
-        if items:
-            why = "account-headed shelf (strapline is the account name)" if how == "name" else "account-headed shelf (account avatar)"
-            return chosen(source, index, shelf_score(row, account), items, why)
-    top = rows[:TOP_ROWS]
-    for source, scorer, reader, minimum, why in (
-            (SOURCE_LISTEN_AGAIN, listen_again_score, _tiles, 3, "listen again shelf"),
-            (SOURCE_QUICK_PICKS, quick_picks_score, _quick_pick_items, 2, "quick picks shelf")):
-        found: Optional[Tuple[int, int]] = None
-        for index, row in enumerate(top):
-            score = scorer(row)
-            if score >= minimum and (found is None or score > found[0]):
-                found = (score, index)
-        if found is None:
+        counts["tracks"] += 1
+        video_id = _str(track.get("videoId"))
+        title = _str(track.get("title"))
+        artists = _artists(track)
+        names = ", ".join(artist["name"] for artist in artists)
+        album = track.get("album") if isinstance(track.get("album"), dict) else {}
+        album_id = _str(album.get("id"))
+        album_name = _str(album.get("name"))
+        thumbnails = _sized_thumbnails(track.get("thumbnails"))
+        if video_id and track.get("videoType") == PODCAST_EPISODE:
+            if not title:
+                continue
+            item = _history_item("episode", video_id, title, " • ".join(part for part in ("Episode", names) if part),
+                                 thumbnails, videoId=video_id)
+        elif album_id.startswith("MPRE") and album_name:
+            item = _history_item("album", album_id, album_name, " • ".join(part for part in ("Album", names) if part),
+                                 thumbnails, browseId=album_id)
+        elif video_id and title:
+            item = _history_item("song", video_id, title, " • ".join(part for part in ("Song", names) if part),
+                                 thumbnails, videoId=video_id)
+        else:
             continue
-        checked[source] = True
-        items = reader(rows[found[1]], max_items)
-        if items:
-            return chosen(source, found[1], found[0], items, why)
-    return {"found": False, "source": "", "title": "", "score": 0, "items": [], "checked": checked, "index": -1, "why": ""}
+        key = (item["type"], item["id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        entries.append((item, artists if item["type"] != "episode" else []))
+    by_artist: Dict[str, int] = {}
+    for _item, artists in entries:
+        for artist in artists:
+            if artist["id"].startswith("UC"):
+                by_artist[artist["id"]] = by_artist.get(artist["id"], 0) + 1
+    items: List[Dict[str, Any]] = []
+    for item, artists in entries:
+        items.append(item)
+        for artist in artists:
+            channel = artist["id"]
+            if by_artist.get(channel, 0) >= ARTIST_MIN_ENTRIES and ("artist", channel) not in seen:
+                seen.add(("artist", channel))
+                items.append(_history_item("artist", channel, artist["name"], "Artist", item["thumbnails"], browseId=channel))
+    items = items[:max_items]
+    for item in items:
+        counts[item["type"]] = counts.get(item["type"], 0) + 1
+    return items, counts
 
 
 def is_parser_error(exc: BaseException) -> bool:

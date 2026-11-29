@@ -77,31 +77,35 @@ test("the grid shows only for YouTube Music, uses the Core palette and never gol
   assert.match(panel, /if \(!items\.length\) return null;/);
 });
 
-test("fallback sources: kept when known, hinted only for fallbacks", () => {
-  for (const source of ["speed_dial", "listen_again", "quick_picks", "library"]) {
+test("sources: kept when known, hinted only for fallbacks, never a generic shelf", () => {
+  for (const source of ["speed_dial", "history", "cached"]) {
     assert.equal(sanitizeResult({ items: [tile("album", "MPRE1")], reason: "", source }).source, source);
   }
   // An answer from before the fallback chain had no source: it was Speed dial.
   assert.equal(sanitizeResult({ items: [tile("album", "MPRE1")], reason: "" }).source, "speed_dial");
   assert.equal(sanitizeResult({ items: [], reason: "missing", source: "bogus" }).source, "");
+  // Sources older versions answered (generic shelves among them) are not known any more.
+  for (const source of ["listen_again", "quick_picks", "library"]) {
+    assert.equal(sanitizeResult({ items: [tile("album", "MPRE1")], reason: "", source }).source, "speed_dial");
+  }
   assert.equal(sourceHintKey("speed_dial"), "");
   assert.equal(sourceHintKey(""), "");
-  assert.equal(sourceHintKey("listen_again"), "fromListenAgain");
-  assert.equal(sourceHintKey("quick_picks"), "fromQuickPicks");
-  assert.equal(sourceHintKey("library"), "fromLibrary");
+  assert.equal(sourceHintKey("history"), "fromHistory");
+  assert.equal(sourceHintKey("cached"), "fromCached");
   const locales = JSON.parse(readFileSync(new URL("../src/locales.json", import.meta.url), "utf8"));
   for (const [language, catalog] of Object.entries(locales)) {
-    for (const key of ["fromListenAgain", "fromQuickPicks", "fromLibrary"]) assert.ok(catalog.speedDial[key], `${language} ${key}`);
+    for (const key of ["fromHistory", "fromCached"]) assert.ok(catalog.speedDial[key], `${language} ${key}`);
+    for (const key of ["fromListenAgain", "fromQuickPicks", "fromLibrary"]) assert.equal(catalog.speedDial[key], undefined, `${language} ${key}`);
   }
 });
 
 test("the panel diagnostic says why the grid is hidden and carries no titles or ids", () => {
-  const shown = sanitizeResult({ items: [tile("album", "MPRE_secret_1", { title: "Secret Album" })], reason: "", source: "listen_again" });
+  const shown = sanitizeResult({ items: [tile("album", "MPRE_secret_1", { title: "Secret Album" })], reason: "", source: "history" });
   const details = panelDiagnostic(shown, 1);
-  assert.deepEqual(details, { rendered: true, items: 1, source: "listen_again", reason: "ok" });
+  assert.deepEqual(details, { rendered: true, items: 1, source: "history", reason: "ok" });
   assert.doesNotMatch(JSON.stringify(details), /Secret|MPRE_secret/);
   assert.equal(panelDiagnostic(sanitizeResult({ items: [], reason: "signed_out" }), 0).hiddenBecause, "not signed in to YouTube Music");
-  assert.match(panelDiagnostic(sanitizeResult({ items: [], reason: "missing" }), 0).hiddenBecause, /no Speed dial, Listen again, Quick picks or library/);
+  assert.match(panelDiagnostic(sanitizeResult({ items: [], reason: "missing" }), 0).hiddenBecause, /no Speed dial shelf, no history items and no last good dial/);
   assert.equal(panelDiagnostic(sanitizeResult({ reason: "error" }), 0).hiddenBecause, "backend call failed");
   assert.equal(panelDiagnostic(null, 0).rendered, false);
 });

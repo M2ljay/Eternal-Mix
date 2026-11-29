@@ -1,6 +1,6 @@
-"""Speed dial on the home shapes from a real NowPlaying.log: the account-headed shelf in any
-position, bounded continuation pages, the last good set and pins (mix_speed_dial.py,
-ytmusic_service.get_speed_dial)."""
+"""Speed dial against the web home shapes from a real NowPlaying.log (none of them is the Speed
+dial: 1.1.3 never takes one), the mobile home's bounded continuation, the last good dial,
+pins and unexpected responses (mix_speed_dial.py, ytmusic_service.get_speed_dial)."""
 import copy
 from pathlib import Path
 import shutil
@@ -19,11 +19,25 @@ import ytmusic_service  # noqa: E402
 
 
 class PagedClient:
-    """The first browse answers `home`; each continuation request answers the next page."""
+    """The first browse answers `home`; each continuation request answers the next page;
+    get_history answers `history`."""
 
-    def __init__(self, log, home, pages=()):
+    def __init__(self, log, home, pages=(), history=()):
         self.context = {"context": {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.0"}}}
-        self.log, self.home, self.pages = log, home, list(pages)
+        self.log, self.home, self.pages, self.history = log, home, list(pages), list(history)
+
+    @__import__("contextlib").contextmanager
+    def as_mobile(self):
+        saved = dict(self.context["context"]["client"])
+        self.context["context"]["client"]["clientName"] = "ANDROID_MUSIC"
+        try:
+            yield None
+        finally:
+            self.context["context"]["client"] = saved
+
+    def get_history(self):
+        self.log.append(("history", "", {}, ""))
+        return copy.deepcopy(self.history)
 
     def _send_request(self, endpoint, body, additionalParams=""):
         self.log.append(("send", endpoint, dict(body), additionalParams))
@@ -36,58 +50,41 @@ class PagedClient:
 ACCOUNT = {"name": "Test User", "photo": "https://lh3.googleusercontent.com/avatar=s120"}
 
 
+def find(response, account=None):
+    return sd.find_speed_dial(sd.home_rows(response), account=account)
+
+
 class SelectionTests(unittest.TestCase):
-    def test_2330_the_account_shelf_at_index_1_is_chosen(self):
-        grid = sd.select_grid(fx.logged_home_2330(), account=ACCOUNT)
-        self.assertEqual((grid["source"], grid["index"], grid["why"]), (sd.SOURCE_SPEED_DIAL, 1, "account-headed shelf (strapline is the account name)"))
-        self.assertEqual(len(grid["items"]), 10)
-        self.assertTrue(grid["checked"][sd.SOURCE_SPEED_DIAL])
+    def test_no_logged_web_shelf_is_the_speed_dial(self):
+        # 1.1.0-1.1.2 picked these (an account-headed "Mixed for you", Quick picks, a Christmas
+        # shelf); the web home has no Speed dial, so none of them may be taken.
+        for home in (fx.logged_home_2330(), fx.logged_home_0156(), fx.logged_home_2257(),
+                     fx.logged_home_holiday(), fx.logged_home_holiday_only()):
+            for account in (ACCOUNT, None, {"name": "", "photo": ""}):
+                self.assertFalse(find(home, account)["found"])
 
-    def test_0156_the_account_shelf_beats_quick_picks(self):
-        grid = sd.select_grid(fx.logged_home_0156(), account=ACCOUNT)
-        self.assertEqual((grid["source"], grid["index"]), (sd.SOURCE_SPEED_DIAL, 0))
-
-    def test_2257_without_an_account_shelf_it_is_quick_picks(self):
-        grid = sd.select_grid(fx.logged_home_2257(), account=ACCOUNT)
-        self.assertEqual((grid["source"], grid["index"]), (sd.SOURCE_QUICK_PICKS, 0))
-
-    def test_only_the_account_own_header_counts(self):
+    def test_the_account_header_counts_only_on_speed_dial_own_layout(self):
         for label in ("SIMILAR TO", "Start radio from a song", "More from", "Holiday favorites", "Test User and friends"):
-            row = fx.logged_two_row_shelf("Chill Satellite", strapline=label)
-            self.assertFalse(sd.is_account_shelf(row, ACCOUNT), label)
-        self.assertTrue(sd.is_account_shelf(fx.logged_two_row_shelf("Mixed for you", strapline="test  user"), ACCOUNT))
-        self.assertFalse(sd.is_account_shelf(fx.logged_two_row_shelf("Mixed for you", strapline="Test User"), None))
-        self.assertFalse(sd.is_account_shelf(fx.logged_two_row_shelf("Mixed for you", strapline="Test User"), {"name": "", "photo": ""}))
+            row = fx.speed_dial_shelf(fx.speed_dial_tiles(), title="Chill Satellite", strapline=False)
+            row["musicCarouselShelfRenderer"]["header"]["musicCarouselShelfBasicHeaderRenderer"].pop("thumbnail")
+            row["musicCarouselShelfRenderer"]["header"]["musicCarouselShelfBasicHeaderRenderer"]["strapline"] = {"runs": [{"text": label}]}
+            for entry in row["musicCarouselShelfRenderer"]["contents"]:
+                entry["musicTwoRowItemRenderer"]["menu"] = fx.pin_menu(None)
+            self.assertEqual(sd.speed_dial_signals(row, ACCOUNT), [], label)
+        named = fx.logged_two_row_shelf("Mixed for you", strapline="test  user")
+        self.assertEqual(sd.account_header_match(named, ACCOUNT), "name")
+        self.assertEqual(sd.speed_dial_signals(named, ACCOUNT), [])  # one tile per column: the web layout
+        named["musicCarouselShelfRenderer"]["numItemsPerColumn"] = "3"
+        self.assertEqual(sd.speed_dial_signals(named, ACCOUNT), ["account_name"])
+        self.assertEqual(sd.speed_dial_signals(named, None), [])
 
     def test_the_account_avatar_counts_without_a_name(self):
         row = fx.speed_dial_shelf(fx.speed_dial_tiles(), title="Mixed for you", per_column="1", strapline=False)
         self.assertEqual(sd.account_header_match(row, {"name": "", "photo": "https://lh3.googleusercontent.com/avatar=s240-c-k"}), "avatar")
         self.assertEqual(sd.account_header_match(row, {"name": "", "photo": "https://lh3.googleusercontent.com/someone=s240"}), "")
 
-    def test_holiday_shelf_is_never_chosen(self):
-        # 2026-11-28 00:13: "#0 [title,strapline] perColumn=1 items=10 (musicTwoRowItemRenderer:10)" was a Christmas shelf.
-        for home in (fx.logged_home_holiday(), fx.logged_home_holiday_only()):
-            for account in (ACCOUNT, None, {"name": "", "photo": ""}):
-                grid = sd.select_grid(home, account=account)
-                self.assertNotIn("Christmas", grid["title"])
-                self.assertFalse(any("Christmas" in item["title"] for item in grid["items"]))
-        grid = sd.select_grid(fx.logged_home_holiday(), account=ACCOUNT)
-        self.assertEqual((grid["source"], grid["index"]), (sd.SOURCE_SPEED_DIAL, 1))
-        self.assertFalse(sd.select_grid(fx.logged_home_holiday_only(), account=ACCOUNT)["found"])
-
     def test_a_holiday_grid_with_three_per_column_and_an_avatar_is_not_speed_dial(self):
-        row = fx.holiday_shelf(per_column="3", avatar=True)
-        self.assertEqual(sd.shelf_score(row, ACCOUNT), 0)
-        self.assertEqual(sd.listen_again_score(row), 0)
-
-    def test_listen_again_only_by_title_or_pin_entries(self):
-        mixed = fx.listen_again_shelf()
-        header = mixed["musicCarouselShelfRenderer"]["header"]["musicCarouselShelfBasicHeaderRenderer"]
-        header["title"] = {"runs": [{"text": "Your mix"}]}
-        for entry in mixed["musicCarouselShelfRenderer"]["contents"]:
-            entry["musicTwoRowItemRenderer"]["menu"] = fx.pin_menu(None)
-        self.assertEqual(sd.listen_again_score(mixed), 0)  # strapline, avatar and mixed kinds alone
-        self.assertGreaterEqual(sd.listen_again_score(fx.listen_again_shelf()), 3)
+        self.assertEqual(sd.speed_dial_signals(fx.holiday_shelf(per_column="3", avatar=True), ACCOUNT), [])
 
     def test_continuation_token_and_rows(self):
         self.assertEqual(sd.continuation_token(fx.logged_home_2330()), "tok1")
@@ -104,46 +101,40 @@ class ServiceTests(unittest.TestCase):
         self.lines = []
         self.log = []
 
-    def service(self, home, pages=()):
+    def service(self, home, pages=(), history=()):
         service = ytmusic_service.YouTubeMusicService(self.work, str(ROOT / "vendor"), self.lines.append)
         service.settings["auth"] = {"placeholder": "not-a-credential"}
         service.settings["profile"] = {"accountName": "Test User", "accountPhotoUrl": "https://lh3.googleusercontent.com/avatar=s120"}
-        service._independent_client_for_request = lambda authenticated=None: PagedClient(self.log, home, pages)
-        service._speed_dial_from_library = lambda: [{"type": "album", "id": "MPREb_lib", "title": "Library album", "subtitle": "",
-                                                     "thumbnails": [], "browseId": "MPREb_lib", "videoId": "", "playlistId": "",
-                                                     "params": "", "pinned": False}]
+        service._independent_client_for_request = lambda authenticated=None: PagedClient(self.log, home, pages, history)
         return service
 
     def outcome(self):
-        return [line for line in self.lines if "speed dial: called (" in line]
+        return [line for line in self.lines if "speed dial: source=" in line]
 
-    def test_chosen_shelf_index_and_reason_are_logged(self):
-        result = self.service(fx.logged_home_2330()).get_speed_dial()
-        self.assertEqual((result["source"], len(result["items"])), (sd.SOURCE_SPEED_DIAL, 10))
-        self.assertIn("speed dial shelf=yes", self.outcome()[-1])
-        self.assertIn('shelf=#1 of 3 title="Mixed for you" (account-headed shelf (strapline is the account name)), continuation pages read=0', self.outcome()[-1])
+    def test_the_web_shapes_never_become_the_dial(self):
+        for home in (fx.logged_home_2330(), fx.logged_home_2257(), fx.logged_home_holiday()):
+            result = self.service(home).get_speed_dial(refresh=True)
+            self.assertEqual((result["items"], result["reason"]), ([], "missing"))
         self.assertNotIn("Test User", "\n".join(self.lines))
 
-    def test_continuation_is_followed_before_falling_back(self):
-        page = fx.continuation_page([fx.logged_two_row_shelf("Mixed for you", strapline="Test User", prefix="c")], "tok2")
-        result = self.service(fx.logged_home_2257(), [page]).get_speed_dial()
+    def test_one_continuation_page_is_read_before_the_history(self):
+        page = fx.continuation_page([fx.speed_dial_shelf()], "tok2")
+        result = self.service(fx.mobile_home([fx.web_quick_picks(), fx.tastebuilder()], token="tok1"), [page]).get_speed_dial()
         self.assertEqual(result["source"], sd.SOURCE_SPEED_DIAL)
-        self.assertEqual(result["items"][0]["id"], "MPREb_c00000")
         sent = [entry for entry in self.log if "ctoken=" in entry[3]]
-        self.assertEqual(len(sent), 1)
-        self.assertEqual(sent[0][3], "&ctoken=tok1&continuation=tok1")
-        self.assertIn('shelf=#3 of 4 title="Mixed for you"', self.outcome()[-1])
-        self.assertIn("continuation pages read=1", self.outcome()[-1])
+        self.assertEqual([entry[3] for entry in sent], ["&ctoken=tok1&continuation=tok1"])
+        self.assertIn("shelves=3, pages=1, speed dial shelf=#2", self.outcome()[-1])
 
-    def test_at_most_two_continuation_pages(self):
+    def test_at_most_one_continuation_page(self):
         empty_page = fx.continuation_page([fx.tastebuilder()], "again")
-        result = self.service(fx.logged_home_2257(), [empty_page] * 5).get_speed_dial()
+        result = self.service(fx.mobile_home([fx.web_quick_picks()], token="tok1"), [empty_page] * 5,
+                              fx.history_tracks()).get_speed_dial()
         self.assertEqual(sum(1 for entry in self.log if "ctoken=" in entry[3]), sd.MAX_CONTINUATION_PAGES)
-        self.assertEqual(result["source"], sd.SOURCE_QUICK_PICKS)  # cold start: nothing good kept yet
+        self.assertEqual(result["source"], sd.SOURCE_HISTORY)
 
     def test_a_failed_continuation_keeps_the_first_page(self):
-        service = self.service(fx.logged_home_2257())
-        client = PagedClient(self.log, fx.logged_home_2257())
+        service = self.service(fx.mobile_home([fx.web_quick_picks()], token="tok1"))
+        client = PagedClient(self.log, fx.mobile_home([fx.web_quick_picks()], token="tok1"), (), fx.history_tracks())
         real = client._send_request
 
         def send(endpoint, body, additionalParams=""):
@@ -152,44 +143,33 @@ class ServiceTests(unittest.TestCase):
             return real(endpoint, body, additionalParams)
         client._send_request = send
         service._independent_client_for_request = lambda authenticated=None: client
-        self.assertEqual(service.get_speed_dial()["source"], sd.SOURCE_QUICK_PICKS)
-        self.assertIn("continuation page 1 failed: RuntimeError", "\n".join(self.lines))
+        self.assertEqual(service.get_speed_dial()["source"], sd.SOURCE_HISTORY)
+        self.assertIn("mobile home continuation failed (RuntimeError: offline)", "\n".join(self.lines))
 
-    def test_a_fallback_never_replaces_a_good_set_even_after_a_restart(self):
-        good = self.service(fx.logged_home_2330()).get_speed_dial()
-        # A restart: a new service on the same folder, the cache cleared, home has only Quick picks.
-        later = self.service(fx.logged_home_2257())
+    def test_the_last_good_dial_survives_a_restart(self):
+        good = self.service(fx.mobile_home_with_speed_dial()).get_speed_dial()
+        later = self.service(fx.mobile_home_without_speed_dial())
         later.clear_cache()
         kept = later.get_speed_dial(refresh=True)
-        self.assertEqual(kept["source"], sd.SOURCE_SPEED_DIAL)
+        self.assertEqual(kept["source"], sd.SOURCE_CACHED)
         self.assertEqual([item["id"] for item in kept["items"]], [item["id"] for item in good["items"]])
         self.assertGreater(kept["fetchedAt"], 0)
-        self.assertIn("kept the last good set: source=speed_dial, items=10", self.outcome()[-1])
-        self.assertIn("a fallback never replaces a good set", self.outcome()[-1])
+        self.assertIn("kept the last good dial (from speed_dial, age=", self.outcome()[-1])
+        self.assertIn("no Speed dial shelf and no history items this time", self.outcome()[-1])
 
-    def test_cold_start_uses_quick_picks_then_library(self):
-        self.assertEqual(self.service(fx.logged_home_2257()).get_speed_dial()["source"], sd.SOURCE_QUICK_PICKS)
-        nothing = fx.home_page([fx.logged_two_row_shelf("Albums for you"), fx.tastebuilder()])
-        self.assertEqual(self.service(nothing).get_speed_dial(refresh=True)["source"], sd.SOURCE_LIBRARY)
-
-    def test_the_holiday_home_is_not_taken_and_the_account_name_is_never_logged(self):
-        result = self.service(fx.logged_home_holiday_only()).get_speed_dial()
-        self.assertNotEqual(result["source"], sd.SOURCE_LISTEN_AGAIN)
-        self.assertFalse(any("Christmas" in item["title"] for item in result["items"]))
-        self.service(fx.logged_home_holiday()).get_speed_dial(refresh=True)
-        self.assertNotIn("Test User", "\n".join(self.lines))
-
-    def test_a_1_1_1_last_good_set_is_discarded(self):
+    def test_earlier_last_good_files_are_discarded(self):
         import json, os
-        with open(os.path.join(self.work, "youtube-music-speed-dial-last-good.json"), "w", encoding="utf-8") as handle:
-            json.dump({"items": [{"type": "album", "id": "MPREb_xmas", "title": "Christmas Album"}], "title": "Christmas hits",
-                       "source": "listen_again", "savedAt": 1}, handle)
-        result = self.service(fx.logged_home_2257()).get_speed_dial()
-        self.assertEqual(result["source"], sd.SOURCE_QUICK_PICKS)
-        self.assertFalse(os.path.exists(os.path.join(self.work, "youtube-music-speed-dial-last-good.json")))
+        for name in ("youtube-music-speed-dial-last-good.json", "youtube-music-speed-dial-last-good-v2.json"):
+            with open(os.path.join(self.work, name), "w", encoding="utf-8") as handle:
+                json.dump({"items": [{"type": "album", "id": "MPREb_xmas", "title": "Christmas Album"}], "title": "Christmas hits",
+                           "source": "speed_dial", "savedAt": 1}, handle)
+        result = self.service(fx.mobile_home_without_speed_dial()).get_speed_dial()
+        self.assertEqual((result["items"], result["reason"]), ([], "missing"))
+        for name in ("youtube-music-speed-dial-last-good.json", "youtube-music-speed-dial-last-good-v2.json"):
+            self.assertFalse(os.path.exists(os.path.join(self.work, name)))
 
     def test_without_a_profile_the_account_info_is_fetched_once(self):
-        service = self.service(fx.logged_home_2330())
+        service = self.service(fx.mobile_home_with_speed_dial())
         service.settings["profile"] = {}
         calls = []
         service._save_settings = lambda: None
@@ -198,13 +178,14 @@ class ServiceTests(unittest.TestCase):
             def get_account_info(self):
                 calls.append(1)
                 return {"accountName": "Test User", "accountPhotoUrl": ""}
-        service._independent_client_for_request = lambda authenticated=None: Client(self.log, fx.logged_home_2330())
+        service._independent_client_for_request = lambda authenticated=None: Client(self.log, fx.mobile_home_with_speed_dial())
         self.assertEqual(service.get_speed_dial()["source"], sd.SOURCE_SPEED_DIAL)
+        self.assertIn("signals=title,pins,account_name", self.outcome()[-1])
         service.get_speed_dial(refresh=True)
         self.assertEqual(len(calls), 1)
 
-    def test_signing_out_forgets_the_last_good_set(self):
-        service = self.service(fx.logged_home_2330())
+    def test_signing_out_forgets_the_last_good_dial(self):
+        service = self.service(fx.mobile_home_with_speed_dial())
         service.get_speed_dial()
         self.assertIsNotNone(service._speed_dial_last_good())
         service._forget_speed_dial_last_good()

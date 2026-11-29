@@ -340,3 +340,113 @@ def logged_home_holiday() -> Dict[str, Any]:
 def logged_home_holiday_only() -> Dict[str, Any]:
     """2026-11-28 00:13: #0 holiday [title,strapline], #1 [title], #2 tastebuilder; no account shelf."""
     return home_page([holiday_shelf(), logged_two_row_shelf("Albums for you", prefix="a"), tastebuilder()])
+
+
+# ---- 1.1.3: the mobile (ANDROID_MUSIC) home feed and the listening history ----
+# The web home (WEB_REMIX) has no Speed dial shelf; the Android app's home does. Its answer
+# uses the same singleColumnBrowseResultsRenderer / sectionListRenderer wrapper and the same
+# shelf renderers (ytmusicapi reads as_mobile answers with the web navigation paths), and its
+# responseContext says whether it answered as the signed-in account (GFEEDBACK logged_in).
+
+def response_context(logged_in: Optional[str] = "1") -> Dict[str, Any]:
+    params = [{"key": "has_unlimited_entitlement", "value": "False"}]
+    if logged_in is not None:
+        params.append({"key": "logged_in", "value": logged_in})
+    return {"visitorData": "<redacted>", "serviceTrackingParams": [
+        {"service": "CSI", "params": [{"key": "c", "value": "ANDROID_MUSIC"}, {"key": "cver", "value": "7.21.50"}]},
+        {"service": "GFEEDBACK", "params": params}]}
+
+
+def mobile_home(rows: List[Dict[str, Any]], *, logged_in: Optional[str] = "1", token: str = "") -> Dict[str, Any]:
+    response = home_page(rows, token)
+    response["responseContext"] = response_context(logged_in)
+    return response
+
+
+def generic_grid(title: str, *, per_column: str = "3", avatar: bool = True, strapline: Optional[str] = None,
+                 prefix: str = "g") -> Dict[str, Any]:
+    """An editorial or chart shelf laid out like Speed dial (three tiles per column under a
+    header picture) but with no pin entries and no account header: never the Speed dial."""
+    header: Dict[str, Any] = {"title": {"runs": [{"text": title}]}}
+    if strapline:
+        header["strapline"] = {"runs": [{"text": strapline}]}
+    if avatar:
+        header["thumbnail"] = {"musicThumbnailRenderer": {"thumbnail": thumbs(f"{prefix}-art", (88,))}}
+    tiles = []
+    for index in range(9):
+        if index % 3 == 0:
+            tiles.append(tile(f"{title} song {index}", ["Song", "Popular Singer"], watch(f"{prefix}song{index:05d}", f"RDAMVM{prefix}song{index:05d}"),
+                              seed=f"{prefix}{index}", pinned=None))
+        else:
+            tiles.append(tile(f"{title} album {index}", ["Album", "Popular Band"], browse(f"MPREb_{prefix}{index:05d}", ALBUM),
+                              seed=f"{prefix}{index}", pinned=None))
+    return {"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": header}, "contents": tiles,
+                                           "numItemsPerColumn": per_column}}
+
+
+def mobile_speed_dial_shelf() -> Dict[str, Any]:
+    """The Android app's Speed dial: title, account avatar and name, 3 per column, pin entries."""
+    return speed_dial_shelf()
+
+
+def mobile_home_with_speed_dial(*, position: int = 3) -> Dict[str, Any]:
+    """Generic shelves first (Quick picks, a seasonal shelf, charts laid out like Speed dial),
+    the real Speed dial further down: its position must not matter."""
+    rows: List[Dict[str, Any]] = [
+        web_quick_picks(),
+        holiday_shelf(per_column="3", avatar=True),
+        generic_grid("Top 100 songs", prefix="chart"),
+        generic_grid("Popular right now", strapline="Trending", prefix="pop"),
+        mixes_shelf(),
+    ]
+    rows.insert(position, mobile_speed_dial_shelf())
+    return mobile_home(rows, token="mtok1")
+
+
+def mobile_home_without_speed_dial(logged_in: Optional[str] = "1") -> Dict[str, Any]:
+    """Only generic shelves, some of them laid out like Speed dial."""
+    return mobile_home([web_quick_picks(), holiday_shelf(per_column="3", avatar=True), generic_grid("Top 100 songs", prefix="chart"),
+                        generic_grid("Speed dial", avatar=False, prefix="fake"), listen_again_shelf(per_column="3"), mixes_shelf()],
+                       logged_in=logged_in)
+
+
+def history_track(video_id: str, title: str, artists: List[Any], album: Optional[Any] = None, *, played: str = "Today",
+                  video_type: str = "MUSIC_VIDEO_TYPE_ATV") -> Dict[str, Any]:
+    """One ytmusicapi get_history entry (parsers/playlists.parse_playlist_items plus "played")."""
+    return {
+        "videoId": video_id,
+        "title": title,
+        "artists": [{"name": name, "id": channel} for name, channel in artists],
+        "album": {"name": album[0], "id": album[1]} if album else None,
+        "likeStatus": "INDIFFERENT",
+        "inLibrary": False,
+        "thumbnails": [{"url": f"https://lh3.googleusercontent.com/h{video_id}=w60-h60-l90-rj", "width": 60, "height": 60},
+                       {"url": f"https://lh3.googleusercontent.com/h{video_id}=w120-h120-l90-rj", "width": 120, "height": 120}],
+        "isAvailable": True,
+        "isExplicit": False,
+        "videoType": video_type,
+        "views": None,
+        "duration": "3:30",
+        "duration_seconds": 210,
+        "feedbackToken": f"fb-{video_id}",
+        "played": played,
+    }
+
+
+def history_tracks() -> List[Dict[str, Any]]:
+    """Newest first: repeats, a music video without an album, a podcast episode, an artist
+    heard across three albums, and a track with nothing usable."""
+    band = ("Chill Satellite", "UCchillsatellite000000000")
+    return [
+        history_track("hist0000001", "Orbit", [band], ("Sentiment", "MPREb_hist0000001")),
+        history_track("hist0000002", "Drift", [band], ("Sentiment", "MPREb_hist0000001")),
+        history_track("hist0000003", "Gravity", [("yetep", "UCyetep00000000000000000")], None, video_type="MUSIC_VIDEO_TYPE_OMV"),
+        history_track("hist0000004", "Episode 42: Keys", [("The Daily Show", "UCdailyshow0000000000000")], None,
+                      video_type="MUSIC_VIDEO_TYPE_PODCAST_EPISODE"),
+        history_track("hist0000005", "Lift", [band], ("Second Orbit", "MPREb_hist0000002"), played="Yesterday"),
+        history_track("hist0000006", "Echo", [band, ("Guest", "UCguest000000000000000000")], ("Third Orbit", "MPREb_hist0000003"),
+                      played="Yesterday"),
+        history_track("hist0000001", "Orbit", [band], ("Sentiment", "MPREb_hist0000001"), played="Last week"),
+        {"title": "", "videoId": None, "artists": [], "album": None},
+        "junk",
+    ]

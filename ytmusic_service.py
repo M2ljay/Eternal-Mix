@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -44,12 +46,15 @@ class YouTubeMusicService:
         self.response_cache_dir = os.path.join(settings_dir, "youtube-music-response-cache")
         self.browser_profile_dir = os.path.join(settings_dir, "youtube-music-browser-profile")
         self.unavailable_path = os.path.join(settings_dir, "youtube-music-unavailable.json")
-        # The last speed dial taken from the listening history, and the user's pins: kept
-        # outside the response cache, so clearing the cache never drops them.
-        # v2: the v1 file may hold a set taken from a seasonal shelf that only had a
-        # strapline; it is removed on first use and never read.
-        self.speed_dial_last_good_path = os.path.join(settings_dir, "youtube-music-speed-dial-last-good-v2.json")
-        self._speed_dial_last_good_v1_path = os.path.join(settings_dir, "youtube-music-speed-dial-last-good.json")
+        # The last good speed dial (from the Speed dial shelf or the listening history), and
+        # the user's pins: kept outside the response cache, so clearing the cache never drops
+        # them. v3: the v1 and v2 files were taken from the web home feed, which has no Speed
+        # dial shelf, so they may hold some other shelf; they are removed on first use and
+        # never read.
+        self.speed_dial_last_good_path = os.path.join(settings_dir, "youtube-music-speed-dial-last-good-v3.json")
+        self._speed_dial_last_good_old_paths = tuple(
+            os.path.join(settings_dir, name)
+            for name in ("youtube-music-speed-dial-last-good.json", "youtube-music-speed-dial-last-good-v2.json"))
         self._speed_dial_account_tried = False
         self.speed_dial_pins_path = os.path.join(settings_dir, "youtube-music-speed-dial-pins.json")
         self._logger = logger
@@ -1056,12 +1061,21 @@ class YouTubeMusicService:
     # v2: v1 cached "missing" answers from before the fallback chain. v3: v2 may hold a
     # library or quick-picks answer taken while the account-headed shelf was there.
     # v4: v3 may hold a set from a seasonal shelf that only had a strapline.
-    SPEED_DIAL_CACHE_KEY = "speeddial:v4"
+    # v5: v4 was taken from the web home feed, which has no Speed dial shelf at all.
+    SPEED_DIAL_CACHE_KEY = "speeddial:v5"
     _speed_dial_cache_logged: Any = None
     SPEED_DIAL_TTL = 1800.0
     # A caller's max_age is clamped to [floor, TTL]: however often the frontend asks, the
     # home feed is fetched at most once a minute.
     SPEED_DIAL_MIN_AGE = 60.0
+    # Request timeouts (seconds) for the mobile home and the history, in place of
+    # ytmusicapi's 30: a slow answer falls through to the next source instead of holding
+    # the grid.
+    SPEED_DIAL_HOME_TIMEOUT = 8.0
+    SPEED_DIAL_HISTORY_TIMEOUT = 10.0
+    # When the mobile home has no Speed dial this time but the real one was seen this
+    # recently, it is kept rather than replaced by the history (no flip-flopping).
+    SPEED_DIAL_REAL_KEEP = 12 * 3600.0
 
     def _speed_dial_max_age(self, max_age: Any) -> float:
         try:
@@ -1130,50 +1144,6 @@ class YouTubeMusicService:
             name = "ANDROID_MUSIC" if self._is_oauth() else "WEB_REMIX"
         return f"{name} ({'oauth' if self._is_oauth() else 'cookie'})"
 
-    def _speed_dial_from_library(self) -> List[Dict[str, Any]]:
-        """Last fallback: the library's playlists and albums (YouTube Music lists them by
-        recent activity), interleaved, as Speed dial raw items."""
-        lists: List[List[Dict[str, Any]]] = []
-        for section in ("playlists", "albums"):
-            try:
-                values = (self.get_library(section, 30) or {}).get("items") or []
-            except Exception as exc:
-                self._log(f"YouTube Music speed dial: library {section} unavailable: {type(exc).__name__}")
-                values = []
-            raw_items: List[Dict[str, Any]] = []
-            for value in values:
-                if not isinstance(value, dict) or value.get("type") not in ("playlist", "album"):
-                    continue
-                item_id = str(value.get("id") or "")
-                kind = str(value.get("type"))
-                if kind == "playlist":
-                    item_id = item_id[2:] if item_id.startswith("VL") else item_id
-                if not item_id or not value.get("name"):
-                    continue
-                artists = ", ".join(str(artist.get("name") or "") for artist in value.get("artists") or []
-                                    if isinstance(artist, dict) and artist.get("name"))
-                raw_items.append({
-                    "type": "podcast" if value.get("isPodcast") else kind,
-                    "id": item_id,
-                    "title": str(value.get("name") or ""),
-                    "subtitle": artists or str((value.get("owner") or {}).get("display_name") or ""),
-                    "thumbnails": value.get("images") or [],
-                    "browseId": item_id if kind == "album" else "",
-                    "videoId": "",
-                    "playlistId": item_id if kind == "playlist" else "",
-                    "params": "",
-                    "pinned": False,
-                })
-            lists.append(raw_items)
-        merged: List[Dict[str, Any]] = []
-        seen = set()
-        for index in range(max((len(values) for values in lists), default=0)):
-            for values in lists:
-                if index < len(values) and (values[index]["type"], values[index]["id"]) not in seen:
-                    seen.add((values[index]["type"], values[index]["id"]))
-                    merged.append(values[index])
-        return merged[:mix_speed_dial.MAX_ITEMS]
-
     # ---- Speed dial: the last good set and the user's pins (JSON files in settings_dir) ----
 
     def _read_json_file(self, path: str) -> Any:
@@ -1196,12 +1166,14 @@ class YouTubeMusicService:
             return False
 
     def _speed_dial_last_good(self) -> Optional[Dict[str, Any]]:
-        try:
-            if os.path.isfile(self._speed_dial_last_good_v1_path):
-                os.remove(self._speed_dial_last_good_v1_path)
-                self._log("YouTube Music speed dial: removed the earlier (v1) last good set (it could hold a seasonal shelf)")
-        except Exception as exc:
-            self._log(f"YouTube Music speed dial last-good v1 cleanup error: {type(exc).__name__}")
+        for old_path in self._speed_dial_last_good_old_paths:
+            try:
+                if os.path.isfile(old_path):
+                    os.remove(old_path)
+                    self._log("YouTube Music speed dial: removed an earlier last good dial (taken from the web home, "
+                              "which has no Speed dial shelf)")
+            except Exception as exc:
+                self._log(f"YouTube Music speed dial last-good cleanup error: {type(exc).__name__}")
         value = self._read_json_file(self.speed_dial_last_good_path)
         if not isinstance(value, dict) or value.get("source") not in mix_speed_dial.GOOD_SOURCES:
             return None
@@ -1218,7 +1190,7 @@ class YouTubeMusicService:
     def _forget_speed_dial_last_good(self) -> None:
         self._speed_dial_account_tried = False
         try:
-            for path in (self.speed_dial_last_good_path, self._speed_dial_last_good_v1_path):
+            for path in (self.speed_dial_last_good_path,) + self._speed_dial_last_good_old_paths:
                 if os.path.isfile(path):
                     os.remove(path)
         except Exception as exc:
@@ -1243,19 +1215,8 @@ class YouTubeMusicService:
                     self._log("YouTube Music speed dial: account info fetched to recognise the account's own shelf")
             except Exception as exc:
                 self._log(f"YouTube Music speed dial: account info unavailable ({type(exc).__name__}); "
-                          f"only Speed dial and Listen again shelves can be recognised")
+                          f"the Speed dial shelf is recognised by its title, picture and pin entries only")
         return {"name": str(profile.get("accountName") or ""), "photo": str(profile.get("accountPhotoUrl") or "")}
-
-    @staticmethod
-    def _speed_dial_title_for_log(title: Any, account: Dict[str, str]) -> str:
-        """A shelf's title for the log (editorial text), never the account name."""
-        text = " ".join(str(title or "").split())[:60]
-        if not text:
-            return "-"
-        name = " ".join(str(account.get("name") or "").split()).casefold()
-        if name and name in text.casefold():
-            return "(account name)"
-        return text.replace('"', "'")
 
     MAX_SPEED_DIAL_PINS = mix_speed_dial.MAX_ITEMS
 
@@ -1309,18 +1270,122 @@ class YouTubeMusicService:
         self._log(f"YouTube Music speed dial: pins saved, count={len(pins)}")
         return pins
 
+    @staticmethod
+    @contextlib.contextmanager
+    def _request_timeout(client: Any, seconds: float):
+        """Every request `client` sends inside the block times out after `seconds`.
+
+        ytmusicapi's session wraps requests' Session.request in a partial with timeout=30;
+        a further partial overrides it for this request-local client only."""
+        session = getattr(client, "_session", None)
+        original = getattr(session, "request", None) if session is not None else None
+        if original is None:
+            yield
+            return
+        session.request = functools.partial(original, timeout=seconds)
+        try:
+            yield
+        finally:
+            session.request = original
+
+    @staticmethod
+    def _short_failure(exc: BaseException) -> str:
+        """An exception for the log: its type and the first line of its text, cut short
+        (a server error's status line). No response body, credential or personal data."""
+        first = str(exc).strip().splitlines()[0] if str(exc).strip() else ""
+        text = mix_speed_dial.short_error(Exception(first), 100) if first else ""
+        return f"{type(exc).__name__}: {text}" if text else type(exc).__name__
+
+    def _speed_dial_from_mobile_home(self, account: Dict[str, str]) -> Dict[str, Any]:
+        """Step 1: the home feed as the Android app asks for it, and its Speed dial shelf.
+
+        {"items", "failed", "log"}: failed is True when the request itself failed (network,
+        HTTP error), so nothing at all was learned. log is a structural phrase for the log
+        line: the client, whether YouTube answered as the signed-in account, the shelf count,
+        and the chosen shelf's position, layout and identity signals; nothing personal."""
+        client = self._independent_client_for_request(True)
+        if not hasattr(client, "as_mobile"):
+            return {"items": [], "failed": True, "log": "mobile home unavailable (client has no mobile mode)"}
+        pages = 0
+        try:
+            with client.as_mobile(), self._request_timeout(client, self.SPEED_DIAL_HOME_TIMEOUT):
+                label = self._client_label(client)
+                response = client._send_request("browse", {"browseId": "FEmusic_home"})
+                signed_in = mix_speed_dial.logged_in(response)
+                rows = list(mix_speed_dial.home_rows(response))
+                shelf = mix_speed_dial.find_speed_dial(rows, account=account)
+                token = mix_speed_dial.continuation_token(response)
+                while not shelf["found"] and signed_in is not False and token and pages < mix_speed_dial.MAX_CONTINUATION_PAGES:
+                    try:
+                        page = client._send_request("browse", {}, additionalParams=f"&ctoken={token}&continuation={token}")
+                    except Exception as exc:
+                        self._log(f"YouTube Music speed dial: mobile home continuation failed ({self._short_failure(exc)})")
+                        break
+                    pages += 1
+                    more = mix_speed_dial.continuation_rows(page)
+                    if not more:
+                        break
+                    rows.extend(more)
+                    shelf = mix_speed_dial.find_speed_dial(rows, account=account)
+                    token = mix_speed_dial.continuation_token(page)
+        except Exception as exc:
+            return {"items": [], "failed": True, "log": f"mobile home request failed ({self._short_failure(exc)})"}
+        state = {True: "yes", False: "no", None: "unknown"}[signed_in]
+        head = f"mobile home: client={label}, logged_in={state}, shelves={len(rows)}, pages={pages}"
+        if signed_in is False:
+            # An anonymous answer holds only generic shelves: nothing in it is the account's.
+            return {"items": [], "failed": False, "log": f"{head}, answered signed out (not used)"}
+        if not shelf["found"]:
+            try:
+                self._log("YouTube Music speed dial: mobile home structure (no Speed dial shelf): "
+                          + mix_speed_dial.format_summary(mix_speed_dial.summarize_home(response)))
+            except Exception as exc:
+                self._log(f"YouTube Music speed dial: mobile home structure unavailable: {type(exc).__name__}")
+            return {"items": [], "failed": False, "log": f"{head}, speed dial shelf=none"}
+        where = (f"speed dial shelf=#{shelf['index']} {shelf['kind']} perColumn={shelf['perColumn']} "
+                 f"tiles={shelf['tiles']} signals={','.join(shelf['signals'])}")
+        items = [self._speed_dial_item(raw) for raw in shelf["items"]]
+        return {"items": items, "failed": False, "log": f"{head}, {where}, playable={len(items)}"}
+
+    def _speed_dial_from_history(self) -> Dict[str, Any]:
+        """Step 2: the dial built from the listening history (newest first).
+
+        {"items", "failed", "log"}; log holds counts only."""
+        client = self._independent_client_for_request(True)
+        try:
+            with self._request_context(client), self._request_timeout(client, self.SPEED_DIAL_HISTORY_TIMEOUT):
+                tracks = client.get_history()
+        except Exception as exc:
+            return {"items": [], "failed": True, "log": f"history unavailable ({type(exc).__name__})"}
+        raw_items, counts = mix_speed_dial.history_items(tracks)
+        items = []
+        for raw in raw_items:
+            item = self._speed_dial_item(raw)
+            if item["type"] == "artist":
+                item["round"] = True
+            items.append(item)
+        log = (f"history: tracks={counts['tracks']}, albums={counts['album']}, songs={counts['song']}, "
+               f"episodes={counts['episode']}, artists={counts['artist']}")
+        return {"items": items, "failed": False, "log": log}
+
     def get_speed_dial(self, refresh: bool = False, max_age: Any = 0) -> Dict[str, Any]:
         """The Speed dial grid. Never raises: empty with a reason instead.
 
-        Taken from the home feed's Speed dial shelf, else (the web home often has none)
-        Listen again, else Quick picks, else the library's playlists and albums; "source"
-        says which (speed_dial, listen_again, quick_picks, library). reason: "" (items
-        found), "signed_out", "missing" (nothing to show) or "error" (the request failed;
-        not cached). Cached for at most 30 minutes; max_age (seconds, clamped to 1-30
-        minutes) fetches again once the cached answer is older than that, and refresh=True
-        fetches again whatever its age. Every outcome is
-        logged once per fetch, with a structural summary of the home response that holds
-        no titles, names, ids, thumbnails or account details.
+        Sources, in order (mix_speed_dial's docstring has the why):
+          1. "speed_dial": the Speed dial shelf of the home feed as the YouTube Music
+             Android app asks for it, recognised by its identity, never its position;
+          2. "history": built from the listening history's most recent distinct albums,
+             songs, episodes and often played artists;
+          3. "cached": the last good dial, when neither gave anything this time (or when
+             the real Speed dial was seen within SPEED_DIAL_REAL_KEEP and only the history
+             answered).
+        Quick picks, charts, popular or other generic shelves are never used. reason: ""
+        (items found), "signed_out", "missing" (nothing to show, no last good dial) or
+        "error" (every source failed and no last good dial; not cached). Cached for at
+        most 30 minutes; max_age (seconds, clamped to 1-30 minutes) fetches again once the
+        cached answer is older than that, and refresh=True fetches again whatever its age.
+        Every fetch logs one line with the source and counts, and the chosen shelf's
+        position and identity signals; no titles, names, ids or account details.
         """
         empty = lambda reason, **extra: {"items": [], "reason": reason, "title": "", "source": "", "fetchedAt": 0, **extra}
         if not self._has_auth():
@@ -1330,99 +1395,54 @@ class YouTubeMusicService:
         ttl = self._speed_dial_max_age(max_age)
         if refresh:
             self._forget_cached(key)
-        fetched = {"done": False, "client": "not created"}
+        fetched = {"done": False}
 
         def produce() -> Dict[str, Any]:
             fetched["done"] = True
-            refresh_text = f"refresh={'yes' if refresh else 'no'}, max_age={int(ttl)}s"
-            # A request-local client: ytmusicapi's mobile (OAuth) context is not thread-safe.
+            called = f"refresh={'yes' if refresh else 'no'}, max_age={int(ttl)}s"
             account = self._speed_dial_account()
-            client = self._independent_client_for_request(True)
-            pages = 0
-            with self._request_context(client):
-                label = fetched["client"] = self._client_label(client)
-                response = client._send_request("browse", {"browseId": "FEmusic_home"})
-                try:
-                    self._log("YouTube Music speed dial: home structure: "
-                              + mix_speed_dial.format_summary(mix_speed_dial.summarize_home(response)))
-                except Exception as exc:
-                    self._log(f"YouTube Music speed dial: home structure unavailable: {type(exc).__name__}")
-                rows = list(mix_speed_dial.home_rows(response))
-                shelf = mix_speed_dial.select_rows(rows, account=account)
-                token = mix_speed_dial.continuation_token(response)
-                # The first page often holds only 3 shelves: read on (bounded) before falling back.
-                while (shelf["source"] not in mix_speed_dial.GOOD_SOURCES and token
-                       and pages < mix_speed_dial.MAX_CONTINUATION_PAGES):
-                    try:
-                        page = client._send_request("browse", {}, additionalParams=f"&ctoken={token}&continuation={token}")
-                    except Exception as exc:
-                        self._log(f"YouTube Music speed dial: continuation page {pages + 1} failed: {type(exc).__name__}")
-                        break
-                    pages += 1
-                    more = mix_speed_dial.continuation_rows(page)
-                    self._log(f"YouTube Music speed dial: continuation page {pages}: shelves={len(more)}, "
-                              f"structure: " + mix_speed_dial.format_summary(
-                                  {"wrapper": "sectionListContinuation", "rows": len(more),
-                                   "continuation": bool(mix_speed_dial.continuation_token(page)),
-                                   "shelves": mix_speed_dial.summarize_home({"contents": {"singleColumnBrowseResultsRenderer": {"tabs": [
-                                       {"tabRenderer": {"content": {"sectionListRenderer": {"contents": more}}}}]}}})["shelves"]}))
-                    if not more:
-                        break
-                    rows.extend(more)
-                    shelf = mix_speed_dial.select_rows(rows, account=account)
-                    token = mix_speed_dial.continuation_token(page)
-            checked = shelf.get("checked") or {}
-            source = shelf["source"]
-            found = "yes" if checked.get(mix_speed_dial.SOURCE_SPEED_DIAL) else "no"
-            seen = ",".join(name for name in (mix_speed_dial.SOURCE_LISTEN_AGAIN, mix_speed_dial.SOURCE_QUICK_PICKS)
-                            if checked.get(name)) or "none"
-            where = (f"shelf=#{shelf['index']} of {len(rows)} title=\"{self._speed_dial_title_for_log(shelf['title'], account)}\" "
-                     f"({shelf['why']}), continuation pages read={pages}"
-                     if shelf.get("index", -1) >= 0 else f"shelf=none of {len(rows)}, continuation pages read={pages}")
-            if source in mix_speed_dial.GOOD_SOURCES:
-                items = [self._speed_dial_item(raw) for raw in shelf["items"]]
-                result = {"items": items, "reason": "", "title": shelf["title"], "source": source, "fetchedAt": time.time()}
+            mobile = self._speed_dial_from_mobile_home(account)
+            if mobile["items"]:
+                result = {"items": mobile["items"], "reason": "", "title": "Speed dial",
+                          "source": mix_speed_dial.SOURCE_SPEED_DIAL, "fetchedAt": time.time()}
                 self._remember_speed_dial_last_good(result)
-                self._log(f"YouTube Music speed dial: called ({refresh_text}), client={label}, "
-                          f"speed dial shelf={found}, fallback shelves seen={seen}, source={source}, items={len(items)}, "
-                          f"{where} (reason={shelf['why']}; saved as the last good set)")
+                self._log(f"YouTube Music speed dial: source=speed_dial, items={len(result['items'])} ({called}); "
+                          f"{mobile['log']}; saved as the last good dial")
                 return result
-            # No history shelf this time: a good set seen before wins over Quick picks or the library.
             last = self._speed_dial_last_good()
-            if last:
-                age = max(0, int(time.time() - float(last.get("savedAt") or 0)))
-                self._log(f"YouTube Music speed dial: called ({refresh_text}), client={label}, "
-                          f"speed dial shelf={found}, fallback shelves seen={seen}, {where}; "
-                          f"kept the last good set: source={last['source']}, items={len(last['items'])}, age={age}s "
-                          f"(reason=this fetch had only {source or 'nothing usable'}; a fallback never replaces a good set)")
+            age = max(0, int(time.time() - float(last.get("savedAt") or 0))) if last else 0
+
+            def keep_last(why: str, logs: List[str]) -> Dict[str, Any]:
+                assert last is not None
+                self._log(f"YouTube Music speed dial: source=cached, items={len(last['items'])} ({called}); "
+                          f"{'; '.join(logs)}; kept the last good dial (from {last['source']}, age={age}s): {why}")
                 return {"items": last["items"], "reason": "", "title": str(last.get("title") or ""),
-                        "source": last["source"], "fetchedAt": time.time()}
-            raw_items = shelf["items"]
-            if not raw_items:
-                raw_items = self._speed_dial_from_library()
-                source = mix_speed_dial.SOURCE_LIBRARY if raw_items else ""
-            items = [self._speed_dial_item(raw) for raw in raw_items]
-            if not items:
-                reason_text = "no Speed dial, Listen again or Quick picks shelf with playable items and an empty library"
-                self._log(f"YouTube Music speed dial: called ({refresh_text}), client={label}, "
-                          f"speed dial shelf={found}, fallback shelves seen={seen}, source=none, items=0, {where} "
-                          f"(reason=missing: {reason_text})")
-                return empty("missing")
-            why = {
-                mix_speed_dial.SOURCE_QUICK_PICKS: "no speed dial or listen again shelf, no last good set; quick picks used",
-                mix_speed_dial.SOURCE_LIBRARY: "no usable home shelf, no last good set; library playlists and albums used",
-            }.get(source, "")
-            self._log(f"YouTube Music speed dial: called ({refresh_text}), client={label}, "
-                      f"speed dial shelf={found}, fallback shelves seen={seen}, source={source}, items={len(items)}, {where} "
-                      f"(reason={why})")
-            return {"items": items, "reason": "", "title": shelf["title"] if source != mix_speed_dial.SOURCE_LIBRARY else "",
-                    "source": source, "fetchedAt": time.time()}
+                        "source": mix_speed_dial.SOURCE_CACHED, "fetchedAt": time.time()}
+
+            history = self._speed_dial_from_history()
+            if history["items"]:
+                if last and last.get("source") == mix_speed_dial.SOURCE_SPEED_DIAL and age <= self.SPEED_DIAL_REAL_KEEP:
+                    return keep_last("the real Speed dial is recent, so the history does not replace it",
+                                     [mobile["log"], history["log"]])
+                result = {"items": history["items"], "reason": "", "title": "",
+                          "source": mix_speed_dial.SOURCE_HISTORY, "fetchedAt": time.time()}
+                self._remember_speed_dial_last_good(result)
+                self._log(f"YouTube Music speed dial: source=history, items={len(result['items'])} ({called}); "
+                          f"{mobile['log']}; {history['log']}; saved as the last good dial")
+                return result
+            if last:
+                return keep_last("no Speed dial shelf and no history items this time", [mobile["log"], history["log"]])
+            if mobile["failed"] and history["failed"]:
+                raise RuntimeError(f"{mobile['log']}; {history['log']}")
+            self._log(f"YouTube Music speed dial: source=none, items=0 ({called}); {mobile['log']}; {history['log']} "
+                      f"(reason=missing: no Speed dial shelf, no history items and no last good dial; nothing generic is shown)")
+            return empty("missing")
 
         try:
             result = self._cached(key, ttl, produce)
         except Exception as exc:
-            self._log(f"YouTube Music speed dial unavailable: called (refresh={'yes' if refresh else 'no'}, max_age={int(ttl)}s), "
-                      f"client={fetched['client']}, items=0 (reason=error, not cached: {type(exc).__name__}: {exc})")
+            self._log(f"YouTube Music speed dial unavailable: source=none, items=0 "
+                      f"(refresh={'yes' if refresh else 'no'}, max_age={int(ttl)}s; reason=error, not cached: {exc})")
             return empty("error", error=str(exc))
         if not fetched["done"]:
             stamp = (result.get("source"), result.get("fetchedAt"), len(result.get("items") or []))

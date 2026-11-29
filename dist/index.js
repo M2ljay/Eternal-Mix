@@ -867,9 +867,8 @@ var en = {
 		unpin: "Unpin",
 		nothingToPlay: "Nothing to play here",
 		pinned: "Pinned",
-		fromListenAgain: "from Listen again",
-		fromQuickPicks: "from Quick picks",
-		fromLibrary: "from your library"
+		fromHistory: "from your recent listening",
+		fromCached: "last saved, couldn't refresh"
 	}
 };
 var it = {
@@ -1196,9 +1195,8 @@ var it = {
 		unpin: "Rimuovi fissaggio",
 		nothingToPlay: "Niente da riprodurre qui",
 		pinned: "Fissato",
-		fromListenAgain: "da Ascolta di nuovo",
-		fromQuickPicks: "da Scelte rapide",
-		fromLibrary: "dalla tua raccolta"
+		fromHistory: "dai tuoi ascolti recenti",
+		fromCached: "ultimo salvato, aggiornamento non riuscito"
 	}
 };
 var es = {
@@ -1525,9 +1523,8 @@ var es = {
 		unpin: "Desfijar",
 		nothingToPlay: "No hay nada que reproducir",
 		pinned: "Fijado",
-		fromListenAgain: "de Volver a escuchar",
-		fromQuickPicks: "de Selección rápida",
-		fromLibrary: "de tu biblioteca"
+		fromHistory: "de lo que escuchaste hace poco",
+		fromCached: "último guardado, no se pudo actualizar"
 	}
 };
 var fr = {
@@ -1854,9 +1851,8 @@ var fr = {
 		unpin: "Désépingler",
 		nothingToPlay: "Rien à lire ici",
 		pinned: "Épinglé",
-		fromListenAgain: "depuis À réécouter",
-		fromQuickPicks: "depuis Sélection rapide",
-		fromLibrary: "depuis votre bibliothèque"
+		fromHistory: "d'après vos écoutes récentes",
+		fromCached: "dernière version, actualisation impossible"
 	}
 };
 var de = {
@@ -2183,9 +2179,8 @@ var de = {
 		unpin: "Lösen",
 		nothingToPlay: "Hier gibt es nichts abzuspielen",
 		pinned: "Angeheftet",
-		fromListenAgain: "aus Nochmal hören",
-		fromQuickPicks: "aus Schnellauswahl",
-		fromLibrary: "aus deiner Mediathek"
+		fromHistory: "aus deinem zuletzt Gehörten",
+		fromCached: "zuletzt gespeichert, Aktualisierung fehlgeschlagen"
 	}
 };
 var ru = {
@@ -2512,9 +2507,8 @@ var ru = {
 		unpin: "Открепить",
 		nothingToPlay: "Здесь нечего воспроизвести",
 		pinned: "Закреплено",
-		fromListenAgain: "из «Слушать снова»",
-		fromQuickPicks: "из «Быстрый выбор»",
-		fromLibrary: "из вашей медиатеки"
+		fromHistory: "из недавно прослушанного",
+		fromCached: "последняя сохранённая, обновить не удалось"
 	}
 };
 var ja = {
@@ -2841,9 +2835,8 @@ var ja = {
 		unpin: "固定を解除",
 		nothingToPlay: "再生できるものがありません",
 		pinned: "固定済み",
-		fromListenAgain: "「もう一度聴く」から",
-		fromQuickPicks: "「クイック選曲」から",
-		fromLibrary: "ライブラリから"
+		fromHistory: "最近の再生から",
+		fromCached: "前回の保存内容（更新できませんでした）"
 	}
 };
 var ko = {
@@ -3170,9 +3163,8 @@ var ko = {
 		unpin: "고정 해제",
 		nothingToPlay: "재생할 항목이 없습니다",
 		pinned: "고정됨",
-		fromListenAgain: "'다시 듣기'에서",
-		fromQuickPicks: "'빠른 선곡'에서",
-		fromLibrary: "보관함에서"
+		fromHistory: "최근 감상 기록에서",
+		fromCached: "마지막 저장본, 새로고침하지 못함"
 	}
 };
 var zh = {
@@ -3499,9 +3491,8 @@ var zh = {
 		unpin: "取消固定",
 		nothingToPlay: "没有可播放的内容",
 		pinned: "已置顶",
-		fromListenAgain: "来自“再次收听”",
-		fromQuickPicks: "来自“快速精选”",
-		fromLibrary: "来自你的媒体库"
+		fromHistory: "来自最近收听",
+		fromCached: "上次保存的内容，无法刷新"
 	}
 };
 var catalogs = {
@@ -3834,9 +3825,8 @@ var catalogs = {
 		unpin: "Desafixar",
 		nothingToPlay: "Nada para tocar aqui",
 		pinned: "Fixado",
-		fromListenAgain: "de Ouvir de novo",
-		fromQuickPicks: "de Escolhas rápidas",
-		fromLibrary: "da sua biblioteca"
+		fromHistory: "do que você ouviu recentemente",
+		fromCached: "último salvo, não foi possível atualizar"
 	}
 },
 	ru: ru,
@@ -6766,7 +6756,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.1.2";
+var version = "1.1.3";
 var packageInfo = {
 	version: version};
 
@@ -8438,7 +8428,7 @@ const FULL_ROWS = 3;
 const SPEED_DIAL_EVENT = "nowPlaying:speedDialChanged";
 const TYPES = ["song", "album", "playlist", "artist", "mix", "podcast", "episode"];
 const REASONS = ["", "signed_out", "missing", "error"];
-const SOURCES = ["", "speed_dial", "listen_again", "quick_picks", "library"];
+const SOURCES = ["", "speed_dial", "history", "cached"];
 function text(value, max = 300) {
     return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
@@ -8472,14 +8462,12 @@ function sanitizeResult(value) {
     const source = SOURCES.includes(raw.source) ? raw.source : items.length ? "speed_dial" : "";
     return { items, reason, title: text(raw.title), source, fetchedAt: Number(raw.fetchedAt) || 0 };
 }
-/** The full view's small header hint for a fallback source; "" for Speed dial itself. */
+/** The full view's small, quiet header hint for a fallback source; "" for Speed dial itself. */
 function sourceHintKey(source) {
-    if (source === "listen_again")
-        return "fromListenAgain";
-    if (source === "quick_picks")
-        return "fromQuickPicks";
-    if (source === "library")
-        return "fromLibrary";
+    if (source === "history")
+        return "fromHistory";
+    if (source === "cached")
+        return "fromCached";
     return "";
 }
 /**
@@ -8491,7 +8479,7 @@ function panelDiagnostic(result, shown) {
         return { rendered: false, items: 0, hiddenBecause: "no answer from the backend yet" };
     const hiddenBecause = shown > 0 ? "" : {
         signed_out: "not signed in to YouTube Music",
-        missing: "backend found no Speed dial, Listen again, Quick picks or library items",
+        missing: "backend found no Speed dial shelf, no history items and no last good dial",
         error: "backend call failed",
         "": "backend answered no playable tiles",
     }[result.reason];

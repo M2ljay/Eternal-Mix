@@ -21,10 +21,10 @@ export type SpeedDialItem = {
   track?: any;
 };
 
-// Where the tiles came from: YouTube Music's Speed dial shelf, or (when the home feed has
-// none, as on the web client) Listen again, Quick picks or the library. The grid is
-// labelled "Speed dial" either way.
-export type SpeedDialSource = "" | "speed_dial" | "listen_again" | "quick_picks" | "library";
+// Where the tiles came from: YouTube Music's own Speed dial shelf (the mobile home feed),
+// else the listening history, else the last good dial kept from an earlier fetch. Never
+// Quick picks, charts or other generic shelves. The grid is labelled "Speed dial" either way.
+export type SpeedDialSource = "" | "speed_dial" | "history" | "cached";
 
 export type SpeedDialResult = { items: SpeedDialItem[]; reason: SpeedDialReason; title: string; source: SpeedDialSource; fetchedAt: number };
 
@@ -39,7 +39,7 @@ export const SPEED_DIAL_EVENT = "nowPlaying:speedDialChanged";
 
 const TYPES: readonly SpeedDialType[] = ["song", "album", "playlist", "artist", "mix", "podcast", "episode"];
 const REASONS: readonly SpeedDialReason[] = ["", "signed_out", "missing", "error"];
-const SOURCES: readonly SpeedDialSource[] = ["", "speed_dial", "listen_again", "quick_picks", "library"];
+const SOURCES: readonly SpeedDialSource[] = ["", "speed_dial", "history", "cached"];
 
 function text(value: unknown, max = 300): string {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -75,11 +75,10 @@ export function sanitizeResult(value: unknown): SpeedDialResult {
   return { items, reason, title: text(raw.title), source, fetchedAt: Number(raw.fetchedAt) || 0 };
 }
 
-/** The full view's small header hint for a fallback source; "" for Speed dial itself. */
-export function sourceHintKey(source: SpeedDialSource): "" | "fromListenAgain" | "fromQuickPicks" | "fromLibrary" {
-  if (source === "listen_again") return "fromListenAgain";
-  if (source === "quick_picks") return "fromQuickPicks";
-  if (source === "library") return "fromLibrary";
+/** The full view's small, quiet header hint for a fallback source; "" for Speed dial itself. */
+export function sourceHintKey(source: SpeedDialSource): "" | "fromHistory" | "fromCached" {
+  if (source === "history") return "fromHistory";
+  if (source === "cached") return "fromCached";
   return "";
 }
 
@@ -91,7 +90,7 @@ export function panelDiagnostic(result: SpeedDialResult | null, shown: number): 
   if (!result) return { rendered: false, items: 0, hiddenBecause: "no answer from the backend yet" };
   const hiddenBecause = shown > 0 ? "" : {
     signed_out: "not signed in to YouTube Music",
-    missing: "backend found no Speed dial, Listen again, Quick picks or library items",
+    missing: "backend found no Speed dial shelf, no history items and no last good dial",
     error: "backend call failed",
     "": "backend answered no playable tiles",
   }[result.reason];

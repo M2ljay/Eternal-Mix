@@ -54,7 +54,7 @@ export function SurroundUpmixControls({ accent = "var(--np-accent, var(--mix-acc
   );
 
   return (
-    <div style={{ width: "100%", boxSizing: "border-box", padding: "12px", borderRadius: "10px", border: "1px solid var(--mix-line, rgba(255,255,255,0.10))", background: "var(--mix-surface, rgba(255,255,255,0.035))", ["--sp-accent" as any]: accent, ...cardStyle }}>
+    <div className="npSurroundBox" style={{ width: "100%", boxSizing: "border-box", padding: "12px", borderRadius: "10px", border: "1px solid var(--mix-line, rgba(255,255,255,0.10))", background: "var(--mix-surface, rgba(255,255,255,0.035))", ["--sp-accent" as any]: accent, ...cardStyle }}>
       <style>{`
         .npSpeakerRow.gpfocus, .npSpeakerRow:focus, .npSpeakerRow:focus-visible {
           border-color: var(--sp-accent, #fff) !important;

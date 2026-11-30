@@ -27,7 +27,7 @@ import { nudgeManualRotation, retainVisualizerControl } from "./visualizerContro
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
 import { ActionRow, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingBlock, ResumeRow, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type ActionItem } from "./coreParts";
-import { formatClock, needsSignIn, recallLastPlayed, rememberLastPlayed, upNext, ytmVisibility } from "./qamModel";
+import { displayTrackNames, formatClock, needsSignIn, recallLastPlayed, rememberLastPlayed, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -1293,9 +1293,10 @@ function FullscreenRoute() {
       if (localMusicFullscreen) {
         const local = localAudioPlayer.getSnapshot();
         const track = local.track;
-        const artist = Array.isArray(track?.artists) ? track.artists.map((value: any) => value?.name).filter(Boolean).join(", ") : "";
+        const shown = displayTrackNames(track);
+        const artist = shown.artist;
         const player: PlayerSnapshot | null = track ? {
-          id: fullscreenService, name: fullscreenService === "youtubeMusic" ? "YouTube Music" : t.localMusicLabel, title: String(track?.name ?? ""), artist, album: String(track?.album?.name ?? ""),
+          id: fullscreenService, name: fullscreenService === "youtubeMusic" ? "YouTube Music" : t.localMusicLabel, title: shown.title, artist, album: String(track?.album?.name ?? ""),
           status: local.status, length: Number(local.length || track?.duration_ms || 0), position: Number(local.position || 0), canNext: local.canNext, canPrevious: local.canPrevious,
           canPlay: true, canPause: true, canTogglePlayPause: true, isSelected: true, isCurrent: true, canShuffle: true, canRepeat: true, shuffleActive: local.shuffleActive, repeatMode: local.repeatMode === "All" ? "List" : local.repeatMode === "One" ? "Track" : "Off",
         } : null;
@@ -1859,8 +1860,8 @@ function FullscreenRoute() {
                   {queueImage(track) ? <img src={queueImage(track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div className="amOneLine" style={{ fontSize: u(17), color: CORE.steel }}>{String(track?.name ?? "")}</div>
-                  <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{Array.isArray(track?.artists) ? track.artists.map((entry: any) => entry?.name).filter(Boolean).join(", ") : ""}</div>
+                  <div className="amOneLine" style={{ fontSize: u(17), color: CORE.steel }}>{displayTrackNames(track).title}</div>
+                  <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{displayTrackNames(track).artist}</div>
                 </div>
                 <span style={{ fontSize: u(14), color: CORE.hint, fontVariantNumeric: "tabular-nums" }}>{Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : ""}</span>
               </div>
@@ -1994,9 +1995,16 @@ function FullscreenControlsLegend() {
   );
 }
 
+// An on/off setting's state: Core's toggle in the Core look, a check mark otherwise.
+function SettingMark({ on, core }: { on: boolean; core: boolean }) {
+  if (!core) return on ? <FaCheck /> : null;
+  return <span className={`amToggleRail${on ? " amToggleOn" : ""}`} aria-hidden="true"><span /></span>;
+}
+
 function FullscreenSettingsRoute() {
   const t = useTranslations();
   const { coreVars, coreClass } = useCoreRoot();
+  const core = Boolean(coreClass);
   const [enabledAppKeys, setEnabledAppKeys] = useState<MusicAppKey[]>(loadEnabledAppKeys);
   const [coverSource, setCoverSourceState] = useState<CoverSource>("online");
   const [fullscreenEffect, setFullscreenEffectState] = useState<FullscreenEffectKey>(loadFullscreenEffect);
@@ -2068,7 +2076,6 @@ function FullscreenSettingsRoute() {
   const restartServices = async () => {
     if (restartingServices) return;
     setRestartingServices(true);
-    toaster.toast({ title: PLUGIN_DISPLAY_NAME, body: t.restartServicesInProgress, duration: 1800 });
     try {
       const result = await python.restartPluginServices();
       toaster.toast({
@@ -2161,8 +2168,8 @@ function FullscreenSettingsRoute() {
         </DialogButton>
         <div style={{ marginBottom: "26px" }}>
           <h1 style={{ margin: 0, fontSize: "42px", letterSpacing: "-.035em" }}>{settingsLabel}</h1>
-          <div style={{ marginTop: 4, opacity: .52 }}>{PLUGIN_DISPLAY_NAME} · {PLUGIN_VOLUME}</div>
-          <div style={{ marginTop: 2, opacity: .42, fontSize: "14px" }}>{PLUGIN_CREDITS}</div>
+          <div style={core ? { marginTop: 4, color: CORE.hint } : { marginTop: 4, opacity: .52 }}>{PLUGIN_DISPLAY_NAME} · {PLUGIN_VOLUME}</div>
+          <div style={core ? { marginTop: 2, color: CORE.hint, fontSize: "14px" } : { marginTop: 2, opacity: .42, fontSize: "14px" }}>{PLUGIN_CREDITS}</div>
         </div>
 
         <Focusable className="npSettingsGrid" flow-children="grid">
@@ -2172,13 +2179,13 @@ function FullscreenSettingsRoute() {
               {musicApps.map((app) => {
                 const Icon = app.Icon;
                 const active = enabledAppKeys[0] === app.key;
-                return <DialogButton key={app.key} style={{ ...optionButton, opacity: active ? 1 : .58 }} onClick={() => toggleApp(app.key)}><span style={optionContent}><Icon /><span>{appDisplayLabel(app, t)}</span><span style={{ marginLeft: "auto" }}>{active ? <FaCheck /> : null}</span></span></DialogButton>;
+                return <DialogButton key={app.key} className={`amChoice${active ? " amSelected" : ""}`} style={{ ...optionButton, opacity: active ? 1 : .58 }} onClick={() => toggleApp(app.key)}><span style={optionContent}><Icon /><span>{appDisplayLabel(app, t)}</span><span style={{ marginLeft: "auto" }}>{active && !core ? <FaCheck /> : null}</span></span></DialogButton>;
               })}
               <div style={{ marginTop: "14px" }}><SurroundUpmixControls /></div>
               <div style={{ margin: "14px 2px 7px", opacity: .62, lineHeight: 1.4 }}>{t.autoLaunchSourcesDescription}</div>
-              <DialogButton style={{ ...optionButton, opacity: sourceBehavior.autoLaunch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}><span style={optionContent}><span>{t.autoLaunchSources}</span><span style={{ marginLeft: "auto" }}>{sourceBehavior.autoLaunch ? <FaCheck /> : null}</span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: sourceBehavior.autoLaunch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}><span style={optionContent}><span>{t.autoLaunchSources}</span><span style={{ marginLeft: "auto" }}><SettingMark on={sourceBehavior.autoLaunch} core={core} /></span></span></DialogButton>
               <div style={{ margin: "8px 2px 7px", opacity: .62, lineHeight: 1.4 }}>{t.closeSourcesOnSwitchDescription}</div>
-              <DialogButton style={{ ...optionButton, opacity: sourceBehavior.closeOnSwitch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}><span style={optionContent}><span>{t.closeSourcesOnSwitch}</span><span style={{ marginLeft: "auto" }}>{sourceBehavior.closeOnSwitch ? <FaCheck /> : null}</span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: sourceBehavior.closeOnSwitch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}><span style={optionContent}><span>{t.closeSourcesOnSwitch}</span><span style={{ marginLeft: "auto" }}><SettingMark on={sourceBehavior.closeOnSwitch} core={core} /></span></span></DialogButton>
             </section>
 
             <section className="npSettingsCard" style={card}>
@@ -2186,7 +2193,7 @@ function FullscreenSettingsRoute() {
               {(["online", "windows"] as CoverSource[]).map((source) => {
                 const active = coverSource === source;
                 const label = source === "online" ? (t.coverSourceOnline) : (t.coverSourceWindows);
-                return <DialogButton key={source} style={{ ...optionButton, opacity: active ? 1 : .58 }} onClick={() => selectCover(source)}><span style={optionContent}><span>{label}</span><span style={{ marginLeft: "auto" }}>{active ? <FaCheck /> : null}</span></span></DialogButton>;
+                return <DialogButton key={source} className={`amChoice${active ? " amSelected" : ""}`} style={{ ...optionButton, opacity: active ? 1 : .58 }} onClick={() => selectCover(source)}><span style={optionContent}><span>{label}</span><span style={{ marginLeft: "auto" }}>{active && !core ? <FaCheck /> : null}</span></span></DialogButton>;
               })}
             </section>
 
@@ -2203,15 +2210,15 @@ function FullscreenSettingsRoute() {
 
             <section className="npSettingsCard" style={card}>
               <h2 style={heading}>{t.gamesSection}</h2>
-              <DialogButton style={{ ...optionButton, opacity: duckGames ? 1 : .58 }} onClick={() => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }}><span style={optionContent}><span>{t.duckForGames}</span><span style={{ marginLeft: "auto" }}>{duckGames ? <FaCheck /> : null}</span></span></DialogButton>
-              <DialogButton style={{ ...optionButton, opacity: offerSoundtrack ? 1 : .58 }} onClick={() => { const next = !offerSoundtrack; setOfferSoundtrack(next); setSoundtrackOfferEnabled(soundtrackStorage(), next); }}><span style={optionContent}><span>{soundtrackText.offerSetting}</span><span style={{ marginLeft: "auto" }}>{offerSoundtrack ? <FaCheck /> : null}</span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: duckGames ? 1 : .58 }} onClick={() => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }}><span style={optionContent}><span>{t.duckForGames}</span><span style={{ marginLeft: "auto" }}><SettingMark on={duckGames} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: offerSoundtrack ? 1 : .58 }} onClick={() => { const next = !offerSoundtrack; setOfferSoundtrack(next); setSoundtrackOfferEnabled(soundtrackStorage(), next); }}><span style={optionContent}><span>{soundtrackText.offerSetting}</span><span style={{ marginLeft: "auto" }}><SettingMark on={offerSoundtrack} core={core} /></span></span></DialogButton>
               <div style={{ margin: "4px 0 8px", opacity: .58, lineHeight: 1.4 }}>{soundtrackText.offerSettingDescription}</div>
             </section>
 
             <section className="npSettingsCard" style={card}>
               <h2 style={heading}>{t.topbarSection}</h2>
-              <DialogButton style={{ ...optionButton, opacity: topbar ? 1 : .58 }} onClick={() => { const next = !topbar; setTopbar(next); void python.setTopbarEnabled(next); }}><span style={optionContent}><span>{topbarTrackLabel}</span><span style={{ marginLeft: "auto" }}>{topbar ? <FaCheck /> : null}</span></span></DialogButton>
-              <DialogButton style={{ ...optionButton, opacity: topbar && topbarLeft ? 1 : .58 }} disabled={!topbar} onClick={() => { const next = !topbarLeft; setTopbarLeft(next); void python.setTopbarLeft(next); }}><span style={optionContent}><span>{topbarLeftLabel}</span><span style={{ marginLeft: "auto" }}>{topbar && topbarLeft ? <FaCheck /> : null}</span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: topbar ? 1 : .58 }} onClick={() => { const next = !topbar; setTopbar(next); void python.setTopbarEnabled(next); }}><span style={optionContent}><span>{topbarTrackLabel}</span><span style={{ marginLeft: "auto" }}><SettingMark on={topbar} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: topbar && topbarLeft ? 1 : .58 }} disabled={!topbar} onClick={() => { const next = !topbarLeft; setTopbarLeft(next); void python.setTopbarLeft(next); }}><span style={optionContent}><span>{topbarLeftLabel}</span><span style={{ marginLeft: "auto" }}><SettingMark on={topbar && topbarLeft} core={core} /></span></span></DialogButton>
               <div style={{ margin: "12px 0 8px", opacity: .58, lineHeight: 1.4 }}>{t.restartServicesDescription}</div>
               <DialogButton style={optionButton} disabled={restartingServices} onClick={() => void restartServices()}><span style={optionContent}><FaSyncAlt className={restartingServices ? "npRestartSpin" : undefined} /> {t.restartServices}</span></DialogButton>
               <div style={{ margin: "14px 0 8px", opacity: .58, lineHeight: 1.4 }}>{t.diagnosticLogDescription}</div>
@@ -2283,7 +2290,6 @@ function SettingsView(props: {
   async function restartPluginServices() {
     if (restartingServices) return;
     setRestartingServices(true);
-    toaster.toast({ title: PLUGIN_DISPLAY_NAME, body: t.restartServicesInProgress, duration: 1800 });
     try {
       const result = await python.restartPluginServices();
       toaster.toast({
@@ -2799,13 +2805,14 @@ function Content() {
         // shows the last YouTube Music song (and vice-versa).
         const rawTrack = local.track;
         const track = rawTrack && String(rawTrack.sourceKey ?? "localMusic") === activeServiceKey ? rawTrack : null;
-        const artist = Array.isArray(track?.artists) ? track.artists.map((value: any) => value?.name).filter(Boolean).join(", ") : "";
+        const shown = displayTrackNames(track);
+        const artist = shown.artist;
         const images = Array.isArray(track?.images) && track.images.length ? track.images : track?.album?.images;
         const artworkUrl = Array.isArray(images) ? String(images[images.length - 1]?.url ?? "") : "";
         const player: PlayerSnapshot | null = track ? {
           id: activeServiceKey,
           name: activeServiceKey === "youtubeMusic" ? "YouTube Music" : t.localMusicLabel,
-          title: String(track?.name ?? ""),
+          title: shown.title,
           artist,
           album: String(track?.album?.name ?? ""),
           status: local.status,
@@ -3605,12 +3612,13 @@ function NowPlayingTitle() {
   const app = musicApps.find((a) => a.key === key);
   const t = resolveTranslations();
   const label = app ? appDisplayLabel(app, t) : PLUGIN_DISPLAY_NAME;
-  // The board's header: the selected source's name, small and quiet, at the right.
+  // The tab title like every other Quick Access tab: Steam's title text (its size and
+  // colour, inherited), bold, at the left.
   return (
     <div
       aria-label={label}
       title={label}
-      style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", width: "100%", minWidth: "34px", height: "34px", marginLeft: "auto", paddingRight: "8px", boxSizing: "border-box", fontSize: "12px", color: CORE.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+      style={{ flex: 0.9, minWidth: 0, textAlign: "left", fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
     >
       {label}
     </div>

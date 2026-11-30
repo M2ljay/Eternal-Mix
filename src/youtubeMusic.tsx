@@ -18,15 +18,15 @@ import {
 import { SiYoutubemusic } from "react-icons/si";
 import { FiArrowLeft, FiBookOpen, FiClock, FiHome, FiList, FiPlay, FiRadio, FiSearch, FiSettings, FiShuffle, FiStar, FiTv, FiUser } from "react-icons/fi";
 import { CORE } from "./corePalette";
-import { CORE_PARTS_CSS, ControlRow, CoreRow, SignInNotice, SlimVolume, ThinProgress, u } from "./coreParts";
-import { needsSignIn, recallLastPlayed, ytmVisibility } from "./qamModel";
+import { CORE_PARTS_CSS, ControlRow, coreChipCss, CoreRow, SignInNotice, SlimVolume, ThinProgress, u } from "./coreParts";
+import { displayTrackNames, needsSignIn, recallLastPlayed, recallRecentSearches, rememberSearch, ytmVisibility } from "./qamModel";
 import { announceSignedIn, refreshAuthState, startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import * as python from "./python";
 import { ArtistBackgroundPicker } from "./artistBackground";
 import { continueListeningEpisodes, localAudioPlayer, podcastProgress, useLocalAudioState, usePodcastProgressVersion } from "./localAudio";
 import { formatTranslation, getTranslations, localizeRuntimeMessage } from "./i18n";
 import type { YouTubeMusicTranslation } from "./i18n";
-import { MediaArtwork, MediaRow, MediaTvCard, MediaTvTrack } from "./mediaRows";
+import { MediaArtwork, MediaRow, MediaTvCard, MediaTvTrack, TRACK_ROW_CSS } from "./mediaRows";
 import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } from "./sourceVolume";
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE_ROOT_CSS } from "./corePalette";
@@ -407,10 +407,10 @@ export function YouTubeMusicSettingsPanel({ selectedService = "youtubeMusic" }: 
         <p style={{ fontSize: ".72em", lineHeight: 1.42, opacity: .72, margin: "8px 2px 0" }}>{authRunning ? t.completeSignIn : t.automaticSignInDescription}</p>
         <DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy} onClick={() => void startAutomaticAuth()}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>{authRunning ? t.loadingYouTubeMusic : getTranslations("qam").signIn}</span></DialogButton>
         {authError ? <div style={{ marginTop: "7px", fontSize: ".7em", lineHeight: 1.35, color: "var(--mix-error-text, #ff9aaa)" }}>{authError}</div> : null}
-      </> : null}<DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy} onClick={() => void run(async () => { const result = await python.disconnectYouTubeMusic(); if (result.ok) { clearYouTubeMusicLibrarySessionCache(); forgetYouTubeMusicHome(); } return result; }, t.disconnect)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", textAlign: "center" }}><FaSignOutAlt />{t.disconnect}</span></DialogButton></>}
+      </> : null}<DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy} onClick={() => void run(async () => { const result = await python.disconnectYouTubeMusic(); if (result.ok) { clearYouTubeMusicLibrarySessionCache(); forgetYouTubeMusicHome(); } return result; }, t.disconnected)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", textAlign: "center" }}><FaSignOutAlt />{t.disconnect}</span></DialogButton></>}
       <div style={{ marginTop: "12px", fontSize: ".76em", fontWeight: 700, opacity: .72 }}>{t.audioQuality}</div>
       {(["low", "medium", "high"] as const).map((quality) => <DialogButton key={quality} style={{ ...fullButton, marginTop: "6px", border: settings.audioQuality === quality ? `1px solid ${themed ? THEME_ACCENT : YOUTUBE_RED}` : undefined }} disabled={busy} onClick={() => void run(() => python.setYouTubeMusicAudioQuality(quality))}><span style={{ width: "100%", padding: "0 10px", boxSizing: "border-box", display: "flex", justifyContent: "space-between" }}><span>{{ low: t.qualityLow, medium: t.qualityMedium, high: t.qualityHigh }[quality]}</span>{settings.audioQuality === quality ? <span style={{ color: themed ? THEME_ACCENT : YOUTUBE_RED }}>{"\u25cf"}</span> : null}</span></DialogButton>)}
-      <DialogButton style={{ ...fullButton, marginTop: "10px" }} onClick={() => void python.refreshYouTubeMusicCache().then((result) => { if (!result.ok) throw new Error(result.error); clearYouTubeMusicLibrarySessionCache(); toaster.toast({ title: "YouTube Music", body: t.refresh, duration: 2000 }); }).catch(notifyError)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaSyncAlt />{t.refresh}</span></DialogButton>
+      <DialogButton style={{ ...fullButton, marginTop: "10px" }} onClick={() => void python.refreshYouTubeMusicCache().then((result) => { if (!result.ok) throw new Error(result.error); clearYouTubeMusicLibrarySessionCache(); toaster.toast({ title: "YouTube Music", body: t.refreshed, duration: 2000 }); }).catch(notifyError)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaSyncAlt />{t.refresh}</span></DialogButton>
       <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid var(--mix-line, rgba(255,255,255,0.08))" }}>
         <div style={{ fontSize: "0.8em", fontWeight: 700, marginBottom: "5px" }}>{st.artistCacheTitle}</div>
         <p style={{ margin: "0 2px 9px", fontSize: "0.72em", lineHeight: 1.42, opacity: 0.56 }}>{t.artistCacheDescription}</p>
@@ -635,7 +635,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
     return <>
       <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: u(8), width: "100%" }}>
         {sections.map((section) => (
-          <Focusable key={section} className="amFocus amRow" noFocusRing role="button" onActivate={() => loadLibrary(section)} style={{ minHeight: u(44), fontSize: u(15), justifyContent: "center", color: librarySection === section ? CORE.white : CORE.hint, boxShadow: librarySection === section ? `inset 0 ${u(-3)} 0 ${CORE.crimson}` : undefined }}>
+          <Focusable key={section} className={`amFocus amRow amButton amChoice${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)} style={{ minHeight: u(44), fontSize: u(15), justifyContent: "center" }}>
             <span style={{ textTransform: "capitalize" }}>{String((t as any)[section])}</span>
           </Focusable>
         ))}
@@ -694,7 +694,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
   return (
     <Focusable className="npYtmBrowser" flow-children="vertical" onCancel={back} onCancelButton={back} style={{ width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
       <style>{`.npYtmBrowser .npMediaResultButton{scroll-margin-top:${u(60)}}`}</style>
-      <CoreRow icon={<FiArrowLeft />} label={<><span style={{ color: CORE.hint }}>{t.back} · </span>{detail ? String(detail.data?.item?.name ?? detail.title) : titleOf[view]}</>} chevron={false} onActivate={() => void back()} />
+      <CoreRow className="amButton" icon={<FiArrowLeft />} label={<><span style={{ color: CORE.hint }}>{t.back} · </span>{detail ? String(detail.data?.item?.name ?? detail.title) : titleOf[view]}</>} chevron={false} onActivate={() => void back()} />
       {loading ? <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px", fontSize: u(14), color: CORE.hint }}><FaSyncAlt className="npYtmSpin" />{t.loadingYouTubeMusic}</div> : null}
       <div style={{ height: u(10) }} />
       {body()}
@@ -704,15 +704,15 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
 
 export const YouTubeMusicQamView = memo(YouTubeMusicQamViewContent);
 
-// The full view in Core's look: square tabs (the active one gunmetal with a
-// crimson bar), square cards whose focus lifts the art with a crimson bar, no rings.
+// The full view in Core's look: square tabs (only the current one gunmetal with the
+// crimson underline; a focused tab is lifted on raised gunmetal, never underlined), square
+// cards whose focus lifts the art with a crimson bar, no rings.
 const FULL_VIEW_CSS = [
   `.npYtmTvRoot .npYtmTab{position:relative;height:${u(46)};padding:0 ${u(20)};display:inline-flex;align-items:center;gap:${u(10)};font-size:${u(18)};font-weight:500;color:${CORE.steel}!important;background:transparent!important;border:0!important;box-shadow:none!important}`,
   `.npYtmTvRoot .npYtmTab:focus,.npYtmTvRoot .npYtmTab.gpfocus{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.6)!important}`,
   `.npYtmTvRoot .npYtmTabActive{background:${CORE.gunmetal}!important;color:${CORE.white}!important;font-weight:600}`,
   `.npYtmTvRoot .npYtmTab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:${u(3)};background:transparent}`,
-  `.npYtmTvRoot .npYtmTabActive::after,.npYtmTvRoot .npYtmTab:focus::after,.npYtmTvRoot .npYtmTab.gpfocus::after{background:${CORE.crimson}}`,
-  `.npYtmPadHint{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint};cursor:pointer}`,
+  `.npYtmTvRoot .npYtmTabActive::after{background:${CORE.crimson}}`,
   `.npYtmTvRoot .npMediaTvCard{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important}`,
   `.npYtmTvRoot .npMediaTvArt{border-radius:0!important;box-shadow:none!important;transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
   `.npYtmTvRoot .npMediaTvArt::after{content:"";position:absolute;left:0;right:0;bottom:0;height:${u(4)};background:transparent}`,
@@ -741,6 +741,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   const [home, setHome] = useState<any>(null);
   const [searchResults, setSearchResults] = useState<any>(null);
   const [query, setQuery] = useState("");
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => recallRecentSearches(storage()));
   const [librarySection, setLibrarySection] = useState<LibrarySection>("tracks");
   const librarySectionRef = useRef<LibrarySection>("tracks");
   const [library, setLibrary] = useState<any>(null);
@@ -886,8 +887,9 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   // nothing plays; thin progress, one control row, Fullscreen and the slim volume.
   const lastPlayed = hasCurrent ? null : recallLastPlayed(storage(), "youtubeMusic");
   const heroCover = hasCurrent ? currentCover : (lastPlayed?.image || "");
-  const heroTitle = hasCurrent ? String(current?.name ?? "") : (lastPlayed?.name || t.noPlayback);
-  const heroSub = hasCurrent ? [artistText(current), currentAlbum?.name].filter(Boolean).join(" · ") : [lastPlayed?.artist, lastPlayed?.album].filter(Boolean).join(" · ");
+  const shownCurrent = displayTrackNames(current);
+  const heroTitle = hasCurrent ? shownCurrent.title : (lastPlayed?.name || t.noPlayback);
+  const heroSub = hasCurrent ? [shownCurrent.artist, currentAlbum?.name].filter(Boolean).join(" · ") : [lastPlayed?.artist, lastPlayed?.album].filter(Boolean).join(" · ");
   const resume = () => { if (lastPlayed) void playYouTubeMusicTracks([lastPlayed.track], 0); };
   const playPause = () => { if (hasCurrent) void localAudioPlayer.command("play_pause"); else resume(); };
   const hero = () => <Focusable className="npYtmHero" flow-children="horizontal" style={{ display: "grid", gridTemplateColumns: `${u(386)} minmax(0,1fr) ${u(238)}`, columnGap: u(44), alignItems: "stretch", height: u(450), padding: u(32), background: CORE.gunmetal }}>
@@ -942,7 +944,16 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     {cardRow(t.newReleases, home?.newReleases?.items ?? home?.newForYou?.items ?? [])}
     {visible.newEpisodes ? cardRow(t.newPodcastEpisodes, newEpisodes ?? [], false, undefined, (index) => void playItems(newEpisodes ?? [], index)) : null}
   </>;
-  const renderSearch = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return <><TextField label={t.searchYouTubeMusic} value={query} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event?.key === "Enter") void run(() => python.youtubeMusicSearch(query), setSearchResults); }} /><DialogButton style={{ width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }} disabled={query.trim().length < 2 || loading} onClick={() => void run(() => python.youtubeMusicSearch(query), setSearchResults)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }}><FaSearch />{t.search}</span></DialogButton>{cardRow(t.artists, artists, true)}{cardRow(t.albums, albums)}{tracks.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.tracks}</h2><Focusable flow-children="vertical">{tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(tracks, index)} />)}</Focusable></section> : null}{cardRow(t.playlists, playlists)}{cardRow(t.podcasts, podcasts)}{episodes.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.episodes}</h2><Focusable flow-children="vertical">{episodes.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} {...statusProps(episode)} onFocus={() => prefetchTrack(episode)} onActivate={() => void playItems(episodes, index)} />)}</Focusable></section> : null}{searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? <div style={{ marginTop: "38px", fontSize: "19px", opacity: .55 }}>{t.noResults}</div> : null}</>; };
+  // Search: Core's field and button; before a search, a short hint and the recent searches
+  // (kept on this PC, newest first) to run again with A.
+  const searchFor = (text: string) => {
+    const wanted = String(text ?? "").trim();
+    if (wanted.length < 2) return;
+    setQuery(wanted);
+    setRecentSearches(rememberSearch(storage(), wanted));
+    void run(() => python.youtubeMusicSearch(wanted), setSearchResults);
+  };
+  const renderSearch = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return <><div className="npYtmSearchField" style={{ maxWidth: u(1100) }}><TextField label={t.searchYouTubeMusic} value={query} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event?.key === "Enter") searchFor(query); }} /></div><DialogButton style={{ width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }} disabled={query.trim().length < 2 || loading} onClick={() => searchFor(query)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }}><FaSearch />{t.search}</span></DialogButton>{!searchResults ? <div style={{ marginTop: u(28), maxWidth: u(1100) }}><div style={{ fontSize: u(16), color: CORE.hint }}>{t.searchHint}</div>{recentSearches.length ? <><div className="amLabel" style={{ margin: `${u(28)} 0 ${u(10)}` }}>{t.recentSearches}</div><Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>{recentSearches.map((entry) => <CoreRow key={entry} icon={<FiClock />} label={entry} onActivate={() => searchFor(entry)} />)}</Focusable></> : null}</div> : null}{cardRow(t.artists, artists, true)}{cardRow(t.albums, albums)}{tracks.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.tracks}</h2><Focusable flow-children="vertical">{tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(tracks, index)} />)}</Focusable></section> : null}{cardRow(t.playlists, playlists)}{cardRow(t.podcasts, podcasts)}{episodes.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.episodes}</h2><Focusable flow-children="vertical">{episodes.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} {...statusProps(episode)} onFocus={() => prefetchTrack(episode)} onActivate={() => void playItems(episodes, index)} />)}</Focusable></section> : null}{searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? <div style={{ marginTop: "38px", fontSize: "19px", opacity: .55 }}>{t.noResults}</div> : null}</>; };
   const renderLibrary = () => {
     const items = libraryItems(library, librarySection);
     const visibleItems = isTrackListSection(librarySection) ? items.slice(0, libraryTrackVisibleCount) : items;
@@ -952,7 +963,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     return <>
       <Focusable flow-children="horizontal" style={{ display: "flex", gap: "9px", marginTop: "4px" }}>
         {LIBRARY_SECTIONS.map((section) => (
-          <DialogButton key={section} onClick={() => loadSection(section)} style={{ width: "166px", minWidth: "166px", height: "44px", borderRadius: "999px", opacity: librarySection === section ? 1 : .58 }}>
+          <DialogButton key={section} className={`amChoice${librarySection === section ? " amSelected" : ""}`} onClick={() => loadSection(section)} style={{ width: "166px", minWidth: "166px", height: "44px", borderRadius: 0, opacity: librarySection === section ? 1 : .58 }}>
             <span style={{ fontWeight: librarySection === section ? 650 : 500 }}>{String((t as any)[section])}</span>
           </DialogButton>
         ))}
@@ -1047,15 +1058,16 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     return true;
   };
   const backgroundImage = detail?.kind === "artist" ? (artistHero || imageUrl(detail?.data?.item)) : (imageUrl(detail?.data?.item) || currentCover);
-  return <Focusable className={`npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`} flow-children="vertical" onButtonDown={handleRootButtonDown} onCancel={handleRootCancel} onCancelButton={handleRootCancel} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu" as any]: "calc(100vw / 1920)" }}>
+  return <Focusable className={`npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`} flow-children="vertical" onButtonDown={handleRootButtonDown} onCancel={handleRootCancel} onCancelButton={handleRootCancel} onCancelActionDescription={q.back} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu" as any]: "calc(100vw / 1920)" }}>
     <style>{CORE_ROOT_CSS}</style>
     <style>{CORE_PARTS_CSS}</style>
     <style>{FULL_VIEW_CSS}</style>
+    <style>{coreChipCss(".npYtmPadHint")}</style>
+    <style>{TRACK_ROW_CSS}</style>
     {/* Core Starfield: Core lists .awesome-mix-core-page as a host and marks it data-core-ui-host="1"; its canvas sits behind the content, so the page and the home backdrop go clear. */}
     <style>{`.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}.awesome-mix-core-page.npYtmTvHome[data-core-ui-host="1"]>.npYtmBackdrop{display:none!important}`}</style>
     <style>{`.npYtmTvRoot,.npYtmTvRoot *{box-sizing:border-box}.npYtmTvRoot button{transition:background 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}.npYtmTvRoot button:focus,.npYtmTvRoot button.gpfocus{transform:none!important;z-index:12}.npYtmTvRoot .npYtmCoverButton:focus,.npYtmTvRoot .npYtmCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(255,0,51,.48),0 24px 70px rgba(0,0,0,.42))!important}.npYtmTabs{z-index:200!important;isolation:isolate}.npYtmTvScroll{z-index:10!important;position:absolute!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}.npYtmTvScroll::-webkit-scrollbar{width:7px}.npYtmTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}.npYtmTvRow::-webkit-scrollbar{display:none}.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus,.npYtmTvRoot .npMediaTvTrack:focus,.npYtmTvRoot .npMediaTvTrack.gpfocus{transform:none!important}.npYtmTab,.npYtmTab *,.npYtmMinimalButton,.npYtmMinimalButton *{color:#fff!important}.npYtmTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}.npYtmTab:hover,.npYtmTab:focus,.npYtmTab.gpfocus,.npYtmMinimalButton:hover,.npYtmMinimalButton:focus,.npYtmMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))!important}.npYtmTabActive{background:var(--mix-surface-2, rgba(255,0,51,.18))!important;border-color:var(--mix-accent, rgba(255,0,51,.46))!important}.npYtmPlayerGlow{animation:npYtmGlow 5.6s ease-in-out infinite alternate}.npYtmActiveDot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:999px;background:${YOUTUBE_RED};box-shadow:var(--mix-shadow, 0 0 8px ${YOUTUBE_RED})}.npYtmAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--mix-line, rgba(255,255,255,.075));background:var(--mix-surface, rgba(255,255,255,.025));font-size:15px;overflow:hidden}.npYtmAppVolumeFocused,.npYtmAppVolume:focus-visible{border-color:var(--mix-line, rgba(255,255,255,.25));background:var(--mix-focus-bg, rgba(255,255,255,.13));box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))}.npYtmAppVolume input{min-width:0;width:100%;accent-color:${YOUTUBE_RED}}.npYtmAppVolume strong{text-align:right}@keyframes npYtmGlow{from{transform:scale(1.02);opacity:.28}to{transform:scale(1.12);opacity:.42}}`}</style>
     {backgroundImage ? <div className="npCoreNoGlow npYtmBackdrop" aria-hidden="true" style={{ position: "absolute", inset: "-34% -22% -30% -10%", background: `url(${backgroundImage}) center/cover no-repeat`, filter: "blur(138px) saturate(1.58)", opacity: .52, transform: "scale(1.34)", pointerEvents: "none", zIndex: 0 }} /> : null}<div className="npCoreNoGlow npYtmBackdrop" aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, background: detail?.kind === "artist" ? "#000" : "linear-gradient(90deg,rgba(7,7,7,.66),rgba(7,7,7,.26) 46%,rgba(7,7,7,.2)),linear-gradient(180deg,rgba(7,7,7,.03),rgba(7,7,7,.5) 76%,#070707)", pointerEvents: "none" }} />
-    <div className="npYtmFooter" aria-hidden="true" style={{ position: "absolute", right: u(64), bottom: u(24), zIndex: 220, display: "flex", gap: u(26), fontSize: u(16), color: CORE.steel, pointerEvents: "none" }}>{([["A", q.select], ["X", q.pin], ["B", q.back]] as const).map(([pad, text]) => <span key={pad} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}><span style={{ width: u(30), height: u(30), borderRadius: "50%", border: `1.5px solid ${CORE.steel}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: u(11), fontWeight: 700 }}>{pad}</span>{text}</span>)}</div>
     {!detail ? <><Focusable className="npYtmTabs" flow-children="horizontal" onButtonDown={(event: any) => { if (event?.detail?.button === GamepadButton.DIR_UP) { event?.preventDefault?.(); event?.stopPropagation?.(); } }} style={{ position: "absolute", top: u(68), left: u(64), zIndex: 200, display: "flex", alignItems: "center", gap: u(6) }}><span className="npYtmPadHint" onClick={() => handleRootButtonDown({ detail: { button: GamepadButton.BUMPER_LEFT } })}>L1</span>{([["home", t.home, FiHome], ["search", t.search, FiSearch], ["library", t.library, FiBookOpen], ["settings", t.settings, FiSettings]] as const).map(([id, label, Icon]) => <Focusable key={id} ref={id === "home" ? homeTabRef : undefined} noFocusRing role="button" className={`amFocus npYtmTab${id !== "settings" && tab === id ? " npYtmTabActive" : ""}`} onActivate={() => id === "settings" ? onOpenSettings?.() : switchTab(id as BrowserTab)}><Icon size="1em" style={{ fontSize: u(20) }} />{label}</Focusable>)}<span className="npYtmPadHint" onClick={() => handleRootButtonDown({ detail: { button: GamepadButton.BUMPER_RIGHT } })}>R1</span></Focusable><main ref={scrollRef} className="npYtmTvScroll" style={{ padding: `${u(136)} ${u(64)} ${u(240)}`, scrollPaddingTop: u(136), scrollPaddingBottom: u(200) }}><div style={{ position: "relative", zIndex: 1, width: "100%" }}>{tab === "home" ? renderHome() : tab === "search" ? renderSearch() : renderLibrary()}</div></main></> : <main ref={scrollRef} className="npYtmTvScroll" style={{ padding: "18px 56px 300px", scrollPaddingBottom: 250 }}><div style={{ position: "relative", zIndex: 1, width: "100%" }}>{renderDetail()}</div></main>}
   </Focusable>;
 }

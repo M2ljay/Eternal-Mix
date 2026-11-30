@@ -235,6 +235,7 @@ export function MediaTvCard({
       ref={buttonRef}
       preferredFocus={preferredFocus}
       className="npMediaTvCard"
+      onOKActionDescription={getTranslations("qam").select}
       {...({
         "data-np-focus-key": focusKey || undefined,
         "data-np-grid-index": Number.isFinite(gridIndex) ? gridIndex : undefined,
@@ -310,52 +311,48 @@ export function MediaTvTrack({
   progress?: number;
 }) {
   const normalized = normalizeTrack(track);
+  const listened = progress && progress > 0 && progress < 1 ? Math.round(progress * 100) : 0;
+  // One compact line: number, art, the title with the artist after it, then the duration
+  // (or the episode's status) and the play icon, all centred vertically. The layout rules
+  // (TRACK_ROW_CSS, included once by the page) carry !important so Steam's button styles
+  // cannot wrap the row.
   return (
     <DialogButton
       ref={buttonRef}
       preferredFocus={preferredFocus}
       className="npMediaTvTrack"
+      onOKActionDescription={getTranslations("qam").select}
       {...({ onFocus: (event: any) => {
         event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
         onFocus?.();
       } } as any)}
       onClick={onActivate}
-      style={{
-        width: "100%",
-        minWidth: "100%",
-        height: "66px",
-        minHeight: "66px",
-        padding: "0 16px",
-        borderRadius: "10px",
-        marginBottom: "6px",
-        textAlign: "left",
-      }}
+      style={{ width: "100%", minWidth: "100%", height: "52px", minHeight: "52px", padding: "0 16px", borderRadius: 0, marginBottom: "4px", textAlign: "left", position: "relative" }}
     >
-      <span
-        style={{
-          display: "grid",
-          gridTemplateColumns: showArtwork ? "32px 48px minmax(0,1fr) auto" : "32px minmax(0,1fr) auto",
-          alignItems: "center",
-          gap: showArtwork ? "13px" : "16px",
-          width: "100%",
-        }}
-      >
-        <span style={{ opacity: 0.45, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{index + 1}</span>
-        {showArtwork ? <MediaArtwork url={imageUrl(normalized)} size={44} /> : null}
-        <span style={{ minWidth: 0 }}>
-          <strong style={{ display: "block", fontSize: "16px", fontWeight: 620, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {String(normalized?.name ?? "")}
-          </strong>
-          <span style={{ display: "block", marginTop: "4px", opacity: 0.56, fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {artistText(normalized)}
-          </span>
-          {progress && progress > 0 && progress < 1 ? <span className="npEpisodeProgress" style={{ display: "block", height: "3px", marginTop: "5px", width: "min(220px,60%)", borderRadius: "999px", background: "var(--mix-track, rgba(255,255,255,.14))", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.round(progress * 100)}%`, background: "currentColor", opacity: 0.75 }} /></span> : null}
+      <span className="npTrackLine">
+        <span className="npTrackNumber">{index + 1}</span>
+        {showArtwork ? <MediaArtwork url={imageUrl(normalized)} size={36} /> : null}
+        <span className="npTrackText">
+          <strong>{String(normalized?.name ?? "")}</strong>
+          {artistText(normalized) ? <span className="npTrackArtist">{` · ${artistText(normalized)}`}</span> : null}
         </span>
-        <span style={{ display: "flex", alignItems: "center", gap: "14px", opacity: 0.62 }}>
-          {status ? <span className="npEpisodeStatus" style={{ fontSize: "13px", whiteSpace: "nowrap" }}>{status}</span> : normalized?.duration_ms ? <span style={{ fontVariantNumeric: "tabular-nums", fontSize: "13px" }}>{formatTrackDuration(normalized.duration_ms)}</span> : null}
-          <FaPlay size={13} />
+        <span className="npTrackEnd">
+          {status ? <span className="npEpisodeStatus">{status}</span> : normalized?.duration_ms ? <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatTrackDuration(normalized.duration_ms)}</span> : null}
+          <FaPlay size={12} />
         </span>
       </span>
+      {listened ? <span className="npEpisodeProgress" style={{ position: "absolute", left: 0, bottom: 0, height: "3px", width: `${listened}%`, background: "var(--mix-accent, currentColor)", opacity: 0.85 }} /> : null}
     </DialogButton>
   );
 }
+
+/** Layout of MediaTvTrack rows; include once in the page that lists them. */
+export const TRACK_ROW_CSS = [
+  ".npMediaTvTrack{display:flex!important;align-items:center!important;flex-direction:row!important;white-space:nowrap!important;overflow:hidden!important}",
+  ".npTrackLine{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:14px;width:100%;min-width:0;height:100%}",
+  ".npTrackNumber{flex:none;width:30px;text-align:right;opacity:.45;font-variant-numeric:tabular-nums;font-size:14px}",
+  ".npTrackText{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:1.2}",
+  ".npTrackText strong{font-weight:600}",
+  ".npTrackArtist{opacity:.6;font-size:14px}",
+  ".npTrackEnd{flex:none;display:inline-flex!important;align-items:center!important;gap:14px;opacity:.62;font-size:13px;white-space:nowrap}",
+].join("\n");

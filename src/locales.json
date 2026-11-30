@@ -258,7 +258,11 @@
       "continueListening": "Continue listening",
       "played": "Played",
       "minutesLeft": "{count} min left",
-      "inProgress": "In progress"
+      "inProgress": "In progress",
+      "disconnected": "YouTube Music disconnected",
+      "refreshed": "Library refreshed",
+      "searchHint": "Search for songs, albums, artists, playlists and podcasts.",
+      "recentSearches": "Recent searches"
     },
     "update": {
       "title": "Updates",
@@ -610,7 +614,11 @@
       "continueListening": "Continua ad ascoltare",
       "played": "Ascoltato",
       "minutesLeft": "{count} min rimanenti",
-      "inProgress": "In corso"
+      "inProgress": "In corso",
+      "disconnected": "YouTube Music disconnesso",
+      "refreshed": "Libreria aggiornata",
+      "searchHint": "Cerca brani, album, artisti, playlist e podcast.",
+      "recentSearches": "Ricerche recenti"
     },
     "update": {
       "title": "Aggiornamenti",
@@ -962,7 +970,11 @@
       "continueListening": "Seguir escuchando",
       "played": "Escuchado",
       "minutesLeft": "Quedan {count} min",
-      "inProgress": "En curso"
+      "inProgress": "En curso",
+      "disconnected": "YouTube Music desconectado",
+      "refreshed": "Biblioteca actualizada",
+      "searchHint": "Busca canciones, álbumes, artistas, listas y podcasts.",
+      "recentSearches": "Búsquedas recientes"
     },
     "update": {
       "title": "Actualizaciones",
@@ -1314,7 +1326,11 @@
       "continueListening": "Reprendre l’écoute",
       "played": "Écouté",
       "minutesLeft": "{count} min restantes",
-      "inProgress": "En cours"
+      "inProgress": "En cours",
+      "disconnected": "YouTube Music déconnecté",
+      "refreshed": "Bibliothèque actualisée",
+      "searchHint": "Recherchez des titres, albums, artistes, playlists et podcasts.",
+      "recentSearches": "Recherches récentes"
     },
     "update": {
       "title": "Mises à jour",
@@ -1666,7 +1682,11 @@
       "continueListening": "Weiterhören",
       "played": "Gehört",
       "minutesLeft": "Noch {count} Min.",
-      "inProgress": "Begonnen"
+      "inProgress": "Begonnen",
+      "disconnected": "YouTube Music getrennt",
+      "refreshed": "Mediathek aktualisiert",
+      "searchHint": "Suche nach Songs, Alben, Künstlern, Playlists und Podcasts.",
+      "recentSearches": "Letzte Suchen"
     },
     "update": {
       "title": "Updates",
@@ -2018,7 +2038,11 @@
       "continueListening": "Continuar ouvindo",
       "played": "Ouvido",
       "minutesLeft": "Faltam {count} min",
-      "inProgress": "Em andamento"
+      "inProgress": "Em andamento",
+      "disconnected": "YouTube Music desconectado",
+      "refreshed": "Biblioteca atualizada",
+      "searchHint": "Busque músicas, álbuns, artistas, playlists e podcasts.",
+      "recentSearches": "Pesquisas recentes"
     },
     "update": {
       "title": "Atualizações",
@@ -2370,7 +2394,11 @@
       "continueListening": "Продолжить прослушивание",
       "played": "Прослушано",
       "minutesLeft": "Осталось {count} мин",
-      "inProgress": "Начато"
+      "inProgress": "Начато",
+      "disconnected": "YouTube Music отключён",
+      "refreshed": "Медиатека обновлена",
+      "searchHint": "Ищите песни, альбомы, исполнителей, плейлисты и подкасты.",
+      "recentSearches": "Недавние запросы"
     },
     "update": {
       "title": "Обновления",
@@ -2722,7 +2750,11 @@
       "continueListening": "続きを聴く",
       "played": "再生済み",
       "minutesLeft": "残り {count} 分",
-      "inProgress": "再生途中"
+      "inProgress": "再生途中",
+      "disconnected": "YouTube Musicとの接続を解除しました",
+      "refreshed": "ライブラリを更新しました",
+      "searchHint": "曲、アルバム、アーティスト、プレイリスト、ポッドキャストを検索できます。",
+      "recentSearches": "最近の検索"
     },
     "update": {
       "title": "アップデート",
@@ -3074,7 +3106,11 @@
       "continueListening": "이어서 듣기",
       "played": "재생함",
       "minutesLeft": "{count}분 남음",
-      "inProgress": "듣는 중"
+      "inProgress": "듣는 중",
+      "disconnected": "YouTube Music 연결을 해제했습니다",
+      "refreshed": "보관함을 새로 고쳤습니다",
+      "searchHint": "노래, 앨범, 아티스트, 재생목록, 팟캐스트를 검색하세요.",
+      "recentSearches": "최근 검색"
     },
     "update": {
       "title": "업데이트",
@@ -3426,7 +3462,11 @@
       "continueListening": "继续收听",
       "played": "已播放",
       "minutesLeft": "剩余 {count} 分钟",
-      "inProgress": "收听中"
+      "inProgress": "收听中",
+      "disconnected": "已断开 YouTube Music",
+      "refreshed": "已刷新资料库",
+      "searchHint": "搜索歌曲、专辑、艺人、播放列表和播客。",
+      "recentSearches": "最近搜索"
     },
     "update": {
       "title": "更新",

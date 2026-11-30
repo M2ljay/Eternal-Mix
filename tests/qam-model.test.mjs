@@ -132,3 +132,34 @@ test("full-screen now playing keeps every button shortcut", () => {
   assert.match(route, /isPodcastEpisode\(audio\.track\) \? 15 : 10/);
   assert.match(route, /isPodcastEpisode\(audio\.track\) \? 30 : 10/);
 });
+
+test("uploaded videos: an 'Artist - Title' name is shown split; other tracks unchanged", () => {
+  const upload = { name: "Mario Judah - I Miss the Rage", artists: [{ name: "732zachary" }], videoType: "MUSIC_VIDEO_TYPE_UGC", sourceKey: "youtubeMusic" };
+  assert.deepEqual(m.displayTrackNames(upload), { title: "I Miss the Rage", artist: "Mario Judah" });
+  // No type and no album: treated as an upload too.
+  assert.deepEqual(m.displayTrackNames({ name: "A – B", artists: [{ name: "x" }], sourceKey: "youtubeMusic", album: { id: "", name: "" } }), { title: "B", artist: "A" });
+  // A song keeps its own name, dash and all.
+  const song = { name: "Song - Remastered", artists: [{ name: "Band" }], videoType: "MUSIC_VIDEO_TYPE_ATV", sourceKey: "youtubeMusic", album: { id: "MPRE1", name: "Album" } };
+  assert.deepEqual(m.displayTrackNames(song), { title: "Song - Remastered", artist: "Band" });
+  assert.deepEqual(m.displayTrackNames({ name: "No dash here", artists: [{ name: "u" }], videoType: "MUSIC_VIDEO_TYPE_UGC" }), { title: "No dash here", artist: "u" });
+  // Your Music and podcast episodes are never split.
+  assert.deepEqual(m.displayTrackNames({ name: "A - B", artists: [{ name: "c" }], sourceKey: "localMusic" }), { title: "A - B", artist: "c" });
+  assert.deepEqual(m.displayTrackNames({ name: "A - B", artists: [{ name: "c" }], sourceKey: "youtubeMusic", isPodcast: true }), { title: "A - B", artist: "c" });
+  assert.deepEqual(m.displayTrackNames(null), { title: "", artist: "" });
+});
+
+test("recent searches: newest first, no duplicates, at most 8, local only", () => {
+  const s = store();
+  assert.deepEqual(m.recallRecentSearches(s), []);
+  m.rememberSearch(s, "drake");
+  m.rememberSearch(s, "x");
+  m.rememberSearch(s, "Future");
+  assert.deepEqual(m.rememberSearch(s, "DRAKE"), ["DRAKE", "Future"]);
+  for (let i = 0; i < 12; i += 1) m.rememberSearch(s, `query ${i}`);
+  const recent = m.recallRecentSearches(s);
+  assert.equal(recent.length, 8);
+  assert.equal(recent[0], "query 11");
+  assert.ok([...s.map.keys()].every((key) => key.startsWith("nowPlaying:")));
+  s.setItem(m.RECENT_SEARCHES_KEY, "not json");
+  assert.deepEqual(m.recallRecentSearches(s), []);
+});

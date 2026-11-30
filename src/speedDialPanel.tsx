@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { FaThumbtack } from "react-icons/fa";
 import * as python from "./python";
 import { CORE } from "./corePalette";
-import { u } from "./coreParts";
+import { coreChipCss, u } from "./coreParts";
 import { clampPage, dialPage, dialPageCount, focusSlotAfterPaging, pageLabel, stepPage } from "./qamModel";
 import { noteSpeedDialAnswer, SIGNED_IN_EVENT } from "./ytmAuth";
 import { getTranslations, localizeRuntimeMessage } from "./i18n";
@@ -264,7 +264,6 @@ const TILE_CSS = [
   // The full view's tiles are smaller (board: 13 units, 8 / 6 insets).
   `.npSpeedDialFull .npSpeedDialName{font-size:${u(13)};left:${u(8)};right:${u(6)};bottom:${u(8)}}`,
   `.npSpeedDialFull .npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialFull .npSpeedDialTile.gpfocus .npSpeedDialName{bottom:${u(11)}}`,
-  `.npSpeedDialPadHint{height:${u(22)};min-width:${u(30)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700;color:${CORE.hint};cursor:pointer}`,
 ].join("\n");
 
 function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButtonDown }: {
@@ -460,6 +459,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
       style={{ width: "100%", boxSizing: "border-box", background: CORE.gunmetal, padding: full ? `${u(10)} ${u(16)} ${u(16)}` : `${u(10)} ${u(18)} ${u(18)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }}
     >
       <style>{TILE_CSS}</style>
+      <style>{coreChipCss(".npSpeedDialPadHint")}</style>
       {header}
       <Focusable
         ref={gridRef}

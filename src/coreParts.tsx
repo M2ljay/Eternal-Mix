@@ -48,6 +48,14 @@ export const CORE_PARTS_CSS = [
   `.amRow:focus,.amRow.gpfocus,.amRow:focus-within{background:${CORE.gunmetalRaised};color:${CORE.white};${lift}}`,
   `.amRow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:${u(4)};background:transparent}`,
   `.amRow:focus::before,.amRow.gpfocus::before{background:${CORE.crimson}}`,
+  // Buttons (Back, the library's section choices): raised gunmetal; focused, the lift and the
+  // bar. A selected choice (amSelected) shows the bar on its raised fill without the lift; its
+  // text is white, the others' grey.
+  `.amButton{background:${CORE.gunmetalRaised}}`,
+  `.amButton:focus,.amButton.gpfocus,.amButton:focus-within,.amRow.amSelected{background:${CORE.gunmetalRaised};color:${CORE.white}}`,
+  `.amRow.amSelected::before{background:${CORE.crimson}}`,
+  `.amRow.amChoice:not(.amSelected){color:${CORE.hint}}`,
+  `.amRow.amChoice:not(.amSelected):focus,.amRow.amChoice:not(.amSelected).gpfocus{color:${CORE.white}}`,
   `.amRowRight{margin-left:auto;display:inline-flex;align-items:center;gap:${u(6)};font-size:${u(14)};color:${CORE.hint};white-space:nowrap}`,
   `.amLabel{font-size:${u(13)};font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${CORE.hint}}`,
   // Action row: plain icons with a short label; focus lifts the cell and draws the bar under it.
@@ -75,12 +83,47 @@ export const CORE_PARTS_CSS = [
   `.amVolume{display:flex;align-items:center;gap:${u(14)};color:${CORE.hint};height:${u(34)};padding:0 ${u(4)}}`,
   `.amVolume:focus,.amVolume.gpfocus,.amVolumeFocused{background:${CORE.gunmetal};${lift}}`,
   `.amVolume:focus .amVolumeKnob,.amVolume.gpfocus .amVolumeKnob,.amVolumeFocused .amVolumeKnob{background:${CORE.white};box-shadow:0 0 0 ${u(3)} ${CORE.crimson}}`,
-  `.amVolumeTrack{flex:1;height:${u(3)};background:${CORE.gunmetalRaised};position:relative}`,
+  `.amVolumeTrack{flex:1;height:${u(3)};background:${CORE.gunmetal};position:relative}`,
   `.amVolumeKnob{position:absolute;top:50%;width:${u(13)};height:${u(13)};margin:${u(-6.5)} 0 0 ${u(-6.5)};border-radius:50%;background:${CORE.steel}}`,
   // Clamp to two lines, no ellipsis for ordinary names.
   ".amTwoLines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
   ".amOneLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
 ].join("\n");
+
+// Core's chip (small square raised key, steel text), as Core publishes it in its game view
+// contract (window[Symbol.for("core.gameView")].style.chip, px). Read when drawn; anything
+// missing or out of range falls back to the same values.
+type CoreChip = { background: string; color: string; fontPx: number; heightPx: number; paddingXPx: number; radiusPx: number };
+const CHIP_DEFAULT: CoreChip = { background: CORE.gunmetalRaised, color: CORE.steel, fontPx: 12, heightPx: 22, paddingXPx: 8, radiusPx: 0 };
+
+function chipColor(value: unknown, fallback: string): string {
+  return typeof value === "string" && /^#[0-9a-f]{3,8}$/i.test(value) ? value : fallback;
+}
+
+function chipNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const number = Number(value);
+  return typeof value === "number" && Number.isFinite(number) && number >= min && number <= max ? number : fallback;
+}
+
+export function coreChipStyle(): CoreChip {
+  let chip: any = null;
+  try { chip = (window as any)?.[Symbol.for("core.gameView")]?.style?.chip ?? null; } catch { chip = null; }
+  if (!chip || typeof chip !== "object") return CHIP_DEFAULT;
+  return {
+    background: chipColor(chip.background, CHIP_DEFAULT.background),
+    color: chipColor(chip.color, CHIP_DEFAULT.color),
+    fontPx: chipNumber(chip.fontPx, 8, 24, CHIP_DEFAULT.fontPx),
+    heightPx: chipNumber(chip.heightPx, 14, 40, CHIP_DEFAULT.heightPx),
+    paddingXPx: chipNumber(chip.paddingXPx, 0, 20, CHIP_DEFAULT.paddingXPx),
+    radiusPx: chipNumber(chip.radiusPx, 0, 12, CHIP_DEFAULT.radiusPx),
+  };
+}
+
+/** CSS for `selector` drawn as Core's L1 / R1 chip. */
+export function coreChipCss(selector: string): string {
+  const chip = coreChipStyle();
+  return `${selector}{height:${chip.heightPx}px;min-width:${chip.heightPx}px;padding:0 ${chip.paddingXPx}px;box-sizing:border-box;border:0;border-radius:${chip.radiusPx}px;background:${chip.background};color:${chip.color};display:inline-flex;align-items:center;justify-content:center;font-size:${chip.fontPx}px;font-weight:600;line-height:1;cursor:pointer}`;
+}
 
 function scrollOnFocus(event: any) {
   try { event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch { /* best effort */ }
@@ -217,7 +260,7 @@ export function ThinProgress({ position, length, playing, sampledAt, rate = 1, m
   const total = Math.max(0, Number(length || 0));
   return (
     <div style={{ width: "100%" }}>
-      <div style={{ height: u(4), background: CORE.gunmetalRaised, overflow: "hidden" }}>
+      <div style={{ height: u(4), background: CORE.gunmetal, overflow: "hidden" }}>
         {total > 0 ? <SmoothProgressFill position={position} duration={total} playing={playing} sampledAt={sampledAt} rate={rate} style={{ height: "100%", background: CORE.crimson }} /> : null}
       </div>
       <div style={{ display: "flex", alignItems: "center", marginTop: u(8), fontSize: u(13), color: CORE.hint, fontVariantNumeric: "tabular-nums" }}>

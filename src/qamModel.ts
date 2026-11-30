@@ -183,3 +183,57 @@ export function formatClock(milliseconds: number): string {
   const seconds = String(total % 60).padStart(2, "0");
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
 }
+
+// A user-uploaded video (YouTube's "UGC" type; or no type and no album at all) names the
+// uploader as its artist, and the real artist often sits in the title as "Artist - Title".
+// For display only: such a title is shown split into artist and title. Anything else keeps
+// the track's own name and artists.
+const UPLOAD_TYPE = "MUSIC_VIDEO_TYPE_UGC";
+const DASH_SPLIT = /^(.{1,80}?)\s+[-–—]\s+(.+)$/;
+
+function joinArtists(track: any): string {
+  return Array.isArray(track?.artists) ? track.artists.map((entry: any) => String(entry?.name ?? "").trim()).filter(Boolean).join(", ") : "";
+}
+
+function looksUploaded(track: any): boolean {
+  const type = String(track?.videoType ?? "");
+  if (type) return type === UPLOAD_TYPE;
+  if (String(track?.sourceKey ?? "") !== "youtubeMusic" || track?.isPodcast) return false;
+  const album = track?.album;
+  return !String(album?.id ?? "").trim() && !String(album?.name ?? "").trim();
+}
+
+export function displayTrackNames(track: any): { title: string; artist: string } {
+  const title = String(track?.name ?? "").trim();
+  const artist = joinArtists(track);
+  if (!title || !looksUploaded(track)) return { title, artist };
+  const match = DASH_SPLIT.exec(title);
+  if (!match) return { title, artist };
+  const left = match[1].trim();
+  const right = match[2].trim();
+  if (!left || !right) return { title, artist };
+  return { title: right, artist: left };
+}
+
+// Recent YouTube Music searches (full view), newest first, kept on this PC only.
+export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";
+export const RECENT_SEARCHES_MAX = 8;
+
+export function recallRecentSearches(storage: StorageLike | undefined): string[] {
+  try {
+    const parsed = JSON.parse(storage?.getItem(RECENT_SEARCHES_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry) => typeof entry === "string" && entry.trim()).map((entry) => entry.trim().slice(0, 120)).slice(0, RECENT_SEARCHES_MAX);
+  } catch {
+    return [];
+  }
+}
+
+export function rememberSearch(storage: StorageLike | undefined, query: string): string[] {
+  const text = String(query ?? "").trim().slice(0, 120);
+  const before = recallRecentSearches(storage);
+  if (text.length < 2) return before;
+  const next = [text, ...before.filter((entry) => entry.toLowerCase() !== text.toLowerCase())].slice(0, RECENT_SEARCHES_MAX);
+  try { storage?.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  return next;
+}

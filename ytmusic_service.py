@@ -876,6 +876,11 @@ class YouTubeMusicService:
                 "videoId": video_id,
                 "is_saved": bool(value.get("inLibrary")),
             }
+            # The video type tells a user upload (MUSIC_VIDEO_TYPE_UGC) from a song; the
+            # frontend uses it for display only (an "Artist - Title" upload shown split).
+            video_type = str(value.get("videoType") or "").strip()
+            if video_type:
+                track["videoType"] = video_type
             if is_episode:
                 track["isPodcast"] = True
                 if value.get("date"):

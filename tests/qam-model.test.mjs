@@ -68,6 +68,36 @@ test("Resume: the last song per source, under the nowPlaying prefix, never the w
   assert.equal(m.recallLastPlayed(storage, "youtubeMusic"), null);
 });
 
+test("Resume times: the known length, and the saved position when one is known", () => {
+  assert.deepEqual(m.resumeTiming(null), { position: 0, length: 0 });
+  const song = { track: { duration_ms: 213000 } };
+  assert.deepEqual(m.resumeTiming(song), { position: 0, length: 213000 });
+  assert.deepEqual(m.resumeTiming(song, null), { position: 0, length: 213000 });
+  const episode = { track: { duration_ms: 0, isPodcast: true } };
+  assert.deepEqual(m.resumeTiming(episode, { played: false, positionMs: 61000, lengthMs: 3600000 }), { position: 61000, length: 3600000 });
+  assert.deepEqual(m.resumeTiming({ track: { duration_ms: 1000 } }, { positionMs: 5000 }), { position: 1000, length: 1000 });
+  assert.deepEqual(m.resumeTiming(song, { played: true, positionMs: 0, lengthMs: 0 }), { position: 0, length: 213000 });
+  assert.deepEqual(m.resumeTiming({ track: {} }, { positionMs: 9000 }), { position: 0, length: 0 });
+  // The record keeps the length it was given.
+  const storage = store();
+  m.rememberLastPlayed(storage, { id: "v2", name: "Plug Walk", sourceKey: "youtubeMusic", duration_ms: 172000, artists: [{ name: "Rich The Kid" }] });
+  assert.deepEqual(m.resumeTiming(m.recallLastPlayed(storage, "youtubeMusic")), { position: 0, length: 172000 });
+});
+
+test("Resume keeps the full now-playing block at the top (no collapsed row) in the panel and the full view", () => {
+  const index = read("index.tsx");
+  const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
+  assert.doesNotMatch(content, /ResumeRow|\{hasTrack \? \(\s*</);
+  assert.doesNotMatch(read("coreParts.tsx"), /export function ResumeRow/);
+  const root = content.slice(content.indexOf('className={`npQamRoot'));
+  assert.ok(root.indexOf("<NowPlayingBlock") < root.indexOf("<ActionRow"));
+  assert.match(content, /if \(!hasTrack\) \{ resumeLast\(\); return; \}/);
+  assert.match(content, /length=\{hasTrack \? Number\(current\?\.length \|\| 0\) : resumeTimes\.length\}/);
+  assert.match(read("youtubeMusic.tsx"), /: resumeTimes\.length\}/);
+  // The tracker keeps the audio's length when the track has none.
+  assert.match(index, /duration_ms: length \}\)/);
+});
+
 test("Up next: the tracks after the current one", () => {
   assert.deepEqual(m.upNext([1, 2, 3, 4], 1, 8), [3, 4]);
   assert.deepEqual(m.upNext([1, 2, 3], 2), []);
@@ -78,7 +108,7 @@ test("Up next: the tracks after the current one", () => {
 test("Quick Access follows the approved order and drops the old blocks", () => {
   const index = read("index.tsx");
   const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
-  const order = ["<NowPlayingBlock", "<ThinProgress", "<ControlRow", "<SlimVolume", "<ResumeRow", "<ActionRow", "<SignInNotice", "<SpeedDialGrid variant=\"qam\"", "<YouTubeMusicQamRows", "qT.otherSources"];
+  const order = ["<NowPlayingBlock", "<ThinProgress", "<ControlRow", "<SlimVolume", "<ActionRow", "<SignInNotice", "<SpeedDialGrid variant=\"qam\"", "<YouTubeMusicQamRows", "qT.otherSources"];
   let at = -1;
   for (const marker of order) {
     const next = content.indexOf(marker);

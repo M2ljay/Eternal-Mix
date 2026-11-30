@@ -13,7 +13,7 @@ import { FanartSettingsPanel, LocalMusicBigPicture, LocalMusicBrowser, LocalMusi
 import { UpdateSettingsPanel } from "./updatePanel";
 import { InstallCheckGate } from "./installCheck";
 import { SurroundUpmixControls } from "./surroundControls";
-import { isPodcastEpisode, localAudioPlayer, useLocalAudioState } from "./localAudio";
+import { isPodcastEpisode, localAudioPlayer, podcastProgress, useLocalAudioState } from "./localAudio";
 import { playYouTubeMusicTracks, YouTubeMusicBigPicture, YouTubeMusicQamRows, YouTubeMusicQamView, YouTubeMusicSettingsPanel, type QamView } from "./youtubeMusic";
 import { startGameSoundtrack } from "./gameSoundtrackPanel";
 import { SpeedDialGrid, reportSpeedDialOnce, startSpeedDialFreshness } from "./speedDialPanel";
@@ -26,8 +26,8 @@ import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
-import { ActionRow, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingBlock, ResumeRow, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type ActionItem } from "./coreParts";
-import { displayTrackNames, formatClock, needsSignIn, recallLastPlayed, rememberLastPlayed, upNext, ytmVisibility } from "./qamModel";
+import { ActionRow, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingBlock, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type ActionItem } from "./coreParts";
+import { displayTrackNames, formatClock, needsSignIn, recallLastPlayed, rememberLastPlayed, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -2714,9 +2714,10 @@ function Content() {
       artists: current.artist ? [{ name: current.artist }] : [],
       album: current.album ? { name: current.album, images: [] } : undefined,
       images: current.artworkUrl ? [{ url: current.artworkUrl }] : [],
+      duration_ms: Number(current.length || 0),
       sourceKey: activeServiceKey,
     });
-  }, [activeServiceKey, current?.status, current?.title, current?.artist]);
+  }, [activeServiceKey, current?.status, current?.title, current?.artist, (current?.length ?? 0) > 0]);
 
   const enabledApps = useMemo(
     () => musicApps.filter((app) => app.key === activeServiceKey),
@@ -3395,6 +3396,7 @@ function Content() {
   const signedOut = ytmActive && needsSignIn(authState);
   const visible = ytmVisibility(ytmActive ? authState : "signed_in");
   const lastPlayed = hasTrack ? null : recallLastPlayed(safeStorage(), activeServiceKey);
+  const resumeTimes = resumeTiming(lastPlayed, lastPlayed?.isPodcast ? podcastProgress(lastPlayed.track) : null);
   const mediaTransitionStyle: CSSProperties = {
     opacity: mediaVisible ? 1 : 0.28,
     transition: "opacity 160ms ease",
@@ -3476,53 +3478,53 @@ function Content() {
           {/* Core has no glow backgrounds: the cover halo is left out. */}
           {coreClass ? null : <QamGlowLayer artUrl={coverUrl || coverUrlRef.current} playing={isPlaying} bottomFadeTop={bottomGlowFadeTop} />}
           <Focusable flow-children="vertical" style={{ position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }}>
-            {hasTrack ? (
-              <div style={{ ...mediaTransitionStyle, display: "flex", flexDirection: "column", gap: u(18) }}>
-                <NowPlayingBlock
-                  cover={coverUrl || (coverResolving ? "" : coverUrlRef.current)}
-                  label={qT.nowPlaying}
-                  title={String(current?.title ?? "")}
-                  artist={current?.artist?.trim() ? current.artist : ""}
-                  album={current?.album?.trim() ? current.album : ""}
-                  onCover={localCoverActive && activeServiceKey === "localMusic" ? () => void openCurrentLocalAlbum() : undefined}
-                />
-                <ThinProgress
-                  position={Number(current?.position || 0)}
-                  length={Number(current?.length || 0)}
-                  playing={isPlaying}
-                  sampledAt={snapshotAt}
-                  rate={isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1}
-                />
-                <ControlRow
-                  playing={isPlaying}
-                  shuffleActive={isShuffleActive}
-                  repeatMode={repeatMode}
-                  canPrevious={!controlsDisabled && Boolean(current?.canPrevious)}
-                  canNext={!controlsDisabled && Boolean(current?.canNext)}
-                  canPlay={!controlsDisabled && Boolean(current)}
-                  canShuffle={!controlsDisabled && Boolean(current?.canShuffle)}
-                  canRepeat={!controlsDisabled && Boolean(current?.canRepeat)}
-                  onShuffle={() => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive })))}
-                  onPrevious={() => void runAction(() => previousAction())}
-                  onPlayPause={() => void runAction(() => playPauseAction(), () => patchCurrentPlayer((player) => ({ ...player, status: player.status === "Playing" ? "Paused" : "Playing" })))}
-                  onNext={() => void runAction(() => nextAction())}
-                  onRepeat={() => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" })))}
-                  labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
-                />
-                <SlimVolume
-                  wrapperRef={volumeWrapperRef}
-                  value={appVolume}
-                  enabled={Boolean(current) && volumeReady}
-                  label={t.volume}
-                  onStep={(direction) => nudgeAppVolume(direction)}
-                  onSet={changeAppVolume}
-                />
-              </div>
-            ) : (
-              <div ref={volumeWrapperRef as any}>
-                <ResumeRow record={lastPlayed} resumeLabel={qT.resume} emptyText={qT.nothingPlayed} onResume={resumeLast} />
-              </div>
-            )}
+            {/* The full now-playing block stays at the top in every state. Nothing playing: the
+                last song (Resume) with its length, the saved position when one is known, and a
+                play button that resumes it; with no last song, a quiet title and no actions. */}
+            <div style={{ ...mediaTransitionStyle, display: "flex", flexDirection: "column", gap: u(18) }}>
+              <NowPlayingBlock
+                cover={hasTrack ? (coverUrl || (coverResolving ? "" : coverUrlRef.current)) : (lastPlayed?.image || "")}
+                label={hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : "\u00a0"}
+                title={hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed)}
+                artist={hasTrack ? (current?.artist?.trim() ? current.artist : "") : (lastPlayed?.artist || "")}
+                album={hasTrack ? (current?.album?.trim() ? current.album : "") : (lastPlayed?.album || "")}
+                onCover={hasTrack ? (localCoverActive && activeServiceKey === "localMusic" ? () => void openCurrentLocalAlbum() : undefined) : (lastPlayed ? resumeLast : undefined)}
+              />
+              <ThinProgress
+                position={hasTrack ? Number(current?.position || 0) : resumeTimes.position}
+                length={hasTrack ? Number(current?.length || 0) : resumeTimes.length}
+                playing={hasTrack && isPlaying}
+                sampledAt={snapshotAt}
+                rate={hasTrack && isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1}
+              />
+              <ControlRow
+                playing={hasTrack && isPlaying}
+                shuffleActive={hasTrack && isShuffleActive}
+                repeatMode={hasTrack ? repeatMode : "None"}
+                canPrevious={hasTrack && !controlsDisabled && Boolean(current?.canPrevious)}
+                canNext={hasTrack && !controlsDisabled && Boolean(current?.canNext)}
+                canPlay={hasTrack ? !controlsDisabled && Boolean(current) : Boolean(lastPlayed)}
+                canShuffle={hasTrack && !controlsDisabled && Boolean(current?.canShuffle)}
+                canRepeat={hasTrack && !controlsDisabled && Boolean(current?.canRepeat)}
+                onShuffle={() => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive })))}
+                onPrevious={() => void runAction(() => previousAction())}
+                onPlayPause={() => {
+                  if (!hasTrack) { resumeLast(); return; }
+                  void runAction(() => playPauseAction(), () => patchCurrentPlayer((player) => ({ ...player, status: player.status === "Playing" ? "Paused" : "Playing" })));
+                }}
+                onNext={() => void runAction(() => nextAction())}
+                onRepeat={() => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" })))}
+                labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: hasTrack ? qT.playPause : qT.resume, next: qT.next, repeat: ytT.repeat }}
+              />
+              <SlimVolume
+                wrapperRef={volumeWrapperRef}
+                value={appVolume}
+                enabled={Boolean(current) && volumeReady}
+                label={t.volume}
+                onStep={(direction) => nudgeAppVolume(direction)}
+                onSet={changeAppVolume}
+              />
+            </div>
 
             {snapshot.players.length > 1 ? (
               <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(6), marginTop: u(14) }}>
@@ -3680,10 +3682,13 @@ function startLastPlayedTracking(): () => void {
     try {
       const state = localAudioPlayer.getSnapshot();
       if (state.status !== "Playing" || !state.track) return;
-      const key = `${String(state.track.sourceKey ?? "localMusic")}|${String(state.track.id ?? "")}`;
+      // The length is kept too (Resume shows it): from the track, else from the audio once
+      // it is known, so the record is written again when the length arrives.
+      const length = Math.max(0, Math.floor(Number(state.track.duration_ms || state.length || 0)));
+      const key = `${String(state.track.sourceKey ?? "localMusic")}|${String(state.track.id ?? "")}|${length > 0}`;
       if (key === lastKey) return;
       lastKey = key;
-      rememberLastPlayed(safeStorage(), state.track);
+      rememberLastPlayed(safeStorage(), { ...state.track, duration_ms: length });
     } catch { /* storage unavailable */ }
   });
 }

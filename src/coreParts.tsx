@@ -1,5 +1,5 @@
 // Core-styled building blocks shared by the Quick Access panel and the full-screen pages
-// (the approved Core boards): rows, the action row, the Resume row, the compact now-playing block,
+// (the approved Core boards): rows, the action row, the compact now-playing block,
 // the thin progress bar, the single control row, the slim volume row and the sign-in
 // message. Sizes follow the approved boards in "board units": `u(n)` is n units, and each
 // page sets --amu (px per unit) on its root (the QAM from its measured width, the full
@@ -11,7 +11,7 @@ import { useLayoutEffect } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
 import { CORE } from "./corePalette";
-import { formatClock, type AuthState, type LastPlayed } from "./qamModel";
+import { formatClock, type AuthState } from "./qamModel";
 import { SmoothProgressFill, SmoothProgressTime } from "./smoothProgress";
 
 /** n board units as a CSS length (see the file comment). */
@@ -192,35 +192,6 @@ function Art({ url, size, placeholder = true }: { url?: string; size: string; pl
       {url ? <img src={url} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         : placeholder ? <FiMusic size="38%" /> : null}
     </div>
-  );
-}
-
-/**
- * Nothing playing: one compact "Resume · <song> — <artist>" row with a small crimson play
- * button (the last song played on this source). Without one, a quiet line and no button.
- */
-export function ResumeRow({ record, resumeLabel, emptyText, onResume }: {
-  record: LastPlayed | null;
-  resumeLabel: string;
-  emptyText: string;
-  onResume: () => void;
-}) {
-  const body = (
-    <>
-      <Art url={record?.image} size={u(44)} />
-      <div className="amOneLine" style={{ minWidth: 0, flex: 1, fontSize: u(17), color: CORE.steel }}>
-        {record ? <><span style={{ color: CORE.hint }}>{resumeLabel} · </span>{record.name}{record.artist ? <span style={{ color: CORE.hint }}> — {record.artist}</span> : null}</>
-          : <span style={{ color: CORE.hint }}>{emptyText}</span>}
-      </div>
-      {record ? <span className="amPlay" style={{ width: u(40), height: u(40) }}><PlayGlyph playing={false} size={18} /></span> : null}
-    </>
-  );
-  const style: CSSProperties = { display: "flex", alignItems: "center", gap: u(14), height: u(64), padding: `0 ${u(12)} 0 ${u(10)}`, background: CORE.gunmetal, boxSizing: "border-box", width: "100%" };
-  if (!record) return <div style={style}>{body}</div>;
-  return (
-    <Focusable className="amFocus amRow" noFocusRing role="button" onActivate={onResume} onFocus={scrollOnFocus} style={{ ...style, padding: `0 ${u(12)} 0 ${u(10)}` }}>
-      {body}
-    </Focusable>
   );
 }
 

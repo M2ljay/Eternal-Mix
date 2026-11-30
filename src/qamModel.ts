@@ -167,6 +167,23 @@ export function resumeText(record: Pick<LastPlayed, "name" | "artist"> | null): 
   return { song: text(record.name), artist: text(record.artist) };
 }
 
+/**
+ * The Resume state's times: the track's known length, and the saved position when one is
+ * known (a podcast episode's resume point; songs keep none, so they show 0:00 of the length).
+ * `saved` is the podcast progress for the record's track, if any.
+ */
+export function resumeTiming(
+  record: Pick<LastPlayed, "track"> | null,
+  saved?: { played?: boolean; positionMs?: number; lengthMs?: number } | null,
+): { position: number; length: number } {
+  if (!record) return { position: 0, length: 0 };
+  const own = Math.max(0, Math.floor(Number(record.track?.duration_ms) || 0));
+  const savedLength = Math.max(0, Math.floor(Number(saved?.lengthMs) || 0));
+  const length = own || savedLength;
+  const savedPosition = saved && !saved.played ? Math.max(0, Math.floor(Number(saved.positionMs) || 0)) : 0;
+  return { position: length > 0 ? Math.min(savedPosition, length) : 0, length };
+}
+
 // ---- Up next (full-screen now playing) ----
 
 /** The tracks after the current one in the player's queue (at most `limit`). */

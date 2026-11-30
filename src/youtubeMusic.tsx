@@ -19,7 +19,7 @@ import { SiYoutubemusic } from "react-icons/si";
 import { FiArrowLeft, FiBookOpen, FiClock, FiHome, FiList, FiPlay, FiRadio, FiSearch, FiSettings, FiShuffle, FiStar, FiTv, FiUser } from "react-icons/fi";
 import { CORE } from "./corePalette";
 import { CORE_PARTS_CSS, ControlRow, coreChipCss, CoreRow, SignInNotice, SlimVolume, ThinProgress, u } from "./coreParts";
-import { displayTrackNames, needsSignIn, recallLastPlayed, recallRecentSearches, rememberSearch, ytmVisibility } from "./qamModel";
+import { displayTrackNames, needsSignIn, recallLastPlayed, recallRecentSearches, rememberSearch, resumeTiming, ytmVisibility } from "./qamModel";
 import { announceSignedIn, refreshAuthState, startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import * as python from "./python";
 import { ArtistBackgroundPicker } from "./artistBackground";
@@ -890,6 +890,8 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   const shownCurrent = displayTrackNames(current);
   const heroTitle = hasCurrent ? shownCurrent.title : (lastPlayed?.name || t.noPlayback);
   const heroSub = hasCurrent ? [shownCurrent.artist, currentAlbum?.name].filter(Boolean).join(" · ") : [lastPlayed?.artist, lastPlayed?.album].filter(Boolean).join(" · ");
+  // Resume: the last song's length, and its saved position when one is known (episodes).
+  const resumeTimes = resumeTiming(lastPlayed, lastPlayed?.isPodcast ? podcastProgress(lastPlayed.track) : null);
   const resume = () => { if (lastPlayed) void playYouTubeMusicTracks([lastPlayed.track], 0); };
   const playPause = () => { if (hasCurrent) void localAudioPlayer.command("play_pause"); else resume(); };
   const hero = () => <Focusable className="npYtmHero" flow-children="horizontal" style={{ display: "grid", gridTemplateColumns: `${u(386)} minmax(0,1fr) ${u(238)}`, columnGap: u(44), alignItems: "stretch", height: u(450), padding: u(32), background: CORE.gunmetal }}>
@@ -901,7 +903,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
       <div className="amTwoLines" style={{ marginTop: u(10), fontSize: u(46), fontWeight: 700, lineHeight: 1.1, color: CORE.steel }}>{heroTitle}</div>
       <div className="amOneLine" style={{ marginTop: u(10), fontSize: u(22), color: CORE.hint }}>{heroSub || "\u00a0"}</div>
       <div style={{ marginTop: "auto" }}>
-        <ThinProgress position={hasCurrent ? audio.position : 0} length={hasCurrent ? Number(audio.length || current?.duration_ms || 0) : 0} playing={audio.status === "Playing"} sampledAt={Date.now()} rate={audio.playbackRate} />
+        <ThinProgress position={hasCurrent ? audio.position : resumeTimes.position} length={hasCurrent ? Number(audio.length || current?.duration_ms || 0) : resumeTimes.length} playing={audio.status === "Playing"} sampledAt={Date.now()} rate={audio.playbackRate} />
         <div style={{ height: u(14) }} />
         <ControlRow
           playing={hasCurrent && audio.status === "Playing"}

@@ -193,3 +193,27 @@ test("recent searches: newest first, no duplicates, at most 8, local only", () =
   s.setItem(m.RECENT_SEARCHES_KEY, "not json");
   assert.deepEqual(m.recallRecentSearches(s), []);
 });
+
+test("tab title never grows: Core puts it in the Quick Access tab's column, above the player", () => {
+  // CSS `flex` shorthand -> flex-grow: a bare number is the grow factor.
+  const grow = (flex) => {
+    if (flex === undefined || flex === "none" || flex === "auto" || flex === "initial") return flex === "auto" ? 1 : 0;
+    if (typeof flex === "number") return flex;
+    const first = String(flex).trim().split(/\s+/)[0];
+    return /^[\d.]+$/.test(first) ? Number(first) : 0;
+  };
+  const style = m.QAM_TITLE_STYLE;
+  assert.equal(grow(style.flex), 0);
+  assert.equal(style.flexGrow ?? 0, 0);
+  assert.equal(style.minWidth, 0);
+  assert.equal(style.textOverflow, "ellipsis");
+  // The 1.1.6 layout: a 705px tab column, content flex 1 (basis 0). A growing title took
+  // 0.9 / 1.9 of it (334px, the snapshot's empty band); a fixed one leaves only its text.
+  const column = 705;
+  assert.equal(Math.round(column * grow(0.9) / (grow(0.9) + 1)), 334);
+  assert.equal(column * grow(style.flex) / (grow(style.flex) + 1), 0);
+  const index = read("index.tsx");
+  const title = index.slice(index.indexOf("function NowPlayingTitle()"), index.indexOf("function duckForGamesEnabled()"));
+  assert.match(title, /style=\{QAM_TITLE_STYLE\}/);
+  assert.doesNotMatch(title, /\bflex(Grow)?:/);
+});

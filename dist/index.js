@@ -7116,7 +7116,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.1.6";
+var version = "1.1.7";
 var packageInfo = {
 	version: version};
 
@@ -7559,6 +7559,20 @@ function displayTrackNames(track) {
         return { title, artist };
     return { title: right, artist: left };
 }
+// ---- The tab title (titleView) ----
+// Core hands titleView to Steam as a Quick Access tab's own title, where it sits directly in
+// the tab's column flex box above the content; in Decky's own panel it sits in a title row.
+// It must never grow: a flex-grow there (1.1.5's `flex: 0.9`, basis 0) took 0.9 / 1.9 of the
+// panel's height and pushed the player to the bottom. Shrinks (ellipsis) in a row.
+const QAM_TITLE_STYLE = {
+    flex: "0 1 auto",
+    minWidth: 0,
+    textAlign: "left",
+    fontWeight: "bold",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+};
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";
 const RECENT_SEARCHES_MAX = 8;
@@ -44570,8 +44584,8 @@ function NowPlayingTitle() {
     const t = resolveTranslations();
     const label = app ? appDisplayLabel(app, t) : PLUGIN_DISPLAY_NAME;
     // The tab title like every other Quick Access tab: Steam's title text (its size and
-    // colour, inherited), bold, at the left.
-    return (SP_JSX.jsx("div", { "aria-label": label, title: label, style: { flex: 0.9, minWidth: 0, textAlign: "left", fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: label }));
+    // colour, inherited), bold, at the left. Never grows (see QAM_TITLE_STYLE).
+    return (SP_JSX.jsx("div", { "aria-label": label, title: label, style: QAM_TITLE_STYLE, children: label }));
 }
 function duckForGamesEnabled() {
     try {

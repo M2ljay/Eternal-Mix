@@ -232,6 +232,22 @@ export function displayTrackNames(track: any): { title: string; artist: string }
   return { title: right, artist: left };
 }
 
+// ---- The tab title (titleView) ----
+
+// Core hands titleView to Steam as a Quick Access tab's own title, where it sits directly in
+// the tab's column flex box above the content; in Decky's own panel it sits in a title row.
+// It must never grow: a flex-grow there (1.1.5's `flex: 0.9`, basis 0) took 0.9 / 1.9 of the
+// panel's height and pushed the player to the bottom. Shrinks (ellipsis) in a row.
+export const QAM_TITLE_STYLE = {
+  flex: "0 1 auto",
+  minWidth: 0,
+  textAlign: "left",
+  fontWeight: "bold",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+} as const;
+
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";
 export const RECENT_SEARCHES_MAX = 8;

@@ -27,7 +27,7 @@ import { nudgeManualRotation, retainVisualizerControl } from "./visualizerContro
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
 import { ActionRow, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingBlock, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type ActionItem } from "./coreParts";
-import { displayTrackNames, formatClock, needsSignIn, recallLastPlayed, rememberLastPlayed, resumeTiming, upNext, ytmVisibility } from "./qamModel";
+import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_STYLE, recallLastPlayed, rememberLastPlayed, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -3615,12 +3615,12 @@ function NowPlayingTitle() {
   const t = resolveTranslations();
   const label = app ? appDisplayLabel(app, t) : PLUGIN_DISPLAY_NAME;
   // The tab title like every other Quick Access tab: Steam's title text (its size and
-  // colour, inherited), bold, at the left.
+  // colour, inherited), bold, at the left. Never grows (see QAM_TITLE_STYLE).
   return (
     <div
       aria-label={label}
       title={label}
-      style={{ flex: 0.9, minWidth: 0, textAlign: "left", fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+      style={QAM_TITLE_STYLE}
     >
       {label}
     </div>

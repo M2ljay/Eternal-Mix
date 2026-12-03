@@ -267,6 +267,7 @@
     "update": {
       "title": "Updates",
       "installed": "Installed: {volume} ({version})",
+      "managedByCore": "Core installs and updates Awesome Mix. Update it from Core.",
       "available": "{volume} ({version}) is available.",
       "installButton": "Install {volume} · {size} MB",
       "checkForUpdates": "Check for updates",
@@ -623,6 +624,7 @@
     "update": {
       "title": "Aggiornamenti",
       "installed": "Installato: {volume} ({version})",
+      "managedByCore": "Core installa e aggiorna Awesome Mix. Aggiornalo da Core.",
       "available": "È disponibile {volume} ({version}).",
       "installButton": "Installa {volume} · {size} MB",
       "checkForUpdates": "Cerca aggiornamenti",
@@ -979,6 +981,7 @@
     "update": {
       "title": "Actualizaciones",
       "installed": "Instalado: {volume} ({version})",
+      "managedByCore": "Core instala y actualiza Awesome Mix. Actualízalo desde Core.",
       "available": "{volume} ({version}) está disponible.",
       "installButton": "Instalar {volume} · {size} MB",
       "checkForUpdates": "Buscar actualizaciones",
@@ -1335,6 +1338,7 @@
     "update": {
       "title": "Mises à jour",
       "installed": "Installé : {volume} ({version})",
+      "managedByCore": "Core installe et met à jour Awesome Mix. Mettez-le à jour depuis Core.",
       "available": "{volume} ({version}) est disponible.",
       "installButton": "Installer {volume} · {size} Mo",
       "checkForUpdates": "Rechercher des mises à jour",
@@ -1691,6 +1695,7 @@
     "update": {
       "title": "Updates",
       "installed": "Installiert: {volume} ({version})",
+      "managedByCore": "Core installiert und aktualisiert Awesome Mix. Aktualisiere es über Core.",
       "available": "{volume} ({version}) ist verfügbar.",
       "installButton": "{volume} installieren · {size} MB",
       "checkForUpdates": "Nach Updates suchen",
@@ -2047,6 +2052,7 @@
     "update": {
       "title": "Atualizações",
       "installed": "Instalado: {volume} ({version})",
+      "managedByCore": "O Core instala e atualiza o Awesome Mix. Atualize-o pelo Core.",
       "available": "{volume} ({version}) está disponível.",
       "installButton": "Instalar {volume} · {size} MB",
       "checkForUpdates": "Procurar atualizações",
@@ -2403,6 +2409,7 @@
     "update": {
       "title": "Обновления",
       "installed": "Установлено: {volume} ({version})",
+      "managedByCore": "Core устанавливает и обновляет Awesome Mix. Обновляйте его через Core.",
       "available": "Доступно {volume} ({version}).",
       "installButton": "Установить {volume} · {size} МБ",
       "checkForUpdates": "Проверить обновления",
@@ -2759,6 +2766,7 @@
     "update": {
       "title": "アップデート",
       "installed": "インストール済み: {volume} ({version})",
+      "managedByCore": "Awesome Mix のインストールと更新は Core が行います。Core から更新してください。",
       "available": "{volume} ({version}) が利用可能です。",
       "installButton": "{volume} をインストール · {size} MB",
       "checkForUpdates": "アップデートを確認",
@@ -3115,6 +3123,7 @@
     "update": {
       "title": "업데이트",
       "installed": "설치됨: {volume} ({version})",
+      "managedByCore": "Core가 Awesome Mix를 설치하고 업데이트합니다. Core에서 업데이트하세요.",
       "available": "{volume} ({version}) 업데이트가 있습니다.",
       "installButton": "{volume} 설치 · {size} MB",
       "checkForUpdates": "업데이트 확인",
@@ -3471,6 +3480,7 @@
     "update": {
       "title": "更新",
       "installed": "已安装：{volume} ({version})",
+      "managedByCore": "Core 负责安装和更新 Awesome Mix。请通过 Core 更新。",
       "available": "{volume} ({version}) 可用。",
       "installButton": "安装 {volume} · {size} MB",
       "checkForUpdates": "检查更新",

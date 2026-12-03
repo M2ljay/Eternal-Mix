@@ -341,9 +341,9 @@ def test_self_update_offline() -> None:
     install_manifest = mix_install_check.build_manifest("Awesome Mix", "99.0.0", files.items())
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("Awesome Mix/" + mix_install_check.MANIFEST_NAME, mix_install_check.encode_manifest(install_manifest))
+        archive.writestr("eternal-mix/" + mix_install_check.MANIFEST_NAME, mix_install_check.encode_manifest(install_manifest))
         for rel, body in files.items():
-            archive.writestr("Awesome Mix/" + rel, body)
+            archive.writestr("eternal-mix/" + rel, body)
     data = buffer.getvalue()
     manifest = {"version": "99.0.0", "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),
                 "notes": "", "url": update.ARTIFACT_URL}
@@ -356,7 +356,8 @@ def test_self_update_offline() -> None:
             Path(dest).write_bytes(data)
 
     with tempfile.TemporaryDirectory(prefix="awesome-mix-update-test-") as directory:
-        channel = update.UpdateChannel(backend.mix_identity.VERSION, directory, Transport())
+        channel = update.UpdateChannel(backend.mix_identity.VERSION, directory, Transport(),
+                                       managed_by_core=lambda: False)
         assert channel.check(True)["updateAvailable"] is True
         prepared = channel.prepare()
         assert prepared["ok"] and Path(prepared["artifact"][7:]).read_bytes() == data, prepared

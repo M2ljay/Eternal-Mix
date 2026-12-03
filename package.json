@@ -1,8 +1,8 @@
 {
   "name": "eternal-mix",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "description": "Awesome Mix: console-style YouTube Music, local music and Apple Music playback with fullscreen visuals for Decky Loader. Based on Now Playing by LoZazaMastro.",
-  "author": "M2ljay",
+  "author": "M2ljay (Eternal), based on Now Playing by LoZazaMastro",
   "type": "module",
   "scripts": {
     "build": "node scripts/validate-translations.mjs && tsc --noEmit --noUnusedLocals --noUnusedParameters && rollup -c && node scripts/strip-sourcemap.mjs",

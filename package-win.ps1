@@ -4,10 +4,11 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Parent = Split-Path -Parent $Root
 $Version = (Get-Content (Join-Path $Root "package.json") -Raw | ConvertFrom-Json).version
 $Release = Join-Path $Root "release"
-$Stage = Join-Path $Release "Awesome Mix"
+# The top folder is the Decky plugin folder (eternal-mix since 1.2.0).
+$Stage = Join-Path $Release "eternal-mix"
 $ProjectStage = Join-Path $Release "Eternal-Mix-project-$Version"
-$Zip = Join-Path $Release "Eternal-Mix-decky_Installer-$Version.zip"
-$PublicZip = Join-Path $Parent "Eternal-Mix-decky_Installer-$Version.zip"
+$Zip = Join-Path $Release "Eternal-Mix-$Version.zip"
+$PublicZip = Join-Path $Parent "Eternal-Mix-$Version.zip"
 $PublicProjectZip = Join-Path $Parent "Eternal-Mix-project-$Version.zip"
 # Awesome Mix is not distributed through Playhub: no .playhub-release.json
 # marker is written, so Playhub never mistakes this fork for the original.

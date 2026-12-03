@@ -11,8 +11,11 @@ podcasts), Your Music (local files), Apple Music (Windows media session only).
 - `npm run check:python`: py_compile plus `scripts/validate-frozen-runtime.py` (re-runs `validate-runtime.py` and
   `validate-loopback.py` with stdlib modules masked, as Decky's frozen Python does).
 - `node scripts/validate-steam-bundle.mjs` and `python scripts/validate-steam-ui.py --node`.
-- `python scripts/package-release.py --output-dir release`: Decky installer ZIP (top folder = `plugin.json` name,
-  `Awesome Mix`) and project ZIP, with self-checks.
+- `python scripts/package-release.py --output-dir release`: Decky installer ZIP `Eternal-Mix-<version>.zip` (top
+  folder = `package.json` name, `eternal-mix`; `plugin.json` name stays `Awesome Mix`) plus its `.sha256`, and the
+  project ZIP, with self-checks.
+- Releases for Core: `.github/workflows/eternal-release.yml` (manual; `publish_release` creates tag `v<version>` and
+  publishes the release with the ZIP and `.sha256`). Core installs and updates the plugin from the latest release.
 - Offline fallback: `NP_ESBUILD=<esbuild pkg> node scripts/build-esbuild.mjs`. Its output uses `var`, which
   `validate-steam-bundle.mjs` rejects; ship rollup builds.
 
@@ -35,8 +38,9 @@ podcasts), Your Music (local files), Apple Music (Windows media session only).
   `mix_identity.py`, frontend in `src/version.ts`; shown as "Vol. N" (major). `tests/test_mix_identity.py` fails on
   a hardcoded copy. A release also needs `CHANGELOG_<version>.md` (package-release.py requires it).
 - Decky keys settings/data/logs by plugin **folder** name (`homebrew/settings/<folder>`), and the folder is the
-  installer ZIP's top folder. Renaming `plugin.json` `name` moves the user's settings: extend
-  `legacy_migration.py` (copy-only allow-list, marker file) instead.
+  installer ZIP's top folder: `eternal-mix` since 1.2.0. Changing it moves the user's settings: extend
+  `legacy_migration.py` (copy-only, never overwrites, marker `.eternal-mix-migration.json`) instead. It copies the
+  old `Awesome Mix` folders (or the `Now Playing Plus` settings allow-list) once.
 - New top-level Python modules must be added to `runtime_names` in `scripts/package-release.py`, to
   `package-win.ps1` and to `check:python` in `package.json`, or the installed plugin fails to import them.
 - Decky's Windows Python lacks some stdlib modules; `runtime_compat.py` + `runtime_stdlib/` provide fallbacks.
@@ -44,10 +48,12 @@ podcasts), Your Music (local files), Apple Music (Windows media session only).
 - localStorage keys keep the upstream `nowPlaying` prefix on purpose: podcast resume, speed, volumes and theme
   carry over from Now Playing Plus without migration. Temp-folder files (`NowPlaying-*`) and the log name
   `NowPlaying.log` are also unchanged.
-- Self-update (`mix_update.py`, `src/updatePanel.tsx`) reads only the `release` branch of M2ljay/Eternal-Mix
+- Self-update (`mix_update.py`, `src/updatePanel.tsx`) is off under Eternal Core (`core_manages_updates`: HKCU
+  uninstall key `Playhub` with publisher `Eternal`; check answers `managedBy: "core"`, prepare refuses
+  `managed_by_core`): Core is the updater. Without Core it reads only the `release` branch of M2ljay/Eternal-Mix
   (`awesome-mix.zip` + `update.json`, built by `scripts/make-update-release.py`) and installs through Decky's
   `utilities/install_plugin` with the name `Awesome Mix`. Decky extracts the zip as is, so its top folder must stay
-  `Awesome Mix` (the layout check refuses anything else). Only `X.Y.Z` versions are offered.
+  `eternal-mix` (the layout check refuses anything else). Only `X.Y.Z` versions are offered.
 - GitHub push protection flags AWS-looking constants in `vendor/yt_dlp/extractor/shahid.py` (public yt-dlp code,
   upstream commit a6e033b). Do not rewrite upstream history to hide them.
 - `bin/MediaBridge.exe` (~89 MB) has no source in this repo (upstream binary). `AppVolumeBridge/` is source only

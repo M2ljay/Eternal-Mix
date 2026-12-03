@@ -56,7 +56,7 @@ import mix_speed_dial
 # The error a request returns when YouTube Music answers in a shape ytmusicapi cannot read
 # (the frontend shows its translation, src/i18n.ts, never the parser's text).
 YOUTUBE_MUSIC_UNEXPECTED_RESPONSE = "YouTube Music returned an unexpected response"
-from legacy_migration import migrate_legacy_settings
+from legacy_migration import migrate_legacy_folders
 import mix_identity
 import mix_soundtrack
 import mix_update
@@ -910,9 +910,15 @@ class Plugin:
         settings_root = getattr(decky_plugin, "DECKY_PLUGIN_SETTINGS_DIR", None)
         if not isinstance(settings_root, str) or not settings_root.strip():
             settings_root = os.path.join(tempfile.gettempdir(), "NowPlaying-settings")
-        # Decky names the settings folder after the plugin folder: bring the
-        # user's data over from "Now Playing Plus" once (copy only).
-        self._settings_migration = migrate_legacy_settings(settings_root, self._log)
+        # Decky names the settings, data and log folders after the plugin folder
+        # (eternal-mix since the Eternal release): bring the user's data over from "Awesome Mix"
+        # (or "Now Playing Plus") once, copy only, before anything reads them.
+        self._settings_migration = migrate_legacy_folders(
+            settings_root,
+            str(getattr(decky_plugin, "DECKY_PLUGIN_RUNTIME_DIR", "") or os.getenv("DECKY_PLUGIN_RUNTIME_DIR", "") or ""),
+            str(getattr(decky_plugin, "DECKY_PLUGIN_LOG_DIR", "") or os.getenv("DECKY_PLUGIN_LOG_DIR", "") or ""),
+            self._log,
+        )
         self.settings_dir = settings_root
         self._youtube_music = YouTubeMusicService(
             settings_root,

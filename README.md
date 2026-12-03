@@ -11,9 +11,9 @@ YouTube Music (with podcasts), your own music files and Apple Music inside Steam
 </div>
 
 > **Awesome Mix** (repository: Eternal-Mix) is a fork of [Now Playing](https://github.com/LoZazaMastro/Now-Playing)
-> 2.5.2 by Andrea Sgarro (LoZazaMastro), formerly published as "Now Playing Plus". It installs as its own Decky
-> plugin (folder `Awesome Mix`) and carries no Playhub release marker, so Playhub updates of the original never
-> overwrite it. Changes on top of Now Playing 2.5.2: YouTube Music playback fix (yt-dlp 2026.08.19, visionos client,
+> 2.5.2 by Andrea Sgarro (LoZazaMastro), formerly published as "Now Playing Plus", maintained by M2ljay (Eternal) for
+> Core. It installs as its own Decky plugin (folder `eternal-mix` since 1.2.0, shown as **Awesome Mix**) and carries no
+> Playhub release marker, so Playhub updates of the original never overwrite it. Changes on top of Now Playing 2.5.2: YouTube Music playback fix (yt-dlp 2026.08.19, visionos client,
 > stream probing), missing-stdlib fallbacks for Decky on Windows, podcasts in search and library with resume,
 > Continue listening and played marks, seeking and playback speed, play-on-select, an optional "Match Steam theme"
 > mode for the quick access panel, a chunked YouTube relay and steadier audio output. Awesome Mix then removed Spotify
@@ -29,11 +29,25 @@ YouTube Music (with podcasts), your own music files and Apple Music inside Steam
 shows the major version as a volume: 1.x.y is **Vol. 1**, 2.x.y is **Vol. 2**. The backend reads it through
 `mix_identity.py`, the interface through `src/version.ts`.
 
+## Moving from the "Awesome Mix" folder (1.1.x)
+
+Decky names a plugin's settings, data and log folders after the plugin folder (`homebrew/settings/<plugin folder>`),
+so a new folder name starts empty. Since 1.2.0 the plugin folder is `eternal-mix`. The first time it starts there,
+Awesome Mix copies, once, `homebrew/settings/Awesome Mix`, `homebrew/data/Awesome Mix` and
+`homebrew/logs/Awesome Mix` into the `eternal-mix` folders, except what it rebuilds or only needs while running: the
+YouTube Music sign-in browser profile, the YouTube Music response cache, the old migration marker and the old update
+downloads (`data/Awesome Mix/plugin-update`). The copy never moves, changes or deletes anything in the old folders,
+never overwrites a file that already exists in the new ones, and copies settings and data only into a folder that is
+still empty (logs are merged file by file). Files are copied as opaque bytes, never opened, parsed or logged. A
+marker, `homebrew/settings/eternal-mix/.eternal-mix-migration.json`, records `done`, `none` (nothing to copy) or
+`partial` (an error: the next start retries what did not finish). Remove the old **Awesome Mix** folder's plugin once
+the new one works; running both makes them compete for the same media helpers.
+
 ## Moving from Now Playing Plus
 
-Decky names a plugin's settings folder after the plugin folder (`homebrew/settings/<plugin folder>`), so the new
-folder name starts with empty settings. The first time Awesome Mix starts it copies, once, these entries from
-`homebrew/settings/Now Playing Plus` to `homebrew/settings/Awesome Mix`:
+When there is no `Awesome Mix` folder, the same first start copies, once, only these entries from
+`homebrew/settings/Now Playing Plus` to `homebrew/settings/eternal-mix` (Awesome Mix 1.0 and 1.1 copied the same
+list into `homebrew/settings/Awesome Mix`):
 
 - files: `source-behavior.json`, `local-music.json`, `local-music-library.json`, `youtube-music.json`,
   `youtube-music-library-cache.json`, `youtube-music-unavailable.json`, `artist-background-selections.json`,
@@ -43,9 +57,8 @@ folder name starts with empty settings. The first time Awesome Mix starts it cop
 
 `youtube-music.json` contains your YouTube Music sign-in and `artist-background-providers.json` your fanart.tv API
 key: they are copied as opaque files (never opened, parsed or logged) so you stay signed in. The copy never moves,
-changes or deletes anything in the old folder and never overwrites a file that already exists in the new one. A
-marker file (`.awesome-mix-migration.json`, listing the copied names) makes it run only once; if the copy fails it is
-retried at the next start.
+changes or deletes anything in the old folder and never overwrites a file that already exists in the new one. The
+marker above makes it run only once; if the copy fails it is retried at the next start.
 
 Not copied: Spotify settings, tokens and caches (`spotify-plus.json`, `spotify-*-cache`, and Spotify's
 artist-background store `artist-backgrounds`, `artist-background-cache.json`), the YouTube Music sign-in
@@ -162,11 +175,20 @@ Install Apple Music from the Microsoft Store and sign in there. Select **Apple M
 
 ## Installation
 
-Download the Eternal-Mix ZIP (top folder `Awesome Mix`) and choose **Decky → Settings → Developer → Install plugin from ZIP**. Awesome Mix is not distributed through the Playhub Plugin Store.
+Core installs Awesome Mix from the [Eternal-Mix releases](https://github.com/M2ljay/Eternal-Mix/releases)
+(`Eternal-Mix-<version>.zip`, top folder `eternal-mix`, with its `.sha256`). To install by hand, download that ZIP and
+choose **Decky → Settings → Developer → Install plugin from ZIP**. Awesome Mix is not distributed through the Playhub
+Plugin Store.
 
 ## Updates
 
-Awesome Mix updates itself from the `release` branch of
+**With Core** (Eternal Core installed for the Windows user, detected by the uninstall key Core writes,
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Playhub` with publisher `Eternal`), Core installs and
+updates Awesome Mix from the GitHub releases. The plugin then never checks or installs updates itself: **Settings →
+Updates** shows the installed volume and "Core installs and updates Awesome Mix", and the install check's reinstall
+says the same.
+
+**Without Core**, Awesome Mix updates itself from the `release` branch of
 [M2ljay/Eternal-Mix](https://github.com/M2ljay/Eternal-Mix/tree/release); no other source is ever used. Open
 **Settings → Updates**: it shows the installed volume and version, and **Check for updates** looks right now (otherwise
 the plugin reads the release branch at most every 6 hours). When a newer version is out, **Install Vol. N** appears
@@ -175,7 +197,7 @@ with its notes and size, and everything works with the controller.
 Installing asks for confirmation, then:
 
 1. The plugin downloads the installer and checks it against the published size and SHA-256, checks that it installs
-   into the `Awesome Mix` folder, and checks every file inside it against the file list it carries
+   into the `eternal-mix` folder (as **Awesome Mix**), and checks every file inside it against the file list it carries
    (`install-manifest.json`). If anything differs, nothing is installed and you are told why; if the update was
    published moments ago, try again in a few minutes.
 2. The plugin stops its helper programs (MediaBridge and any other program running from the plugin folder or its
@@ -185,7 +207,7 @@ Installing asks for confirmation, then:
    it and nothing changes.
 
 Your settings (YouTube Music sign-in, music library, artist backgrounds, fanart.tv key) live in
-`homebrew/settings/Awesome Mix`, outside the plugin folder, and are kept. If your Decky Loader cannot install plugins
+`homebrew/settings/eternal-mix`, outside the plugin folder, and are kept. If your Decky Loader cannot install plugins
 from a plugin, the install button is greyed out; install the ZIP from the `release` branch by hand instead.
 
 ### Install check
@@ -214,10 +236,19 @@ npm run build          # translations check, strict type check, rollup -> dist/i
 npm test               # node + python unit tests
 npm run check:python   # py_compile + frozen-runtime regression suite (incl. Decky v3.3.1's exact stdlib)
 npm run check:steam    # source/bundle parity + Steam UI fixtures
-python scripts/package-release.py --output-dir release   # Decky installer ZIP + project ZIP
+python scripts/package-release.py --output-dir release   # Eternal-Mix-<version>.zip (+ .sha256) + project ZIP
 ```
 
-### Publishing an update
+### Publishing a release (Core)
+
+1. Raise the version in `package.json` (`npm version minor --no-git-tag-version` also updates `package-lock.json`;
+   only `X.Y.Z`) and add `CHANGELOG_<version>.md`.
+2. Run the **Eternal release** workflow (`.github/workflows/eternal-release.yml`, Actions → Eternal release → Run
+   workflow) on the branch. It runs the checks above, packages `Eternal-Mix-<version>.zip` and its `.sha256`, and with
+   **publish_release** ticked creates the tag `v<version>` and publishes the GitHub release with both files. Core
+   installs and updates Awesome Mix from the latest published release. An existing tag is never reused.
+
+### Publishing an update to the release branch (without Core)
 
 1. Raise the version in `package.json` (`npm version patch --no-git-tag-version` also updates `package-lock.json`;
    only `X.Y.Z` versions are offered as updates) and add `CHANGELOG_<version>.md`. Its text after the first line

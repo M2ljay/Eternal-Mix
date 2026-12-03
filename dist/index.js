@@ -855,6 +855,7 @@ var en = {
 	update: {
 		title: "Updates",
 		installed: "Installed: {volume} ({version})",
+		managedByCore: "Core installs and updates Awesome Mix. Update it from Core.",
 		available: "{volume} ({version}) is available.",
 		installButton: "Install {volume} · {size} MB",
 		checkForUpdates: "Check for updates",
@@ -1211,6 +1212,7 @@ var it = {
 	update: {
 		title: "Aggiornamenti",
 		installed: "Installato: {volume} ({version})",
+		managedByCore: "Core installa e aggiorna Awesome Mix. Aggiornalo da Core.",
 		available: "È disponibile {volume} ({version}).",
 		installButton: "Installa {volume} · {size} MB",
 		checkForUpdates: "Cerca aggiornamenti",
@@ -1567,6 +1569,7 @@ var es = {
 	update: {
 		title: "Actualizaciones",
 		installed: "Instalado: {volume} ({version})",
+		managedByCore: "Core instala y actualiza Awesome Mix. Actualízalo desde Core.",
 		available: "{volume} ({version}) está disponible.",
 		installButton: "Instalar {volume} · {size} MB",
 		checkForUpdates: "Buscar actualizaciones",
@@ -1923,6 +1926,7 @@ var fr = {
 	update: {
 		title: "Mises à jour",
 		installed: "Installé : {volume} ({version})",
+		managedByCore: "Core installe et met à jour Awesome Mix. Mettez-le à jour depuis Core.",
 		available: "{volume} ({version}) est disponible.",
 		installButton: "Installer {volume} · {size} Mo",
 		checkForUpdates: "Rechercher des mises à jour",
@@ -2279,6 +2283,7 @@ var de = {
 	update: {
 		title: "Updates",
 		installed: "Installiert: {volume} ({version})",
+		managedByCore: "Core installiert und aktualisiert Awesome Mix. Aktualisiere es über Core.",
 		available: "{volume} ({version}) ist verfügbar.",
 		installButton: "{volume} installieren · {size} MB",
 		checkForUpdates: "Nach Updates suchen",
@@ -2635,6 +2640,7 @@ var ru = {
 	update: {
 		title: "Обновления",
 		installed: "Установлено: {volume} ({version})",
+		managedByCore: "Core устанавливает и обновляет Awesome Mix. Обновляйте его через Core.",
 		available: "Доступно {volume} ({version}).",
 		installButton: "Установить {volume} · {size} МБ",
 		checkForUpdates: "Проверить обновления",
@@ -2991,6 +2997,7 @@ var ja = {
 	update: {
 		title: "アップデート",
 		installed: "インストール済み: {volume} ({version})",
+		managedByCore: "Awesome Mix のインストールと更新は Core が行います。Core から更新してください。",
 		available: "{volume} ({version}) が利用可能です。",
 		installButton: "{volume} をインストール · {size} MB",
 		checkForUpdates: "アップデートを確認",
@@ -3347,6 +3354,7 @@ var ko = {
 	update: {
 		title: "업데이트",
 		installed: "설치됨: {volume} ({version})",
+		managedByCore: "Core가 Awesome Mix를 설치하고 업데이트합니다. Core에서 업데이트하세요.",
 		available: "{volume} ({version}) 업데이트가 있습니다.",
 		installButton: "{volume} 설치 · {size} MB",
 		checkForUpdates: "업데이트 확인",
@@ -3703,6 +3711,7 @@ var zh = {
 	update: {
 		title: "更新",
 		installed: "已安装：{volume} ({version})",
+		managedByCore: "Core 负责安装和更新 Awesome Mix。请通过 Core 更新。",
 		available: "{volume} ({version}) 可用。",
 		installButton: "安装 {volume} · {size} MB",
 		checkForUpdates: "检查更新",
@@ -4065,6 +4074,7 @@ var catalogs = {
 	update: {
 		title: "Atualizações",
 		installed: "Instalado: {volume} ({version})",
+		managedByCore: "O Core instala e atualiza o Awesome Mix. Atualize-o pelo Core.",
 		available: "{volume} ({version}) está disponível.",
 		installButton: "Instalar {volume} · {size} MB",
 		checkForUpdates: "Procurar atualizações",
@@ -7105,6 +7115,7 @@ const REASON_KEYS = {
     busy: "errorBusy",
     helpers_running: "errorHelpers",
     reinstall_unavailable: "errorReinstallUnavailable",
+    managed_by_core: "managedByCore",
 };
 function updateReasonKey(reason) {
     const key = String(reason ?? "");
@@ -7116,7 +7127,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.1.7";
+var version = "1.2.0";
 var packageInfo = {
 	version: version};
 
@@ -7210,7 +7221,8 @@ function UpdateSettingsPanel(props) {
             setBusy(false);
         }
     }
-    const offered = check?.ok && check.updateAvailable && check.version ? check : null;
+    const managedByCore = check?.ok === true && check.managedBy === "core";
+    const offered = !managedByCore && check?.ok && check.updateAvailable && check.version ? check : null;
     const offeredVolume = offered ? volumeLabel(offered.version ?? "") : "";
     const offeredSize = offered ? formatMegabytes(offered.size) : "";
     function confirmInstall() {
@@ -7221,7 +7233,7 @@ function UpdateSettingsPanel(props) {
     const buttonStyle = { width: "100%", minWidth: "100%", height: 46, minHeight: 46, marginBottom: 8, padding: 0, ...props.buttonStyle };
     const contentStyle = { width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "0 12px", boxSizing: "border-box", textAlign: "left", ...props.contentStyle };
     const noteStyle = { width: "100%", margin: "0 0 8px", color: "var(--mix-hint, rgba(255,255,255,0.62))", fontSize: "0.82em", lineHeight: 1.35, whiteSpace: "pre-line" };
-    return (SP_JSX.jsxs("div", { className: "npUpdateSettingsPanel", style: { width: "100%" }, children: [SP_JSX.jsx("div", { style: props.titleStyle, children: t.title }), SP_JSX.jsx("div", { style: noteStyle, children: formatTranslation(t.installed, { volume: PLUGIN_VOLUME, version: PLUGIN_VERSION }) }), offered && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { ...noteStyle, color: "#fff", boxShadow: "var(--mix-warn-bar, none)", paddingLeft: "var(--mix-warn-pad, 0)" }, children: formatTranslation(t.available, { volume: offeredVolume, version: offered.version ?? "" }) }), offered.notes ? SP_JSX.jsx("div", { style: { ...noteStyle, maxHeight: 160, overflowY: "auto" }, children: offered.notes }) : null, SP_JSX.jsx(DFL.DialogButton, { style: buttonStyle, disabled: busy || !router, onClick: confirmInstall, children: SP_JSX.jsxs("span", { style: contentStyle, children: [SP_JSX.jsx(FaDownload, {}), SP_JSX.jsx("span", { children: formatTranslation(t.installButton, { volume: offeredVolume, size: offeredSize }) })] }) }), !router ? SP_JSX.jsx("div", { style: noteStyle, children: t.unsupportedLoader }) : null] })), SP_JSX.jsx(DFL.DialogButton, { style: buttonStyle, disabled: busy, onClick: () => void refresh(true), children: SP_JSX.jsxs("span", { style: contentStyle, children: [SP_JSX.jsx(FaSyncAlt, { className: busy ? "npRestartSpin" : undefined }), SP_JSX.jsx("span", { children: t.checkForUpdates })] }) }), status ? (SP_JSX.jsx("div", { role: "status", style: { ...noteStyle, ...(status.error ? { color: "var(--mix-error-text, #ffb4a8)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" } : {}) }, children: status.text })) : null] }));
+    return (SP_JSX.jsxs("div", { className: "npUpdateSettingsPanel", style: { width: "100%" }, children: [SP_JSX.jsx("div", { style: props.titleStyle, children: t.title }), SP_JSX.jsx("div", { style: noteStyle, children: formatTranslation(t.installed, { volume: PLUGIN_VOLUME, version: PLUGIN_VERSION }) }), offered && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { ...noteStyle, color: "#fff", boxShadow: "var(--mix-warn-bar, none)", paddingLeft: "var(--mix-warn-pad, 0)" }, children: formatTranslation(t.available, { volume: offeredVolume, version: offered.version ?? "" }) }), offered.notes ? SP_JSX.jsx("div", { style: { ...noteStyle, maxHeight: 160, overflowY: "auto" }, children: offered.notes }) : null, SP_JSX.jsx(DFL.DialogButton, { style: buttonStyle, disabled: busy || !router, onClick: confirmInstall, children: SP_JSX.jsxs("span", { style: contentStyle, children: [SP_JSX.jsx(FaDownload, {}), SP_JSX.jsx("span", { children: formatTranslation(t.installButton, { volume: offeredVolume, size: offeredSize }) })] }) }), !router ? SP_JSX.jsx("div", { style: noteStyle, children: t.unsupportedLoader }) : null] })), managedByCore ? (SP_JSX.jsx("div", { style: noteStyle, children: t.managedByCore })) : (SP_JSX.jsx(DFL.DialogButton, { style: buttonStyle, disabled: busy, onClick: () => void refresh(true), children: SP_JSX.jsxs("span", { style: contentStyle, children: [SP_JSX.jsx(FaSyncAlt, { className: busy ? "npRestartSpin" : undefined }), SP_JSX.jsx("span", { children: t.checkForUpdates })] }) })), status ? (SP_JSX.jsx("div", { role: "status", style: { ...noteStyle, ...(status.error ? { color: "var(--mix-error-text, #ffb4a8)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" } : {}) }, children: status.text })) : null] }));
 }
 
 // Pure helpers for the install check banner (kept free of imports so tests can load it).

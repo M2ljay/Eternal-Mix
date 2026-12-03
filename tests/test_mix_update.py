@@ -16,7 +16,7 @@ import mix_update  # noqa: E402
 from mix_update import UpdateError  # noqa: E402
 
 
-def installer_zip(version="1.0.1", folder="Awesome Mix", name="Awesome Mix", extra=None, drop=(),
+def installer_zip(version="1.0.1", folder="eternal-mix", name="Awesome Mix", extra=None, drop=(),
                   manifest=True, manifest_version=None, tamper=None):
     """A minimal installer. ``tamper`` (rel, text) replaces a file after the manifest was made."""
     buffer = io.BytesIO()
@@ -154,32 +154,47 @@ class VerificationTests(unittest.TestCase):
             mix_update.verify_download(len(self.data), "0" * 64, self.manifest)
         self.assertEqual(caught.exception.reason, mix_update.HASH_MISMATCH)
 
-    def test_layout_keeps_the_awesome_mix_folder(self):
+    def test_layout_keeps_the_eternal_mix_folder(self):
         cases = {
             "other top folder": installer_zip(folder="Now Playing"),
+            "old Awesome Mix folder": installer_zip(folder="Awesome Mix"),
             "other plugin name": installer_zip(name="Now Playing"),
             "other version": installer_zip(version="1.0.2"),
             "second top folder": installer_zip(extra=["Other/plugin.json"]),
-            "traversal": installer_zip(extra=["Awesome Mix/../evil.py"]),
+            "traversal": installer_zip(extra=["eternal-mix/../evil.py"]),
             "missing main.py": installer_zip(drop=("main.py",)),
             "missing bundle": installer_zip(drop=("dist/index.js",)),
             "not a zip": b"not a zip",
             "no install manifest": installer_zip(manifest=False),
             "install manifest of another version": installer_zip(manifest_version="1.0.0"),
             "file changed after the manifest": installer_zip(tamper=("main.py", "# other backend\n")),
-            "file not in the manifest": installer_zip(extra=["Awesome Mix/vendor/stray.py"]),
+            "file not in the manifest": installer_zip(extra=["eternal-mix/vendor/stray.py"]),
         }
         for label, data in cases.items():
             with self.subTest(label), self.assertRaises(UpdateError) as caught:
                 mix_update.verify_installer_layout(self.write(data), "1.0.1")
             self.assertEqual(caught.exception.reason, mix_update.LAYOUT_INVALID)
 
-    def test_layout_folder_is_plugin_json_name(self):
+    def test_layout_folder_is_the_package_name_and_plugin_json_keeps_the_display_name(self):
         plugin = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(mix_update.PLUGIN_FOLDER, plugin["name"])
+        package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(mix_update.PLUGIN_FOLDER, "eternal-mix")
+        self.assertEqual(mix_update.PLUGIN_FOLDER, package["name"])
+        self.assertEqual(mix_update.PLUGIN_NAME, plugin["name"])
+
 
     def test_file_artifact(self):
         self.assertEqual(mix_update.file_artifact(r"C:\x\a.zip"), r"file://C:\x\a.zip")
+
+
+class CoreTests(unittest.TestCase):
+    def test_core_is_never_detected_off_windows(self):
+        if os.name != "nt":
+            self.assertFalse(mix_update.core_manages_updates())
+
+    def test_core_key_is_the_one_cores_installer_writes(self):
+        self.assertEqual(mix_update.CORE_UNINSTALL_KEY, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Playhub")
+        self.assertEqual(mix_update.CORE_PUBLISHER, "Eternal")
 
 
 class ChannelTests(unittest.TestCase):
@@ -188,9 +203,11 @@ class ChannelTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.staging = os.path.join(self.directory.name, "plugin-update")
         self.now = 1_000_000.0
+        self.core = False
 
     def channel(self, transport, current="1.0.0"):
-        return mix_update.UpdateChannel(current, self.staging, transport, clock=lambda: self.now)
+        return mix_update.UpdateChannel(current, self.staging, transport, clock=lambda: self.now,
+                                        managed_by_core=lambda: self.core)
 
     def downloads(self):
         folder = os.path.join(self.staging, "download")
@@ -238,7 +255,7 @@ class ChannelTests(unittest.TestCase):
         path = result["artifact"][len("file://"):]
         self.assertEqual(Path(path).read_bytes(), data)
         self.assertEqual(result["sha256"], hashlib.sha256(data).hexdigest())
-        self.assertEqual(self.downloads(), ["Eternal-Mix-decky_Installer-1.0.1.zip"])
+        self.assertEqual(self.downloads(), ["Eternal-Mix-1.0.1.zip"])
 
     def test_prepare_refusals_leave_nothing_behind(self):
         data = installer_zip()
@@ -270,7 +287,7 @@ class ChannelTests(unittest.TestCase):
         transport.manifest, transport.artifact = manifest_for(newer, version="1.0.2"), newer
         result = channel.prepare()
         self.assertEqual((result["ok"], result["version"]), (True, "1.0.2"))
-        self.assertEqual(self.downloads(), ["Eternal-Mix-decky_Installer-1.0.2.zip"])
+        self.assertEqual(self.downloads(), ["Eternal-Mix-1.0.2.zip"])
 
     def test_reinstall_accepts_the_installed_version_only_when_asked(self):
         data = installer_zip(version="1.0.1")
@@ -279,6 +296,21 @@ class ChannelTests(unittest.TestCase):
         result = self.channel(FakeTransport(manifest_for(data), data), current="1.0.1").prepare(reinstall=True)
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["version"], "1.0.1")
+
+    def test_under_core_nothing_is_checked_or_staged(self):
+        data = installer_zip()
+        transport = FakeTransport(manifest_for(data), data)
+        channel = self.channel(transport)
+        self.core = True
+        answer = channel.check(True)
+        self.assertEqual(answer["managedBy"], "core")
+        self.assertTrue(answer["ok"])
+        self.assertFalse(answer["updateAvailable"])
+        for result in (channel.prepare(), channel.prepare(reinstall=True)):
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["reason"], mix_update.MANAGED_BY_CORE)
+        self.assertEqual((transport.reads, transport.downloads), (0, 0))
+        self.assertFalse(os.path.exists(self.staging))
 
     def test_reinstall_never_goes_back(self):
         data = installer_zip(version="1.0.1")

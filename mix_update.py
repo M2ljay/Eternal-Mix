@@ -1,8 +1,15 @@
-"""Self-update channel for Awesome Mix.
+"""Self-update channel for Awesome Mix, used only where Eternal Core is absent.
+
+Core installs and updates Awesome Mix from the GitHub releases of M2ljay/Eternal-Mix
+(Eternal-Mix-<version>.zip and its .sha256). Where Core is installed
+(``core_manages_updates``: the per-user uninstall key Core writes, with publisher
+"Eternal"), this channel answers that Core manages updates, never touches the
+network and refuses to stage anything, so the plugin never updates itself
+behind Core's back. Without Core it works as before:
 
 A ``release`` branch on github.com/M2ljay/Eternal-Mix holds two files:
 
-* ``awesome-mix.zip`` - the Decky installer zip (one top folder, ``Awesome Mix``)
+* ``awesome-mix.zip`` - the Decky installer zip (one top folder, ``eternal-mix``)
 * ``update.json``     - ``{"version", "sha256", "size", "notes", "url"}``
 
 ``check`` reads update.json (at most every CHECK_INTERVAL_SECONDS unless forced)
@@ -15,7 +22,9 @@ which asks the user, checks the SHA-256 again and replaces the plugin folder.
 Decky extracts the zip into its plugins folder as is, so the zip's top folder
 becomes the plugin folder, and Decky keys the settings folder by that name
 (homebrew/settings/<folder>). The layout check therefore insists on the top
-folder ``Awesome Mix``: an update can never move the user's settings.
+folder ``eternal-mix`` (since the Eternal release; legacy_migration copies the older
+"Awesome Mix" folders once) and a plugin.json named ``Awesome Mix``: an update
+can never move the user's settings.
 
 Every release zip also carries ``install-manifest.json`` (mix_install_check):
 the layout check refuses a zip whose files do not match their own manifest, and
@@ -50,7 +59,14 @@ RELEASE_BASE_URL = f"https://raw.githubusercontent.com/{RELEASE_REPO}/{RELEASE_B
 MANIFEST_URL = RELEASE_BASE_URL + "update.json"
 ARTIFACT_NAME = "awesome-mix.zip"
 ARTIFACT_URL = RELEASE_BASE_URL + ARTIFACT_NAME
-PLUGIN_FOLDER = mix_identity.DISPLAY_NAME
+# The install folder (the zip's top folder) and the name Decky shows (plugin.json).
+PLUGIN_FOLDER = mix_identity.PACKAGE_NAME
+PLUGIN_NAME = mix_identity.DISPLAY_NAME
+
+# Eternal Core's installer writes this per-user uninstall key ("Playhub" is
+# Core's internal identifier) with the publisher "Eternal" (EternalRelease.MakerName).
+CORE_UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Playhub"
+CORE_PUBLISHER = "Eternal"
 
 CHECK_INTERVAL_SECONDS = 6 * 60 * 60
 MAX_MANIFEST_BYTES = 64 * 1024
@@ -76,6 +92,22 @@ BUSY = "busy"
 # mode) this module itself could not be imported.
 HELPERS_RUNNING = "helpers_running"
 REINSTALL_UNAVAILABLE = "reinstall_unavailable"
+# Eternal Core is installed: it installs and updates the plugin.
+MANAGED_BY_CORE = "managed_by_core"
+
+
+def core_manages_updates() -> bool:
+    """True when Eternal Core is installed for this Windows user. Never raises."""
+    if os.name != "nt":
+        return False
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CORE_UNINSTALL_KEY) as key:
+            publisher, _kind = winreg.QueryValueEx(key, "Publisher")
+        return str(publisher or "").strip() == CORE_PUBLISHER
+    except Exception:
+        return False
 
 
 class UpdateError(Exception):
@@ -160,15 +192,15 @@ def verify_download(size: int, sha256: str, manifest: Dict[str, Any]) -> None:
 
 
 def verify_installer_layout(path: str, version: str) -> None:
-    """Raise LAYOUT_INVALID unless the zip installs into ``Awesome Mix`` as ``version``.
+    """Raise LAYOUT_INVALID unless the zip installs into ``eternal-mix`` as ``version``.
 
-    Every entry must sit under the one top folder ``Awesome Mix/`` (no absolute
+    Every entry must sit under the one top folder ``eternal-mix/`` (no absolute
     or ``..`` paths), and that folder's plugin.json must be named ``Awesome Mix``
     and its package.json must carry ``version``. Its install-manifest.json must
     list exactly the zip's other files, with matching sizes and SHA-256 hashes.
     """
     def bad(message: str) -> UpdateError:
-        return UpdateError(LAYOUT_INVALID, f"The update is not a valid {PLUGIN_FOLDER} installer: {message}")
+        return UpdateError(LAYOUT_INVALID, f"The update is not a valid {PLUGIN_NAME} installer: {message}")
 
     prefix = PLUGIN_FOLDER + "/"
     try:
@@ -190,8 +222,8 @@ def verify_installer_layout(path: str, version: str) -> None:
         raise
     except (zipfile.BadZipFile, OSError, ValueError, KeyError) as exc:
         raise bad(str(exc)) from exc
-    if not isinstance(plugin, dict) or plugin.get("name") != PLUGIN_FOLDER:
-        raise bad(f"plugin.json is not named {PLUGIN_FOLDER!r}")
+    if not isinstance(plugin, dict) or plugin.get("name") != PLUGIN_NAME:
+        raise bad(f"plugin.json is not named {PLUGIN_NAME!r}")
     if not isinstance(package, dict) or package.get("version") != version:
         raise bad(f"package.json is not version {version}")
 
@@ -294,8 +326,10 @@ class UpdateChannel:
         transport: Any,
         clock: Callable[[], float] = time.time,
         log: Callable[[str], None] = lambda _message: None,
+        managed_by_core: Callable[[], bool] = core_manages_updates,
     ) -> None:
         self.current = current_version
+        self._managed_by_core = managed_by_core
         self.staging_dir = staging_dir
         self._transport = transport
         self._clock = clock
@@ -310,7 +344,13 @@ class UpdateChannel:
         return os.path.join(self.staging_dir, "state.json")
 
     def check(self, force: bool = False) -> Dict[str, Any]:
-        """``{ok: True, current, updateAvailable, version?, notes?, size?, checkedAt}`` or a failure."""
+        """``{ok: True, current, updateAvailable, version?, notes?, size?, checkedAt}`` or a failure.
+
+        Under Eternal Core: ``{ok: True, current, updateAvailable: False, managedBy: "core"}``
+        without any network request.
+        """
+        if self._core_present():
+            return {"ok": True, "current": self.current, "updateAvailable": False, "checkedAt": None, "managedBy": "core"}
         if not self._lock.acquire(blocking=False):
             return self._failure(UpdateError(BUSY, "An update check or download is already running."))
         try:
@@ -333,7 +373,10 @@ class UpdateChannel:
         ``file://`` path Decky's installer reads, or a failure. Nothing is handed
         on unless size, SHA-256 and layout all match. With ``reinstall`` the
         published version may equal the installed one (never be older).
+        Refused with MANAGED_BY_CORE under Eternal Core.
         """
+        if self._core_present():
+            return self._failure(UpdateError(MANAGED_BY_CORE, "Core installs and updates Awesome Mix."))
         if not self._lock.acquire(blocking=False):
             return self._failure(UpdateError(BUSY, "An update check or download is already running."))
         try:
@@ -346,7 +389,7 @@ class UpdateChannel:
             download_dir = os.path.join(self.staging_dir, "download")
             os.makedirs(download_dir, exist_ok=True)
             self._clear_downloads(download_dir)
-            dest = os.path.join(download_dir, f"Eternal-Mix-decky_Installer-{manifest['version']}.zip")
+            dest = os.path.join(download_dir, f"Eternal-Mix-{manifest['version']}.zip")
             part = dest + ".part"
             try:
                 self._transport.download(f"{manifest['url']}?t={int(self._clock())}", part, manifest["size"])
@@ -376,6 +419,12 @@ class UpdateChannel:
         self._checked_at = now
         self._save_state()
         return manifest
+
+    def _core_present(self) -> bool:
+        try:
+            return bool(self._managed_by_core())
+        except Exception:
+            return False
 
     def _answer(self) -> Dict[str, Any]:
         manifest = self._manifest or {}

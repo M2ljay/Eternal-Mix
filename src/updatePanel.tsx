@@ -1,10 +1,13 @@
 // Settings section for the self-update channel (mix_update.py).
 //
+// Under Eternal Core the backend answers managedBy "core": Core installs and
+// updates the plugin from its GitHub releases, so the panel only says so.
+//
 // The backend downloads the newest build and refuses it unless its size, SHA-256
 // and layout match update.json, stops its helper programs (installHandoff.ts),
 // and the verified file is then handed to Decky Loader's own installer (the route its store uses):
-// Decky asks once more, checks the SHA-256 again, replaces the "Awesome Mix"
-// folder and reloads the plugin. Settings live in homebrew/settings/Awesome Mix,
+// Decky asks once more, checks the SHA-256 again, replaces the plugin folder
+// (eternal-mix) and reloads the plugin. Settings live in homebrew/settings/eternal-mix,
 // outside the plugin folder, and are kept.
 import { ConfirmModal, DialogButton, showModal } from "@decky/ui";
 import { CSSProperties, useEffect, useState } from "react";
@@ -76,7 +79,8 @@ export function UpdateSettingsPanel(props: {
     }
   }
 
-  const offered = check?.ok && check.updateAvailable && check.version ? check : null;
+  const managedByCore = check?.ok === true && check.managedBy === "core";
+  const offered = !managedByCore && check?.ok && check.updateAvailable && check.version ? check : null;
   const offeredVolume = offered ? volumeLabel(offered.version ?? "") : "";
   const offeredSize = offered ? formatMegabytes(offered.size) : "";
 
@@ -118,12 +122,16 @@ export function UpdateSettingsPanel(props: {
           {!router ? <div style={noteStyle}>{t.unsupportedLoader}</div> : null}
         </>
       )}
-      <DialogButton style={buttonStyle} disabled={busy} onClick={() => void refresh(true)}>
-        <span style={contentStyle}>
-          <FaSyncAlt className={busy ? "npRestartSpin" : undefined} />
-          <span>{t.checkForUpdates}</span>
-        </span>
-      </DialogButton>
+      {managedByCore ? (
+        <div style={noteStyle}>{t.managedByCore}</div>
+      ) : (
+        <DialogButton style={buttonStyle} disabled={busy} onClick={() => void refresh(true)}>
+          <span style={contentStyle}>
+            <FaSyncAlt className={busy ? "npRestartSpin" : undefined} />
+            <span>{t.checkForUpdates}</span>
+          </span>
+        </DialogButton>
+      )}
       {status ? (
         <div role="status" style={{ ...noteStyle, ...(status.error ? { color: "var(--mix-error-text, #ffb4a8)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" } : {}) }}>
           {status.text}

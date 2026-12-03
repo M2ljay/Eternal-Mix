@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Build the self-update files for the ``release`` branch.
 
+The release branch is the update channel only where Eternal Core is absent; Core
+installs and updates Awesome Mix from GitHub releases (.github/workflows/eternal-release.yml).
+
 Usage:
   python scripts/make-update-release.py --output-dir OUT [--notes TEXT] [--release-clone DIR] [--skip-build]
 
 Runs ``npm run build`` (unless --skip-build) and scripts/package-release.py,
 then writes:
 
-  OUT/awesome-mix.zip   the Decky installer zip (top folder "Awesome Mix")
+  OUT/awesome-mix.zip   the Decky installer zip (top folder "eternal-mix")
   OUT/update.json       {"version", "sha256", "size", "notes", "url"}
 
 and checks both exactly as the plugin will (mix_update.decode_manifest,
@@ -62,7 +65,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="eternal-mix-release-") as temporary:
         subprocess.run([sys.executable, str(ROOT / "scripts" / "package-release.py"), "--output-dir", temporary],
                        check=True)
-        built = Path(temporary) / f"Eternal-Mix-decky_Installer-{version}.zip"
+        built = Path(temporary) / f"Eternal-Mix-{version}.zip"
         zip_path = output / mix_update.ARTIFACT_NAME
         shutil.copyfile(built, zip_path)
 

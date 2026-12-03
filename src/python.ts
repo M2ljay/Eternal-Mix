@@ -628,6 +628,8 @@ export type PluginUpdateCheck =
       version?: string;
       notes?: string;
       size?: number;
+      /** "core" when Eternal Core installs and updates the plugin (mix_update.core_manages_updates). */
+      managedBy?: "core";
     }
   | PluginUpdateFailure;
 

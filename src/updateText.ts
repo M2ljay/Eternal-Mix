@@ -15,6 +15,7 @@ const REASON_KEYS = {
   busy: "errorBusy",
   helpers_running: "errorHelpers",
   reinstall_unavailable: "errorReinstallUnavailable",
+  managed_by_core: "managedByCore",
 } as const;
 
 export type UpdateReasonKey = (typeof REASON_KEYS)[keyof typeof REASON_KEYS] | "errorUnknown";

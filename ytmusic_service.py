@@ -1590,6 +1590,57 @@ class YouTubeMusicService:
                 result = {"tracks": self._normalize_many(songs.get("results") or [], "track"), "mode": "top", "playlistId": ""}
         return self._without_unavailable(result)
 
+    @staticmethod
+    def _watch_id(value: Any) -> str:
+        return re.sub(r"[^A-Za-z0-9_-]", "", str(value or ""))[:64]
+
+    def get_up_next(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        """More songs after the queue, as YouTube Music's "Up next": {"tracks", "playlistId"}.
+
+        request: {"videoId": the last queued song, "playlistId": the watch playlist to
+        continue (a song radio RDAMVM..., a radio already returned, or an album or
+        playlist id with "radio": true for its radio), "exclude": ids already queued}.
+        Only songs not in `exclude` are returned. When that watch playlist has nothing
+        new, the last song's own radio (RDAMVM + id) is tried. Never returns episodes.
+        """
+        request = request if isinstance(request, dict) else {}
+        video_id = self._watch_id(request.get("videoId"))
+        playlist_id = self._watch_id(request.get("playlistId"))
+        if playlist_id.startswith("VL"):
+            playlist_id = playlist_id[2:]
+        radio = bool(request.get("radio")) and bool(playlist_id)
+        raw_exclude = request.get("exclude") if isinstance(request.get("exclude"), list) else []
+        exclude = {self._watch_id(entry) for entry in raw_exclude[:1000]} - {""}
+        if not video_id and not playlist_id:
+            raise RuntimeError("Invalid YouTube Music item")
+        client = self._independent_client_for_request()
+        song_radio = "RDAMVM" + video_id if video_id else ""
+        attempts = [(video_id, playlist_id or song_radio, radio)]
+        if song_radio and (playlist_id or song_radio) != song_radio:
+            attempts.append((video_id, song_radio, False))
+        for attempt_video, attempt_playlist, attempt_radio in attempts:
+            try:
+                with self._request_context(client):
+                    value = client.get_watch_playlist(videoId=attempt_video or None, playlistId=attempt_playlist or None,
+                                                      limit=50, radio=attempt_radio)
+            except Exception as exc:
+                self._log(f"YouTube Music up next {attempt_playlist} unavailable: {exc}")
+                continue
+            raw = value.get("tracks") if isinstance(value, dict) else []
+            tracks = self._without_unavailable(self._normalize_many([self._watch_track(entry) for entry in raw or []], "track"))
+            fresh: List[Dict[str, Any]] = []
+            seen = set(exclude)
+            for track in tracks:
+                track_id = str(track.get("videoId") or track.get("id") or "")
+                if not track_id or track_id in seen or track.get("isPodcast"):
+                    continue
+                seen.add(track_id)
+                fresh.append(track)
+            if fresh:
+                returned = self._watch_id((value or {}).get("playlistId")) or attempt_playlist
+                return {"tracks": fresh, "playlistId": returned}
+        return {"tracks": [], "playlistId": playlist_id or song_radio}
+
     def get_library(self, section: str, max_items: int = 100) -> Dict[str, Any]:
         if not self._has_auth():
             return {"artists": {"items": []}} if section == "artists" else {"items": []}
@@ -1705,6 +1756,9 @@ class YouTubeMusicService:
                 with self._request_context(client):
                     value = client.get_album(item_id)
                 item = self.normalize_item({**value, "browseId": item_id, "resultType": "album"})
+                if isinstance(item, dict) and isinstance(value, dict) and value.get("audioPlaylistId"):
+                    # The album's own watch playlist: its radio continues after the last track.
+                    item["playlistId"] = str(value.get("audioPlaylistId") or "")
                 cover = item.get("images") if isinstance(item, dict) else []
                 tracks = backfill_cover(self._normalize_many(value.get("tracks") if isinstance(value, dict) else [], "track"), cover or [])
                 return {"kind": kind, "item": item, "tracks": tracks, "albums": [], "unavailableCount": self._greyed_count(value.get("tracks") if isinstance(value, dict) else [])}

@@ -321,6 +321,10 @@ export function youtubeMusicGetSpeedDialQueue(item: object): Promise<ApiResult<{
   return call<[item: object], ApiResult<{ tracks: any[]; mode: string; playlistId: string }>>("youtube_music_get_speed_dial_queue", item);
 }
 
+export function youtubeMusicGetUpNext(request: { videoId: string; playlistId: string; radio: boolean; exclude: string[] }): Promise<ApiResult<{ tracks: any[]; playlistId: string }>> {
+  return call<[request: object], ApiResult<{ tracks: any[]; playlistId: string }>>("youtube_music_get_up_next", request);
+}
+
 export type SoundtrackCandidate = {
   type: "album" | "playlist";
   id: string;

@@ -3417,7 +3417,7 @@ function Content() {
   };
   const resumeLast = () => {
     if (!lastPlayed) return;
-    if (activeServiceKey === "youtubeMusic") void playYouTubeMusicTracks([lastPlayed.track], 0);
+    if (activeServiceKey === "youtubeMusic") void playYouTubeMusicTracks([lastPlayed.track], 0, "song");
     else if (activeServiceKey === "localMusic") void localAudioPlayer.playItems([lastPlayed.track], 0).catch(() => undefined);
     else void runAction(() => playPauseAction());
   };

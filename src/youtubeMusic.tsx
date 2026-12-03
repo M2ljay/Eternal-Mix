@@ -31,6 +31,7 @@ import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } f
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE_ROOT_CSS } from "./corePalette";
 import { steppedVolume } from "./volumeStep";
+import { createUpNext, startPlan, type PickKind, type UpNextFetcher } from "./upNext";
 
 // YouTube red outside the Core theme; Core's crimson inside it.
 const YOUTUBE_RED = "var(--mix-accent, #ff0033)";
@@ -164,11 +165,20 @@ function prefetchTrack(item: any) {
   }, 90);
 }
 
-async function playItems(items: any[], index = 0) {
-  const tracks = items.filter((item) => itemType(item) === "track" && String(item?.videoId ?? item?.id ?? "").trim());
-  if (!tracks.length) return;
-  const selectedIndex = Math.max(0, Math.min(index, tracks.length - 1));
-  const selected = tracks[selectedIndex];
+const fetchUpNext: UpNextFetcher = async (request) => {
+  const result = await python.youtubeMusicGetUpNext(request);
+  return result?.ok ? (result.data ?? null) : null;
+};
+
+/**
+ * Play a pick. "song": that song, then its radio, without end (YouTube Music's Up next).
+ * "list": the list in its order from the pick, then the collection's radio (or the last
+ * song's). Podcast episodes play as before, with nothing after them.
+ */
+async function playItems(items: any[], index = 0, pick: PickKind = "list", collectionPlaylistId = "") {
+  const plan = startPlan(items, index, pick, collectionPlaylistId);
+  if (!plan.tracks.length) return;
+  const selected = plan.tracks[plan.index];
   const videoId = String(selected?.videoId ?? selected?.id ?? "").trim();
   try {
     // Resolve the new stream while the current source is still audible. Once the
@@ -179,13 +189,13 @@ async function playItems(items: any[], index = 0) {
       if (!prepared?.ok || !prepared.data?.url) throw new Error(String(prepared?.error ?? "YouTube Music stream is unavailable"));
     }
     await python.pauseExternalPlayback().catch(() => false);
-    await localAudioPlayer.playItems(tracks, selectedIndex);
+    await localAudioPlayer.playItems(plan.tracks, plan.index, plan.context ? createUpNext(plan.context, fetchUpNext) : null);
   } catch (error) {
     notifyError(error);
   }
 }
 
-/** Queue a whole album or playlist from its first track, in its own (release) order. */
+/** Queue a whole album or playlist from its first track, in its own (release) order, then its radio. */
 export async function playYouTubeMusicCollection(kind: "album" | "playlist", id: string): Promise<boolean> {
   try {
     const result = await python.youtubeMusicGetDetail(kind, id);
@@ -193,7 +203,7 @@ export async function playYouTubeMusicCollection(kind: "album" | "playlist", id:
     const tracks = (Array.isArray(result.data?.tracks) ? result.data.tracks : [])
       .filter((item: any) => itemType(item) === "track" && String(item?.videoId ?? item?.id ?? "").trim());
     if (!tracks.length) return false;
-    await playItems(tracks, 0);
+    await playItems(tracks, 0, "list", collectionWatchId(kind, id, result.data));
     return true;
   } catch (error) {
     notifyError(error);
@@ -201,11 +211,18 @@ export async function playYouTubeMusicCollection(kind: "album" | "playlist", id:
   }
 }
 
-/** Play prepared tracks (a radio queue, a show's episodes) from one of them. */
-export async function playYouTubeMusicTracks(tracks: any[], index = 0): Promise<boolean> {
+/** An album's or playlist's watch playlist id (its radio follows it); "" when unknown. */
+function collectionWatchId(kind: string, id: string, data: any): string {
+  if (kind === "album") return String(data?.item?.playlistId ?? "");
+  if (kind === "playlist" && !data?.item?.isPodcast) return String(id ?? "");
+  return "";
+}
+
+/** Play prepared tracks (a radio queue, a show's episodes) from one of them, then Up next. */
+export async function playYouTubeMusicTracks(tracks: any[], index = 0, pick: PickKind = "list", playlistId = ""): Promise<boolean> {
   const playable = (Array.isArray(tracks) ? tracks : []).filter((item: any) => itemType(item) === "track" && String(item?.videoId ?? item?.id ?? "").trim());
   if (!playable.length) return false;
-  await playItems(playable, Math.max(0, Math.min(index, playable.length - 1)));
+  await playItems(playable, Math.max(0, Math.min(index, playable.length - 1)), pick, playlistId);
   return true;
 }
 
@@ -581,14 +598,14 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
 
   const openDetail = (item: any) => {
     const kind = itemType(item);
-    if (kind === "track") { void playItems([item]); return; }
+    if (kind === "track") { void playItems([item], 0, "song"); return; }
     if (kind !== "album" && kind !== "playlist" && kind !== "artist") return;
     const next = { kind, id: String(item.id), title: String(item.name ?? t.untitled) };
     void run(() => python.youtubeMusicGetDetail(kind, next.id), (data) => setDetail({ ...next, data }));
   };
 
   const rowSubtitle = (item: any) => { const status = episodeStatus(t, item); return status ? `${status.label} · ${artistText(item)}` : artistText(item); };
-  const renderRows = (items: any[], tracksAsQueue = false) => items.map((item, index) => <MediaRow key={`${item?.type}-${item?.id}-${index}`} item={item} subtitle={rowSubtitle(item)} roundImage={itemType(item) === "artist"} onFocus={() => prefetchTrack(item)} onActivate={() => tracksAsQueue && itemType(item) === "track" ? void playItems(items, index) : openDetail(item)} />);
+  const renderRows = (items: any[], tracksAsQueue = false, pick: PickKind = "list", playlistId = "") => items.map((item, index) => <MediaRow key={`${item?.type}-${item?.id}-${index}`} item={item} subtitle={rowSubtitle(item)} roundImage={itemType(item) === "artist"} onFocus={() => prefetchTrack(item)} onActivate={() => tracksAsQueue && itemType(item) === "track" ? void playItems(items, index, pick, playlistId) : openDetail(item)} />);
   const empty = () => (!loading ? <div style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }}>{t.nothingHere}</div> : null);
   const label = (text: string) => <div className="amLabel" style={{ margin: `${u(18)} 0 ${u(8)}` }}>{text}</div>;
 
@@ -599,6 +616,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
     const tracks = Array.isArray(detail.data.tracks) ? detail.data.tracks : [];
     const albums = Array.isArray(detail.data.albums) ? detail.data.albums : [];
     const primaryArtist = Array.isArray(item?.artists) ? item.artists.find((a: any) => a?.id) : null;
+    const watchId = collectionWatchId(detail.kind, detail.id, detail.data);
     return <>
       <div style={{ display: "flex", gap: u(16), padding: u(14), background: CORE.gunmetal, marginBottom: u(10) }}>
         <MediaArtwork url={imageUrl(item)} size={64} round={false} />
@@ -609,10 +627,10 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
         </div>
       </div>
       <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>
-        {tracks.length ? <CoreRow icon={<FiPlay />} label={t.play} chevron={false} onActivate={() => void playItems(tracks)} /> : null}
+        {tracks.length ? <CoreRow icon={<FiPlay />} label={t.play} chevron={false} onActivate={() => void playItems(tracks, 0, "list", watchId)} /> : null}
         {detail.kind === "album" && primaryArtist ? <CoreRow icon={<FiUser />} label={t.artist} onActivate={() => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" })} /> : null}
       </Focusable>
-      {tracks.length ? <>{label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks)}{renderRows(tracks, true)}</> : null}
+      {tracks.length ? <>{label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks)}{renderRows(tracks, true, "list", watchId)}</> : null}
       {unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: u(13) }}>{unavailableNote(t, detail.data)}</div> : null}
       {albums.length ? <>{label(t.albumsAndSingles)}{renderRows(albums)}</> : null}
       {!tracks.length && !albums.length ? empty() : null}
@@ -626,7 +644,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
       <div style={{ height: u(8) }} />
       <CoreRow icon={<FiSearch />} label={t.search} chevron={false} onActivate={searchNow} />
     </div>
-    {SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? <div key={key}>{label(String((t as any)[key]))}{renderRows(items, isTrackListSection(key))}</div> : null; })}
+    {SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? <div key={key}>{label(String((t as any)[key]))}{renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")}</div> : null; })}
     {searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }}>{t.noResults}</div> : null}
   </>;
 
@@ -867,7 +885,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
 
   const openDetail = (item: any) => {
     const kind = itemType(item);
-    if (kind === "track") { void playItems([item]); return; }
+    if (kind === "track") { void playItems([item], 0, "song"); return; }
     if (kind !== "album" && kind !== "playlist" && kind !== "artist") return;
     const next = { kind, id: String(item.id), title: String(item.name ?? t.untitled) };
     void run(() => python.youtubeMusicGetDetail(kind, next.id), (data) => {
@@ -892,7 +910,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   const heroSub = hasCurrent ? [shownCurrent.artist, currentAlbum?.name].filter(Boolean).join(" · ") : [lastPlayed?.artist, lastPlayed?.album].filter(Boolean).join(" · ");
   // Resume: the last song's length, and its saved position when one is known (episodes).
   const resumeTimes = resumeTiming(lastPlayed, lastPlayed?.isPodcast ? podcastProgress(lastPlayed.track) : null);
-  const resume = () => { if (lastPlayed) void playYouTubeMusicTracks([lastPlayed.track], 0); };
+  const resume = () => { if (lastPlayed) void playYouTubeMusicTracks([lastPlayed.track], 0, "song"); };
   const playPause = () => { if (hasCurrent) void localAudioPlayer.command("play_pause"); else resume(); };
   const hero = () => <Focusable className="npYtmHero" flow-children="horizontal" style={{ display: "grid", gridTemplateColumns: `${u(386)} minmax(0,1fr) ${u(238)}`, columnGap: u(44), alignItems: "stretch", height: u(450), padding: u(32), background: CORE.gunmetal }}>
     <Focusable className="amFocus amIcon npYtmCoverButton" noFocusRing role="button" onActivate={() => { if (hasCurrent && currentAlbum?.id) openDetail({ ...currentAlbum, type: "album" }); else if (!hasCurrent) resume(); }} style={{ position: "relative", display: "block", padding: 0, width: u(386), height: u(386), overflow: "hidden", background: "linear-gradient(135deg,#3A4A5A 0%,#101418 100%)" }}>
@@ -955,7 +973,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     setRecentSearches(rememberSearch(storage(), wanted));
     void run(() => python.youtubeMusicSearch(wanted), setSearchResults);
   };
-  const renderSearch = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return <><div className="npYtmSearchField" style={{ maxWidth: u(1100) }}><TextField label={t.searchYouTubeMusic} value={query} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event?.key === "Enter") searchFor(query); }} /></div><DialogButton style={{ width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }} disabled={query.trim().length < 2 || loading} onClick={() => searchFor(query)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }}><FaSearch />{t.search}</span></DialogButton>{!searchResults ? <div style={{ marginTop: u(28), maxWidth: u(1100) }}><div style={{ fontSize: u(16), color: CORE.hint }}>{t.searchHint}</div>{recentSearches.length ? <><div className="amLabel" style={{ margin: `${u(28)} 0 ${u(10)}` }}>{t.recentSearches}</div><Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>{recentSearches.map((entry) => <CoreRow key={entry} icon={<FiClock />} label={entry} onActivate={() => searchFor(entry)} />)}</Focusable></> : null}</div> : null}{cardRow(t.artists, artists, true)}{cardRow(t.albums, albums)}{tracks.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.tracks}</h2><Focusable flow-children="vertical">{tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(tracks, index)} />)}</Focusable></section> : null}{cardRow(t.playlists, playlists)}{cardRow(t.podcasts, podcasts)}{episodes.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.episodes}</h2><Focusable flow-children="vertical">{episodes.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} {...statusProps(episode)} onFocus={() => prefetchTrack(episode)} onActivate={() => void playItems(episodes, index)} />)}</Focusable></section> : null}{searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? <div style={{ marginTop: "38px", fontSize: "19px", opacity: .55 }}>{t.noResults}</div> : null}</>; };
+  const renderSearch = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return <><div className="npYtmSearchField" style={{ maxWidth: u(1100) }}><TextField label={t.searchYouTubeMusic} value={query} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event?.key === "Enter") searchFor(query); }} /></div><DialogButton style={{ width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }} disabled={query.trim().length < 2 || loading} onClick={() => searchFor(query)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }}><FaSearch />{t.search}</span></DialogButton>{!searchResults ? <div style={{ marginTop: u(28), maxWidth: u(1100) }}><div style={{ fontSize: u(16), color: CORE.hint }}>{t.searchHint}</div>{recentSearches.length ? <><div className="amLabel" style={{ margin: `${u(28)} 0 ${u(10)}` }}>{t.recentSearches}</div><Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>{recentSearches.map((entry) => <CoreRow key={entry} icon={<FiClock />} label={entry} onActivate={() => searchFor(entry)} />)}</Focusable></> : null}</div> : null}{cardRow(t.artists, artists, true)}{cardRow(t.albums, albums)}{tracks.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.tracks}</h2><Focusable flow-children="vertical">{tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(tracks, index, "song")} />)}</Focusable></section> : null}{cardRow(t.playlists, playlists)}{cardRow(t.podcasts, podcasts)}{episodes.length ? <section style={{ marginTop: "28px" }}><h2 style={{ margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }}>{t.episodes}</h2><Focusable flow-children="vertical">{episodes.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} {...statusProps(episode)} onFocus={() => prefetchTrack(episode)} onActivate={() => void playItems(episodes, index)} />)}</Focusable></section> : null}{searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? <div style={{ marginTop: "38px", fontSize: "19px", opacity: .55 }}>{t.noResults}</div> : null}</>; };
   const renderLibrary = () => {
     const items = libraryItems(library, librarySection);
     const visibleItems = isTrackListSection(librarySection) ? items.slice(0, libraryTrackVisibleCount) : items;
@@ -1023,6 +1041,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     const albums = Array.isArray(detail.data.albums) ? detail.data.albums : [];
     const isArtist = detail.kind === "artist";
     const primaryArtist = Array.isArray(item?.artists) ? item.artists.find((a: any) => a?.id) : null;
+    const watchId = collectionWatchId(detail.kind, detail.id, detail.data);
     if (backgroundSettingsOpen && isArtist) {
       return <ArtistBackgroundPicker
         provider="youtubeMusic"
@@ -1033,8 +1052,8 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
       />;
     }
     return <>
-      {isArtist ? <section style={{ position: "relative", width: "100vw", height: "min(56.25vw,720px)", minHeight: "430px", margin: "-18px -56px 0", overflow: "hidden", background: "var(--mix-bg, #090909)" }}>{(artistHero || imageUrl(item)) ? <img src={artistHero || imageUrl(item)} style={{ position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" }} /> : null}<div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" }} />{backButton(true)}<div style={{ position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }}><h1 style={{ margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }}>{String(item?.name ?? detail.title)}</h1>{tracks.length ? <DialogButton style={{ width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }} onClick={() => void playItems(tracks)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaPlay />{t.play}</span></DialogButton> : null}</div></section> : <>{backButton()}<div style={{ display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }}><div style={{ width: "250px", height: "250px", borderRadius: "16px", overflow: "hidden", boxShadow: "0 30px 86px rgba(0,0,0,.48)", background: "var(--mix-surface, rgba(255,255,255,.08))" }}>{imageUrl(item) ? <img src={imageUrl(item)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <FaMusic size={68} style={{ margin: "91px", opacity: .4 }} />}</div><div style={{ minWidth: 0, paddingBottom: "8px" }}><div style={{ textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, opacity: .58 }}>{String(item?.isPodcast ? t.podcast : (t as any)[detail.kind])}</div><h1 style={{ margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }}>{String(item?.name ?? detail.title)}</h1><div style={{ marginTop: "15px", fontSize: "17px", opacity: .64 }}>{artistText(item)}</div><Focusable flow-children="horizontal" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }}>{tracks.length ? <DialogButton style={{ width: "156px", minWidth: "156px", height: "48px" }} onClick={() => void playItems(tracks)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }}><FaPlay /> {t.play}</span></DialogButton> : null}{detail.kind === "album" && primaryArtist ? <DialogButton style={{ width: "156px", minWidth: "156px", height: "48px" }} onClick={() => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }}><FaUser /> {t.artist}</span></DialogButton> : null}</Focusable></div></div></>}
-      <section style={{ marginTop: "30px" }}><h2 style={{ margin: "0 0 13px", fontSize: "27px", fontWeight: 650 }}>{isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks}</h2><Focusable flow-children="vertical">{tracks.slice(0, detailTrackVisibleCount).map((track, index) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} showArtwork={detail.kind !== "album"} {...statusProps(track)} onFocus={() => { prefetchTrack(track); const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length) setDetailTrackVisibleCount((current) => Math.min(tracks.length, current + 120)); }} onActivate={() => void playItems(tracks, index)} />)}</Focusable>{!tracks.length && !loading ? <div style={{ fontSize: "19px", opacity: .55 }}>{t.noTracks}</div> : null}{unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ marginTop: "14px", fontSize: "16px", opacity: .5 }}>{unavailableNote(t, detail.data)}</div> : null}</section>
+      {isArtist ? <section style={{ position: "relative", width: "100vw", height: "min(56.25vw,720px)", minHeight: "430px", margin: "-18px -56px 0", overflow: "hidden", background: "var(--mix-bg, #090909)" }}>{(artistHero || imageUrl(item)) ? <img src={artistHero || imageUrl(item)} style={{ position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" }} /> : null}<div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" }} />{backButton(true)}<div style={{ position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }}><h1 style={{ margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }}>{String(item?.name ?? detail.title)}</h1>{tracks.length ? <DialogButton style={{ width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }} onClick={() => void playItems(tracks, 0, "list", watchId)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaPlay />{t.play}</span></DialogButton> : null}</div></section> : <>{backButton()}<div style={{ display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }}><div style={{ width: "250px", height: "250px", borderRadius: "16px", overflow: "hidden", boxShadow: "0 30px 86px rgba(0,0,0,.48)", background: "var(--mix-surface, rgba(255,255,255,.08))" }}>{imageUrl(item) ? <img src={imageUrl(item)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <FaMusic size={68} style={{ margin: "91px", opacity: .4 }} />}</div><div style={{ minWidth: 0, paddingBottom: "8px" }}><div style={{ textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, opacity: .58 }}>{String(item?.isPodcast ? t.podcast : (t as any)[detail.kind])}</div><h1 style={{ margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }}>{String(item?.name ?? detail.title)}</h1><div style={{ marginTop: "15px", fontSize: "17px", opacity: .64 }}>{artistText(item)}</div><Focusable flow-children="horizontal" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }}>{tracks.length ? <DialogButton style={{ width: "156px", minWidth: "156px", height: "48px" }} onClick={() => void playItems(tracks, 0, "list", watchId)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }}><FaPlay /> {t.play}</span></DialogButton> : null}{detail.kind === "album" && primaryArtist ? <DialogButton style={{ width: "156px", minWidth: "156px", height: "48px" }} onClick={() => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }}><FaUser /> {t.artist}</span></DialogButton> : null}</Focusable></div></div></>}
+      <section style={{ marginTop: "30px" }}><h2 style={{ margin: "0 0 13px", fontSize: "27px", fontWeight: 650 }}>{isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks}</h2><Focusable flow-children="vertical">{tracks.slice(0, detailTrackVisibleCount).map((track, index) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} showArtwork={detail.kind !== "album"} {...statusProps(track)} onFocus={() => { prefetchTrack(track); const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length) setDetailTrackVisibleCount((current) => Math.min(tracks.length, current + 120)); }} onActivate={() => void playItems(tracks, index, "list", watchId)} />)}</Focusable>{!tracks.length && !loading ? <div style={{ fontSize: "19px", opacity: .55 }}>{t.noTracks}</div> : null}{unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ marginTop: "14px", fontSize: "16px", opacity: .5 }}>{unavailableNote(t, detail.data)}</div> : null}</section>
       {cardRow(t.albumsAndSingles, albums)}
       {isArtist ? <DialogButton className="npYtmMinimalButton" style={{ width: 250, minWidth: 250, height: 48, marginTop: 26, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }} onClick={() => setBackgroundSettingsOpen(true)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }}><FaCog /> {coreT.artistBackgroundSettings}</span></DialogButton> : null}
     </>;

@@ -4701,6 +4701,9 @@ class Plugin:
     async def youtube_music_get_speed_dial_queue(self, item: Dict[str, Any]) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_speed_dial_queue, item if isinstance(item, dict) else {})
 
+    async def youtube_music_get_up_next(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        return await self._youtube_music_result(self._youtube_music.get_up_next, request if isinstance(request, dict) else {})
+
     async def youtube_music_find_soundtrack(self, game: str, platform: str = "") -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.find_soundtrack, str(game or ""), str(platform or ""))
 
@@ -6748,7 +6751,7 @@ class Plugin:
             "var s=document.getElementById(C.style);"
             "if(!s){s=document.createElement('style');s.id=C.style;document.head.appendChild(s);}"
             "s.textContent='#'+C.badge+'{display:inline-flex;align-items:center;gap:.34em;margin-left:.6em;opacity:.92;white-space:nowrap;font:inherit;line-height:1;color:#fff;pointer-events:none;vertical-align:middle;position:relative;align-self:center;transform:translateY(-1px);}#'+C.badge+' svg{width:.92em;height:.92em;display:block;fill:currentColor;flex:0 0 auto;}#'+C.badge+' span{display:inline-block;line-height:1;}';"
-            "function iconSvg(k){var p={appleMusic:'M18.7 12.7c0-2.7 2.2-4 2.3-4.1-1.3-1.9-3.3-2.1-4-2.2-1.7-.2-3.3 1-4.1 1-.8 0-2.1-1-3.5-.9-1.8 0-3.5 1.1-4.4 2.7-1.9 3.3-.5 8.2 1.4 10.9.9 1.3 2 2.8 3.5 2.8 1.4-.1 1.9-.9 3.6-.9 1.7 0 2.2.9 3.7.9s2.5-1.3 3.4-2.7c1.1-1.5 1.5-3 1.5-3.1 0 0-2.9-1.1-2.9-4.4zM15.9 4.7c.8-1 1.3-2.3 1.1-3.7-1.1 0-2.5.7-3.3 1.7-.7.8-1.3 2.2-1.1 3.5 1.2.1 2.5-.6 3.3-1.5z',localMusic:'M3 9v6h4l5 4V5L7 9H3zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.32A3.5 3.5 0 0 0 15.5 12zm-2-8.5v2.06A7 7 0 0 1 18 12a7 7 0 0 1-4.5 6.44v2.06A9 9 0 0 0 20 12a9 9 0 0 0-6.5-8.5z'};var path=p[k]||'M12 3v10.6A4 4 0 1 1 10 10V6l10-3v10.6A4 4 0 1 1 18 10V5.5L12 7.2z';return '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"'+path+'\"></path></svg>';}"
+            "function iconSvg(k){var p={appleMusic:'M18.7 12.7c0-2.7 2.2-4 2.3-4.1-1.3-1.9-3.3-2.1-4-2.2-1.7-.2-3.3 1-4.1 1-.8 0-2.1-1-3.5-.9-1.8 0-3.5 1.1-4.4 2.7-1.9 3.3-.5 8.2 1.4 10.9.9 1.3 2 2.8 3.5 2.8 1.4-.1 1.9-.9 3.6-.9 1.7 0 2.2.9 3.7.9s2.5-1.3 3.4-2.7c1.1-1.5 1.5-3 1.5-3.1 0 0-2.9-1.1-2.9-4.4zM15.9 4.7c.8-1 1.3-2.3 1.1-3.7-1.1 0-2.5.7-3.3 1.7-.7.8-1.3 2.2-1.1 3.5 1.2 0.1 2.5-.6 3.3-1.5z',localMusic:'M3 9v6h4l5 4V5L7 9H3zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.32A3.5 3.5 0 0 0 15.5 12zm-2-8.5v2.06A7 7 0 0 1 18 12a7 7 0 0 1-4.5 6.44v2.06A9 9 0 0 0 20 12a9 9 0 0 0-6.5-8.5z'};var path=p[k]||'M12 3v10.6A4 4 0 1 1 10 10V6l10-3v10.6A4 4 0 1 1 18 10V5.5L12 7.2z';return '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"'+path+'\"></path></svg>';}"
             "var roots=Array.prototype.slice.call(document.querySelectorAll('#header,._1E_SL1bTibeQ3PQRBZoS_-,[class*=GamepadHeader],[class*=HeaderStatus],[class*=TopBar]'));"
             "var clock=null,i;"
             "function inRoot(node){if(!node)return false;if(roots.length<1)return false;for(var r=0;r<roots.length;r++){if(roots[r]===node||roots[r].contains(node))return true;}return false;}"

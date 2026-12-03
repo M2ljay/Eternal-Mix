@@ -239,7 +239,7 @@ export async function playSpeedDialItem(item: SpeedDialItem): Promise<boolean> {
     } else {
       const result = await python.youtubeMusicGetSpeedDialQueue(item);
       if (!result?.ok) throw new Error(String(result?.error ?? "YouTube Music request failed"));
-      played = await playYouTubeMusicTracks(result.data?.tracks ?? [], 0);
+      played = await playYouTubeMusicTracks(result.data?.tracks ?? [], 0, "list", String(result.data?.playlistId ?? ""));
     }
     if (!played) notify(t.nothingToPlay);
     return played;

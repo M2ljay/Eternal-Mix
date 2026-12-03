@@ -452,6 +452,9 @@ function youtubeMusicSetSpeedDialPins(items) {
 function youtubeMusicGetSpeedDialQueue(item) {
     return call("youtube_music_get_speed_dial_queue", item);
 }
+function youtubeMusicGetUpNext(request) {
+    return call("youtube_music_get_up_next", request);
+}
 function youtubeMusicFindSoundtrack(game, platform = "") {
     return call("youtube_music_find_soundtrack", game, platform);
 }
@@ -4278,6 +4281,121 @@ function localizeRuntimeMessage(message, fallback = "") {
 }
 Object.freeze(Object.keys(catalogs));
 
+// "Up next" for YouTube Music, as the app does it: picking one song plays that song's
+// radio (its watch playlist, the song first) and keeps going; an album or playlist
+// plays in its own order, then its radio continues. Podcast episodes never get one.
+// No imports: the player and the tests drive it with their own fetcher.
+/** Fetch more when this many tracks or fewer are left after the current one. */
+const UP_NEXT_LOW_WATER = 3;
+/** Stop asking after this many answers in a row brought nothing new. */
+const UP_NEXT_MAX_MISSES = 2;
+/** The queue keeps at most this many tracks; older played ones are dropped. */
+const UP_NEXT_MAX_QUEUE = 400;
+/** Tracks kept behind the current one when the queue is trimmed. */
+const UP_NEXT_KEEP_PLAYED = 50;
+function trackId(track) {
+    return String(track?.videoId ?? track?.id ?? "").trim();
+}
+function isYouTubeSong(track) {
+    return Boolean(trackId(track)) && String(track?.sourceKey ?? "youtubeMusic") === "youtubeMusic" && track?.isPodcast !== true
+        && String(track?.type ?? "track").toLowerCase() === "track";
+}
+/**
+ * What a pick plays now and how it continues.
+ * - song: just that song now; its radio (RDAMVM + id) follows.
+ * - list: the list in order from the pick; then the collection's radio when its
+ *   playlist id is known, else the last song's radio.
+ * - a podcast episode: as before (the one episode, or the list), nothing follows.
+ */
+function startPlan(items, index, pick, collectionPlaylistId = "") {
+    const tracks = (Array.isArray(items) ? items : []).filter((item) => String(item?.type ?? "").toLowerCase() === "track" && trackId(item));
+    if (!tracks.length)
+        return { tracks: [], index: 0, context: null };
+    const selectedIndex = Math.max(0, Math.min(Math.floor(Number(index) || 0), tracks.length - 1));
+    const selected = tracks[selectedIndex];
+    if (selected?.isPodcast === true) {
+        return pick === "song" ? { tracks: [selected], index: 0, context: null } : { tracks, index: selectedIndex, context: null };
+    }
+    if (pick === "song") {
+        return { tracks: [selected], index: 0, context: { playlistId: `RDAMVM${trackId(selected)}`, radio: false } };
+    }
+    const playlistId = cleanPlaylistId(collectionPlaylistId);
+    // An album or playlist id asks for its radio; a radio (RD...) is continued as it is.
+    return { tracks, index: selectedIndex, context: { playlistId, radio: Boolean(playlistId) && !playlistId.startsWith("RD") } };
+}
+function cleanPlaylistId(value) {
+    const id = String(value ?? "").replace(/[^A-Za-z0-9_-]/g, "");
+    return id.startsWith("VL") ? id.slice(2) : id;
+}
+/** True when the queue is running low and more should be fetched. */
+function needsMore(queueLength, index, lowWater = UP_NEXT_LOW_WATER) {
+    if (queueLength <= 0 || index < 0)
+        return false;
+    return queueLength - 1 - index <= lowWater;
+}
+/** The request for the songs after `queue`, or null when its last track takes none. */
+function upNextRequest(context, queue) {
+    const last = queue[queue.length - 1];
+    if (!isYouTubeSong(last))
+        return null;
+    const exclude = Array.from(new Set(queue.map(trackId).filter(Boolean))).slice(-300);
+    return { videoId: trackId(last), playlistId: context.playlistId, radio: context.radio && Boolean(context.playlistId), exclude };
+}
+/** The incoming tracks that are playable songs not already queued (first copy wins). */
+function newTracks(queue, incoming) {
+    const seen = new Set(queue.map(trackId).filter(Boolean));
+    const result = [];
+    for (const track of Array.isArray(incoming) ? incoming : []) {
+        const id = trackId(track);
+        if (!id || seen.has(id) || !isYouTubeSong(track))
+            continue;
+        seen.add(id);
+        result.push(track);
+    }
+    return result;
+}
+/** How many played tracks to drop from the front so the queue stays bounded. */
+function trimCount(queueLength, index, max = UP_NEXT_MAX_QUEUE, keepPlayed = UP_NEXT_KEEP_PLAYED) {
+    if (queueLength <= max)
+        return 0;
+    return Math.max(0, Math.min(index - keepPlayed, queueLength - max));
+}
+/**
+ * The source the player asks for more. After the first answer it continues the watch
+ * playlist YouTube Music answered (no longer asking for a new radio), as the app does.
+ * Gives up after UP_NEXT_MAX_MISSES answers in a row with nothing new.
+ */
+function createUpNext(context, fetcher) {
+    let current = { ...context };
+    let misses = 0;
+    return {
+        async more(queue) {
+            if (misses >= UP_NEXT_MAX_MISSES)
+                return [];
+            const request = upNextRequest(current, queue);
+            if (!request)
+                return [];
+            let answer = null;
+            try {
+                answer = await fetcher(request);
+            }
+            catch {
+                answer = null;
+            }
+            const fresh = newTracks(queue, answer?.tracks ?? []);
+            if (!fresh.length) {
+                misses += 1;
+                return [];
+            }
+            misses = 0;
+            const playlistId = cleanPlaylistId(answer?.playlistId);
+            if (playlistId)
+                current = { playlistId, radio: false };
+            return fresh;
+        },
+    };
+}
+
 const emptyState = {
     track: null,
     queue: [],
@@ -4532,6 +4650,10 @@ class LocalAudioEngine {
         this.lastResumeSaveAt = 0;
         this.playRetryCleanup = null;
         this.podcastSpeed = typeof window === "undefined" ? 1 : readPodcastSpeed();
+        // YouTube Music "Up next": where more songs come from when the queue runs low.
+        this.upNext = null;
+        this.upNextGeneration = 0;
+        this.upNextPending = null;
         this.surroundMode = (() => {
             try {
                 const stored = String(window.localStorage.getItem("nowPlaying.surroundMode") || "");
@@ -5042,10 +5164,13 @@ class LocalAudioEngine {
         this.state = { ...this.state, ...update };
         this.emit();
     }
-    async playItems(entries, startIndex = 0) {
+    async playItems(entries, startIndex = 0, upNext = null) {
         const sourceQueue = entries.map(normalizeTrack$2).filter((track) => track?.id);
         if (!sourceQueue.length)
             throw new Error(getTranslations("runtime").noPlayableLocalTracks);
+        this.upNext = upNext;
+        this.upNextGeneration += 1;
+        this.upNextPending = null;
         const requestedIndex = Math.max(0, Math.min(Math.floor(startIndex || 0), sourceQueue.length - 1));
         this.originalQueue = [...sourceQueue];
         this.failedYouTubeMusicIds.clear();
@@ -5068,6 +5193,45 @@ class LocalAudioEngine {
         await this.loadCurrent(true);
         return this.state;
     }
+    /** Ask the Up next source for more songs and append them; resolves to how many were added. */
+    topUpQueue() {
+        const source = this.upNext;
+        if (!source)
+            return Promise.resolve(0);
+        if (this.upNextPending)
+            return this.upNextPending;
+        const generation = this.upNextGeneration;
+        const pending = source.more([...this.state.queue]).then((incoming) => {
+            if (generation !== this.upNextGeneration)
+                return 0;
+            const fresh = newTracks(this.state.queue, (incoming ?? []).map(normalizeTrack$2));
+            if (!fresh.length)
+                return 0;
+            let queue = [...this.state.queue, ...fresh];
+            let index = this.state.index;
+            let original = [...this.originalQueue, ...fresh];
+            const cut = trimCount(queue.length, index);
+            if (cut > 0) {
+                const dropped = new Set(queue.slice(0, cut));
+                queue = queue.slice(cut);
+                index -= cut;
+                original = original.filter((track) => !dropped.has(track));
+            }
+            this.originalQueue = original;
+            this.patch({ queue, index, canPrevious: index > 0 || queue.length > 1, canNext: index < queue.length - 1 || queue.length > 1 });
+            this.prefetchNext();
+            return fresh.length;
+        }).catch(() => 0).finally(() => {
+            if (this.upNextPending === pending)
+                this.upNextPending = null;
+        });
+        this.upNextPending = pending;
+        return pending;
+    }
+    maybeTopUp() {
+        if (this.upNext && needsMore(this.state.queue.length, this.state.index))
+            void this.topUpQueue();
+    }
     async loadCurrent(autoPlay) {
         const audio = this.ensureAudio();
         const track = this.state.queue[this.state.index];
@@ -5088,6 +5252,7 @@ class LocalAudioEngine {
         this.persistEpisodePosition();
         audio.pause();
         this.patch({ track, position: 0, length: Number(track?.duration_ms || 0), status: autoPlay ? "Paused" : "Stopped", error: "" });
+        this.maybeTopUp();
         // YouTube Music: start playback now, while the button press is still being
         // handled, instead of after the 1-10 s stream lookup. The local relay
         // address is fixed and the relay resolves the stream itself, so the audio
@@ -5446,6 +5611,13 @@ class LocalAudioEngine {
         if (this.state.repeatMode === "One") {
             await this.loadCurrent(true);
             return;
+        }
+        if (this.state.index >= this.state.queue.length - 1 && this.upNext && this.state.repeatMode !== "All") {
+            // The last queued song ended before (or while) Up next was fetched: wait for it.
+            if (await this.topUpQueue() > 0 && this.state.index < this.state.queue.length - 1) {
+                await this.next();
+                return;
+            }
         }
         if (this.state.index < this.state.queue.length - 1 || this.state.repeatMode === "All") {
             await this.next();
@@ -7127,7 +7299,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.2.0";
+var version = "1.2.1";
 var packageInfo = {
 	version: version};
 
@@ -8228,12 +8400,20 @@ function prefetchTrack(item) {
         }).catch(() => prefetchedStreams.delete(videoId));
     }, 90);
 }
-async function playItems(items, index = 0) {
-    const tracks = items.filter((item) => itemType(item) === "track" && String(item?.videoId ?? item?.id ?? "").trim());
-    if (!tracks.length)
+const fetchUpNext = async (request) => {
+    const result = await youtubeMusicGetUpNext(request);
+    return result?.ok ? (result.data ?? null) : null;
+};
+/**
+ * Play a pick. "song": that song, then its radio, without end (YouTube Music's Up next).
+ * "list": the list in its order from the pick, then the collection's radio (or the last
+ * song's). Podcast episodes play as before, with nothing after them.
+ */
+async function playItems(items, index = 0, pick = "list", collectionPlaylistId = "") {
+    const plan = startPlan(items, index, pick, collectionPlaylistId);
+    if (!plan.tracks.length)
         return;
-    const selectedIndex = Math.max(0, Math.min(index, tracks.length - 1));
-    const selected = tracks[selectedIndex];
+    const selected = plan.tracks[plan.index];
     const videoId = String(selected?.videoId ?? selected?.id ?? "").trim();
     try {
         // Resolve the new stream while the current source is still audible. Once the
@@ -8245,13 +8425,13 @@ async function playItems(items, index = 0) {
                 throw new Error(String(prepared?.error ?? "YouTube Music stream is unavailable"));
         }
         await pauseExternalPlayback().catch(() => false);
-        await localAudioPlayer.playItems(tracks, selectedIndex);
+        await localAudioPlayer.playItems(plan.tracks, plan.index, plan.context ? createUpNext(plan.context, fetchUpNext) : null);
     }
     catch (error) {
         notifyError(error);
     }
 }
-/** Queue a whole album or playlist from its first track, in its own (release) order. */
+/** Queue a whole album or playlist from its first track, in its own (release) order, then its radio. */
 async function playYouTubeMusicCollection(kind, id) {
     try {
         const result = await youtubeMusicGetDetail(kind, id);
@@ -8261,7 +8441,7 @@ async function playYouTubeMusicCollection(kind, id) {
             .filter((item) => itemType(item) === "track" && String(item?.videoId ?? item?.id ?? "").trim());
         if (!tracks.length)
             return false;
-        await playItems(tracks, 0);
+        await playItems(tracks, 0, "list", collectionWatchId(kind, id, result.data));
         return true;
     }
     catch (error) {
@@ -8269,12 +8449,20 @@ async function playYouTubeMusicCollection(kind, id) {
         return false;
     }
 }
-/** Play prepared tracks (a radio queue, a show's episodes) from one of them. */
-async function playYouTubeMusicTracks(tracks, index = 0) {
+/** An album's or playlist's watch playlist id (its radio follows it); "" when unknown. */
+function collectionWatchId(kind, id, data) {
+    if (kind === "album")
+        return String(data?.item?.playlistId ?? "");
+    if (kind === "playlist" && !data?.item?.isPodcast)
+        return String(id ?? "");
+    return "";
+}
+/** Play prepared tracks (a radio queue, a show's episodes) from one of them, then Up next. */
+async function playYouTubeMusicTracks(tracks, index = 0, pick = "list", playlistId = "") {
     const playable = (Array.isArray(tracks) ? tracks : []).filter((item) => itemType(item) === "track" && String(item?.videoId ?? item?.id ?? "").trim());
     if (!playable.length)
         return false;
-    await playItems(playable, Math.max(0, Math.min(index, playable.length - 1)));
+    await playItems(playable, Math.max(0, Math.min(index, playable.length - 1)), pick, playlistId);
     return true;
 }
 // "Played" or "12 min left" for podcast episodes, with the listened fraction.
@@ -8651,7 +8839,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
     const openDetail = (item) => {
         const kind = itemType(item);
         if (kind === "track") {
-            void playItems([item]);
+            void playItems([item], 0, "song");
             return;
         }
         if (kind !== "album" && kind !== "playlist" && kind !== "artist")
@@ -8660,7 +8848,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
         void run(() => youtubeMusicGetDetail(kind, next.id), (data) => setDetail({ ...next, data }));
     };
     const rowSubtitle = (item) => { const status = episodeStatus(t, item); return status ? `${status.label} · ${artistText(item)}` : artistText(item); };
-    const renderRows = (items, tracksAsQueue = false) => items.map((item, index) => SP_JSX.jsx(MediaRow, { item: item, subtitle: rowSubtitle(item), roundImage: itemType(item) === "artist", onFocus: () => prefetchTrack(item), onActivate: () => tracksAsQueue && itemType(item) === "track" ? void playItems(items, index) : openDetail(item) }, `${item?.type}-${item?.id}-${index}`));
+    const renderRows = (items, tracksAsQueue = false, pick = "list", playlistId = "") => items.map((item, index) => SP_JSX.jsx(MediaRow, { item: item, subtitle: rowSubtitle(item), roundImage: itemType(item) === "artist", onFocus: () => prefetchTrack(item), onActivate: () => tracksAsQueue && itemType(item) === "track" ? void playItems(items, index, pick, playlistId) : openDetail(item) }, `${item?.type}-${item?.id}-${index}`));
     const empty = () => (!loading ? SP_JSX.jsx("div", { style: { padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }, children: t.nothingHere }) : null);
     const label = (text) => SP_JSX.jsx("div", { className: "amLabel", style: { margin: `${u(18)} 0 ${u(8)}` }, children: text });
     const renderDetail = () => {
@@ -8672,12 +8860,13 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
         const tracks = Array.isArray(detail.data.tracks) ? detail.data.tracks : [];
         const albums = Array.isArray(detail.data.albums) ? detail.data.albums : [];
         const primaryArtist = Array.isArray(item?.artists) ? item.artists.find((a) => a?.id) : null;
-        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", gap: u(16), padding: u(14), background: CORE.gunmetal, marginBottom: u(10) }, children: [SP_JSX.jsx(MediaArtwork, { url: imageUrl(item), size: 64, round: false }), SP_JSX.jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [SP_JSX.jsx("span", { className: "amLabel", children: String(item?.isPodcast ? t.podcast : t[detail.kind] ?? detail.kind) }), SP_JSX.jsx("strong", { className: "amOneLine", style: { marginTop: u(6), color: CORE.steel, fontSize: u(18) }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("span", { className: "amOneLine", style: { marginTop: u(4), fontSize: u(14), color: CORE.hint }, children: detail.kind === "artist" ? t.artist : artistText(item) })] })] }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: [tracks.length ? SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(tracks) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiUser, {}), label: t.artist, onActivate: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }) }) : null] }), tracks.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks), renderRows(tracks, true)] }) : null, unavailableNote(t, detail.data) ? SP_JSX.jsx("div", { className: "npYtmUnavailableNote", style: { padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: u(13) }, children: unavailableNote(t, detail.data) }) : null, albums.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.albumsAndSingles), renderRows(albums)] }) : null, !tracks.length && !albums.length ? empty() : null] });
+        const watchId = collectionWatchId(detail.kind, detail.id, detail.data);
+        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", gap: u(16), padding: u(14), background: CORE.gunmetal, marginBottom: u(10) }, children: [SP_JSX.jsx(MediaArtwork, { url: imageUrl(item), size: 64, round: false }), SP_JSX.jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [SP_JSX.jsx("span", { className: "amLabel", children: String(item?.isPodcast ? t.podcast : t[detail.kind] ?? detail.kind) }), SP_JSX.jsx("strong", { className: "amOneLine", style: { marginTop: u(6), color: CORE.steel, fontSize: u(18) }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("span", { className: "amOneLine", style: { marginTop: u(4), fontSize: u(14), color: CORE.hint }, children: detail.kind === "artist" ? t.artist : artistText(item) })] })] }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: [tracks.length ? SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(tracks, 0, "list", watchId) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiUser, {}), label: t.artist, onActivate: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }) }) : null] }), tracks.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks), renderRows(tracks, true, "list", watchId)] }) : null, unavailableNote(t, detail.data) ? SP_JSX.jsx("div", { className: "npYtmUnavailableNote", style: { padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: u(13) }, children: unavailableNote(t, detail.data) }) : null, albums.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.albumsAndSingles), renderRows(albums)] }) : null, !tracks.length && !albums.length ? empty() : null] });
     };
     const searchNow = () => { if (query.trim().length >= 2)
         void run(() => youtubeMusicSearch(query), setSearchResults); };
     const renderSearch = () => SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { width: "100%" }, children: [SP_JSX.jsx(DFL.TextField, { value: query, label: t.searchYouTubeMusic, onChange: (value) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? "")), onKeyDown: (event) => { if (event?.key === "Enter")
-                            searchNow(); } }), SP_JSX.jsx("div", { style: { height: u(8) } }), SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiSearch, {}), label: t.search, chevron: false, onActivate: searchNow })] }), SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? SP_JSX.jsxs("div", { children: [label(String(t[key])), renderRows(items, isTrackListSection(key))] }, key) : null; }), searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? SP_JSX.jsx("div", { style: { padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }, children: t.noResults }) : null] });
+                            searchNow(); } }), SP_JSX.jsx("div", { style: { height: u(8) } }), SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiSearch, {}), label: t.search, chevron: false, onActivate: searchNow })] }), SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? SP_JSX.jsxs("div", { children: [label(String(t[key])), renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")] }, key) : null; }), searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? SP_JSX.jsx("div", { style: { padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }, children: t.noResults }) : null] });
     const renderLibrary = (sections) => {
         const items = libraryItems(library, librarySection);
         return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: u(8), width: "100%" }, children: sections.map((section) => (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amRow amButton amChoice${librarySection === section ? " amSelected" : ""}`, noFocusRing: true, role: "button", "aria-pressed": librarySection === section, onActivate: () => loadLibrary(section), style: { minHeight: u(44), fontSize: u(15), justifyContent: "center" }, children: SP_JSX.jsx("span", { style: { textTransform: "capitalize" }, children: String(t[section]) }) }, section))) }), label(String(t[librarySection])), isTrackListSection(librarySection) && items.length ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: u(8), marginBottom: u(8) }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(items) }) }), SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiShuffle, {}), label: t.shuffle, chevron: false, onActivate: () => void playItems(shuffledCopy(items)) }) })] })) : null, renderRows(items, isTrackListSection(librarySection)), !items.length ? empty() : null] });
@@ -8906,7 +9095,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
     const openDetail = (item) => {
         const kind = itemType(item);
         if (kind === "track") {
-            void playItems([item]);
+            void playItems([item], 0, "song");
             return;
         }
         if (kind !== "album" && kind !== "playlist" && kind !== "artist")
@@ -8932,7 +9121,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
     // Resume: the last song's length, and its saved position when one is known (episodes).
     const resumeTimes = resumeTiming(lastPlayed, lastPlayed?.isPodcast ? podcastProgress(lastPlayed.track) : null);
     const resume = () => { if (lastPlayed)
-        void playYouTubeMusicTracks([lastPlayed.track], 0); };
+        void playYouTubeMusicTracks([lastPlayed.track], 0, "song"); };
     const playPause = () => { if (hasCurrent)
         void localAudioPlayer.command("play_pause");
     else
@@ -8956,7 +9145,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         void run(() => youtubeMusicSearch(wanted), setSearchResults);
     };
     const renderSearch = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { className: "npYtmSearchField", style: { maxWidth: u(1100) }, children: SP_JSX.jsx(DFL.TextField, { label: t.searchYouTubeMusic, value: query, style: { width: "100%", minWidth: "100%" }, onChange: (value) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? "")), onKeyDown: (event) => { if (event?.key === "Enter")
-                        searchFor(query); } }) }), SP_JSX.jsx(DFL.DialogButton, { style: { width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }, disabled: query.trim().length < 2 || loading, onClick: () => searchFor(query), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaSearch, {}), t.search] }) }), !searchResults ? SP_JSX.jsxs("div", { style: { marginTop: u(28), maxWidth: u(1100) }, children: [SP_JSX.jsx("div", { style: { fontSize: u(16), color: CORE.hint }, children: t.searchHint }), recentSearches.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { className: "amLabel", style: { margin: `${u(28)} 0 ${u(10)}` }, children: t.recentSearches }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: recentSearches.map((entry) => SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiClock, {}), label: entry, onActivate: () => searchFor(entry) }, entry)) })] }) : null] }) : null, cardRow(t.artists, artists, true), cardRow(t.albums, albums), tracks.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => prefetchTrack(track), onActivate: () => void playItems(tracks, index) }, `${track?.id}-${index}`)) })] }) : null, cardRow(t.playlists, playlists), cardRow(t.podcasts, podcasts), episodes.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.episodes }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: episodes.map((episode, index) => SP_JSX.jsx(MediaTvTrack, { track: episode, index: index, ...statusProps(episode), onFocus: () => prefetchTrack(episode), onActivate: () => void playItems(episodes, index) }, `${episode?.id}-${index}`)) })] }) : null, searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? SP_JSX.jsx("div", { style: { marginTop: "38px", fontSize: "19px", opacity: .55 }, children: t.noResults }) : null] }); };
+                        searchFor(query); } }) }), SP_JSX.jsx(DFL.DialogButton, { style: { width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }, disabled: query.trim().length < 2 || loading, onClick: () => searchFor(query), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaSearch, {}), t.search] }) }), !searchResults ? SP_JSX.jsxs("div", { style: { marginTop: u(28), maxWidth: u(1100) }, children: [SP_JSX.jsx("div", { style: { fontSize: u(16), color: CORE.hint }, children: t.searchHint }), recentSearches.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { className: "amLabel", style: { margin: `${u(28)} 0 ${u(10)}` }, children: t.recentSearches }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: recentSearches.map((entry) => SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiClock, {}), label: entry, onActivate: () => searchFor(entry) }, entry)) })] }) : null] }) : null, cardRow(t.artists, artists, true), cardRow(t.albums, albums), tracks.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => prefetchTrack(track), onActivate: () => void playItems(tracks, index, "song") }, `${track?.id}-${index}`)) })] }) : null, cardRow(t.playlists, playlists), cardRow(t.podcasts, podcasts), episodes.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.episodes }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: episodes.map((episode, index) => SP_JSX.jsx(MediaTvTrack, { track: episode, index: index, ...statusProps(episode), onFocus: () => prefetchTrack(episode), onActivate: () => void playItems(episodes, index) }, `${episode?.id}-${index}`)) })] }) : null, searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? SP_JSX.jsx("div", { style: { marginTop: "38px", fontSize: "19px", opacity: .55 }, children: t.noResults }) : null] }); };
     const renderLibrary = () => {
         const items = libraryItems(library, librarySection);
         const visibleItems = isTrackListSection(librarySection) ? items.slice(0, libraryTrackVisibleCount) : items;
@@ -8981,11 +9170,12 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         const albums = Array.isArray(detail.data.albums) ? detail.data.albums : [];
         const isArtist = detail.kind === "artist";
         const primaryArtist = Array.isArray(item?.artists) ? item.artists.find((a) => a?.id) : null;
+        const watchId = collectionWatchId(detail.kind, detail.id, detail.data);
         if (backgroundSettingsOpen && isArtist) {
             return SP_JSX.jsx(ArtistBackgroundPicker, { provider: "youtubeMusic", artistId: String(item?.id ?? detail?.id ?? ""), artistName: String(item?.name ?? detail?.title ?? ""), onBack: () => setBackgroundSettingsOpen(false), onApplied: (url) => setArtistHero(url) });
         }
-        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [isArtist ? SP_JSX.jsxs("section", { style: { position: "relative", width: "100vw", height: "min(56.25vw,720px)", minHeight: "430px", margin: "-18px -56px 0", overflow: "hidden", background: "var(--mix-bg, #090909)" }, children: [(artistHero || imageUrl(item)) ? SP_JSX.jsx("img", { src: artistHero || imageUrl(item), style: { position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" } }) : null, SP_JSX.jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" } }), backButton(true), SP_JSX.jsxs("div", { style: { position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }, children: [SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }, onClick: () => void playItems(tracks), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaPlay, {}), t.play] }) }) : null] })] }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [backButton(), SP_JSX.jsxs("div", { style: { display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }, children: [SP_JSX.jsx("div", { style: { width: "250px", height: "250px", borderRadius: "16px", overflow: "hidden", boxShadow: "0 30px 86px rgba(0,0,0,.48)", background: "var(--mix-surface, rgba(255,255,255,.08))" }, children: imageUrl(item) ? SP_JSX.jsx("img", { src: imageUrl(item), style: { width: "100%", height: "100%", objectFit: "cover" } }) : SP_JSX.jsx(FaMusic, { size: 68, style: { margin: "91px", opacity: .4 } }) }), SP_JSX.jsxs("div", { style: { minWidth: 0, paddingBottom: "8px" }, children: [SP_JSX.jsx("div", { style: { textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, opacity: .58 }, children: String(item?.isPodcast ? t.podcast : t[detail.kind]) }), SP_JSX.jsx("h1", { style: { margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("div", { style: { marginTop: "15px", fontSize: "17px", opacity: .64 }, children: artistText(item) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }, children: [tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => void playItems(tracks), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }, children: [SP_JSX.jsx(FaPlay, {}), " ", t.play] }) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }, children: [SP_JSX.jsx(FaUser, {}), " ", t.artist] }) }) : null] })] })] })] }), SP_JSX.jsxs("section", { style: { marginTop: "30px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "27px", fontWeight: 650 }, children: isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.slice(0, detailTrackVisibleCount).map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, showArtwork: detail.kind !== "album", ...statusProps(track), onFocus: () => { prefetchTrack(track); const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length)
-                                    setDetailTrackVisibleCount((current) => Math.min(tracks.length, current + 120)); }, onActivate: () => void playItems(tracks, index) }, `${track?.id}-${index}`)) }), !tracks.length && !loading ? SP_JSX.jsx("div", { style: { fontSize: "19px", opacity: .55 }, children: t.noTracks }) : null, unavailableNote(t, detail.data) ? SP_JSX.jsx("div", { className: "npYtmUnavailableNote", style: { marginTop: "14px", fontSize: "16px", opacity: .5 }, children: unavailableNote(t, detail.data) }) : null] }), cardRow(t.albumsAndSingles, albums), isArtist ? SP_JSX.jsx(DFL.DialogButton, { className: "npYtmMinimalButton", style: { width: 250, minWidth: 250, height: 48, marginTop: 26, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }, onClick: () => setBackgroundSettingsOpen(true), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaCog, {}), " ", coreT.artistBackgroundSettings] }) }) : null] });
+        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [isArtist ? SP_JSX.jsxs("section", { style: { position: "relative", width: "100vw", height: "min(56.25vw,720px)", minHeight: "430px", margin: "-18px -56px 0", overflow: "hidden", background: "var(--mix-bg, #090909)" }, children: [(artistHero || imageUrl(item)) ? SP_JSX.jsx("img", { src: artistHero || imageUrl(item), style: { position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" } }) : null, SP_JSX.jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" } }), backButton(true), SP_JSX.jsxs("div", { style: { position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }, children: [SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }, onClick: () => void playItems(tracks, 0, "list", watchId), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaPlay, {}), t.play] }) }) : null] })] }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [backButton(), SP_JSX.jsxs("div", { style: { display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }, children: [SP_JSX.jsx("div", { style: { width: "250px", height: "250px", borderRadius: "16px", overflow: "hidden", boxShadow: "0 30px 86px rgba(0,0,0,.48)", background: "var(--mix-surface, rgba(255,255,255,.08))" }, children: imageUrl(item) ? SP_JSX.jsx("img", { src: imageUrl(item), style: { width: "100%", height: "100%", objectFit: "cover" } }) : SP_JSX.jsx(FaMusic, { size: 68, style: { margin: "91px", opacity: .4 } }) }), SP_JSX.jsxs("div", { style: { minWidth: 0, paddingBottom: "8px" }, children: [SP_JSX.jsx("div", { style: { textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, opacity: .58 }, children: String(item?.isPodcast ? t.podcast : t[detail.kind]) }), SP_JSX.jsx("h1", { style: { margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("div", { style: { marginTop: "15px", fontSize: "17px", opacity: .64 }, children: artistText(item) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }, children: [tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => void playItems(tracks, 0, "list", watchId), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }, children: [SP_JSX.jsx(FaPlay, {}), " ", t.play] }) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }, children: [SP_JSX.jsx(FaUser, {}), " ", t.artist] }) }) : null] })] })] })] }), SP_JSX.jsxs("section", { style: { marginTop: "30px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "27px", fontWeight: 650 }, children: isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.slice(0, detailTrackVisibleCount).map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, showArtwork: detail.kind !== "album", ...statusProps(track), onFocus: () => { prefetchTrack(track); const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length)
+                                    setDetailTrackVisibleCount((current) => Math.min(tracks.length, current + 120)); }, onActivate: () => void playItems(tracks, index, "list", watchId) }, `${track?.id}-${index}`)) }), !tracks.length && !loading ? SP_JSX.jsx("div", { style: { fontSize: "19px", opacity: .55 }, children: t.noTracks }) : null, unavailableNote(t, detail.data) ? SP_JSX.jsx("div", { className: "npYtmUnavailableNote", style: { marginTop: "14px", fontSize: "16px", opacity: .5 }, children: unavailableNote(t, detail.data) }) : null] }), cardRow(t.albumsAndSingles, albums), isArtist ? SP_JSX.jsx(DFL.DialogButton, { className: "npYtmMinimalButton", style: { width: 250, minWidth: 250, height: 48, marginTop: 26, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }, onClick: () => setBackgroundSettingsOpen(true), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaCog, {}), " ", coreT.artistBackgroundSettings] }) }) : null] });
     };
     const handleRootButtonDown = SP_REACT.useCallback((event) => {
         const button = event?.detail?.button;
@@ -9761,7 +9951,7 @@ async function playSpeedDialItem(item) {
             const result = await youtubeMusicGetSpeedDialQueue(item);
             if (!result?.ok)
                 throw new Error(String(result?.error ?? "YouTube Music request failed"));
-            played = await playYouTubeMusicTracks(result.data?.tracks ?? [], 0);
+            played = await playYouTubeMusicTracks(result.data?.tracks ?? [], 0, "list", String(result.data?.playlistId ?? ""));
         }
         if (!played)
             notify(t.nothingToPlay);
@@ -44528,7 +44718,7 @@ function Content() {
         if (!lastPlayed)
             return;
         if (activeServiceKey === "youtubeMusic")
-            void playYouTubeMusicTracks([lastPlayed.track], 0);
+            void playYouTubeMusicTracks([lastPlayed.track], 0, "song");
         else if (activeServiceKey === "localMusic")
             void localAudioPlayer.playItems([lastPlayed.track], 0).catch(() => undefined);
         else

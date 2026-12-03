@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as python from "./python";
 import { getTranslations } from "./i18n";
+import { needsMore, newTracks, trimCount, type UpNextSource } from "./upNext";
 
 export type LocalRepeatMode = "None" | "One" | "All";
 
@@ -266,6 +267,10 @@ class LocalAudioEngine {
   private lastResumeSaveAt = 0;
   private playRetryCleanup: (() => void) | null = null;
   private podcastSpeed = typeof window === "undefined" ? 1 : readPodcastSpeed();
+  // YouTube Music "Up next": where more songs come from when the queue runs low.
+  private upNext: UpNextSource | null = null;
+  private upNextGeneration = 0;
+  private upNextPending: Promise<number> | null = null;
 
   constructor() {
     if (typeof window === "undefined") return;
@@ -730,9 +735,12 @@ class LocalAudioEngine {
 
   getSnapshot = () => this.state;
 
-  async playItems(entries: any[], startIndex = 0) {
+  async playItems(entries: any[], startIndex = 0, upNext: UpNextSource | null = null) {
     const sourceQueue = entries.map(normalizeTrack).filter((track: any) => track?.id);
     if (!sourceQueue.length) throw new Error(getTranslations("runtime").noPlayableLocalTracks);
+    this.upNext = upNext;
+    this.upNextGeneration += 1;
+    this.upNextPending = null;
     const requestedIndex = Math.max(0, Math.min(Math.floor(startIndex || 0), sourceQueue.length - 1));
     this.originalQueue = [...sourceQueue];
     this.failedYouTubeMusicIds.clear();
@@ -756,6 +764,41 @@ class LocalAudioEngine {
     return this.state;
   }
 
+  /** Ask the Up next source for more songs and append them; resolves to how many were added. */
+  private topUpQueue(): Promise<number> {
+    const source = this.upNext;
+    if (!source) return Promise.resolve(0);
+    if (this.upNextPending) return this.upNextPending;
+    const generation = this.upNextGeneration;
+    const pending = source.more([...this.state.queue]).then((incoming) => {
+      if (generation !== this.upNextGeneration) return 0;
+      const fresh = newTracks(this.state.queue, (incoming ?? []).map(normalizeTrack));
+      if (!fresh.length) return 0;
+      let queue = [...this.state.queue, ...fresh];
+      let index = this.state.index;
+      let original = [...this.originalQueue, ...fresh];
+      const cut = trimCount(queue.length, index);
+      if (cut > 0) {
+        const dropped = new Set(queue.slice(0, cut));
+        queue = queue.slice(cut);
+        index -= cut;
+        original = original.filter((track) => !dropped.has(track));
+      }
+      this.originalQueue = original;
+      this.patch({ queue, index, canPrevious: index > 0 || queue.length > 1, canNext: index < queue.length - 1 || queue.length > 1 });
+      this.prefetchNext();
+      return fresh.length;
+    }).catch(() => 0).finally(() => {
+      if (this.upNextPending === pending) this.upNextPending = null;
+    });
+    this.upNextPending = pending;
+    return pending;
+  }
+
+  private maybeTopUp() {
+    if (this.upNext && needsMore(this.state.queue.length, this.state.index)) void this.topUpQueue();
+  }
+
   private async loadCurrent(autoPlay: boolean) {
     const audio = this.ensureAudio();
     const track = this.state.queue[this.state.index];
@@ -775,6 +818,7 @@ class LocalAudioEngine {
     this.persistEpisodePosition();
     audio.pause();
     this.patch({ track, position: 0, length: Number(track?.duration_ms || 0), status: autoPlay ? "Paused" : "Stopped", error: "" });
+    this.maybeTopUp();
     // YouTube Music: start playback now, while the button press is still being
     // handled, instead of after the 1-10 s stream lookup. The local relay
     // address is fixed and the relay resolves the stream itself, so the audio
@@ -1113,6 +1157,13 @@ class LocalAudioEngine {
     if (this.state.repeatMode === "One") {
       await this.loadCurrent(true);
       return;
+    }
+    if (this.state.index >= this.state.queue.length - 1 && this.upNext && this.state.repeatMode !== "All") {
+      // The last queued song ended before (or while) Up next was fetched: wait for it.
+      if (await this.topUpQueue() > 0 && this.state.index < this.state.queue.length - 1) {
+        await this.next();
+        return;
+      }
     }
     if (this.state.index < this.state.queue.length - 1 || this.state.repeatMode === "All") {
       await this.next();

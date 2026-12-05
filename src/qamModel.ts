@@ -248,6 +248,15 @@ export const QAM_TITLE_STYLE = {
   textOverflow: "ellipsis",
 } as const;
 
+// Core's 3.4.9 tour 47 (the tab said "YouTube Music"): the tab's title is the plugin's name; the selected source
+// follows it as a quieter label (never instead of it), and not at all when it would only repeat the name.
+export function qamTitleParts(pluginName: string, sourceLabel: string | undefined): { title: string; source: string } {
+  const title = String(pluginName || "").trim();
+  const source = String(sourceLabel || "").trim();
+  return { title, source: source && source.toLowerCase() !== title.toLowerCase() ? source : "" };
+}
+export const QAM_TITLE_SOURCE_STYLE = { marginLeft: 10, fontSize: "0.62em", fontWeight: 500, opacity: 0.6 } as const;
+
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";
 export const RECENT_SEARCHES_MAX = 8;

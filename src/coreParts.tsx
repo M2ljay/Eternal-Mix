@@ -151,6 +151,15 @@ export function coreChipCss(selector: string): string {
   return `${selector}{height:${chip.heightPx}px;min-width:${chip.heightPx}px;padding:0 ${chip.paddingXPx}px;box-sizing:border-box;border:0;border-radius:${chip.radiusPx}px;background:${chip.background};color:${chip.color};display:inline-flex;align-items:center;justify-content:center;font-size:${chip.fontPx}px;font-weight:600;line-height:1;cursor:pointer}`;
 }
 
+/**
+ * The L1 / R1 page hints: Core's chip as a shoulder-button pill (corner radius half its height, like Steam's own L1 / R1
+ * glyphs and Core's keys), never a square badge (Core's 3.4.9 tour 47).
+ */
+export function coreShoulderCss(selector: string): string {
+  const chip = coreChipStyle();
+  return coreChipCss(selector) + `${selector}{border-radius:${Math.round(chip.heightPx / 2)}px;min-width:${Math.round(chip.heightPx * 1.6)}px;padding:0 ${Math.max(chip.paddingXPx, 9)}px;letter-spacing:.02em}`;
+}
+
 function scrollOnFocus(event: any) {
   try { event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch { /* best effort */ }
 }

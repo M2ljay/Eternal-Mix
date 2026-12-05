@@ -27,7 +27,7 @@ import { nudgeManualRotation, retainVisualizerControl } from "./visualizerContro
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
 import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
-import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_STYLE, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
+import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -3685,7 +3685,9 @@ function NowPlayingTitle() {
   }, []);
   const app = musicApps.find((a) => a.key === key);
   const t = resolveTranslations();
-  const label = app ? appDisplayLabel(app, t) : PLUGIN_DISPLAY_NAME;
+  // The plugin's name is the title; the selected source a quieter label after it.
+  const { title, source } = qamTitleParts(PLUGIN_DISPLAY_NAME, app ? appDisplayLabel(app, t) : "");
+  const label = source ? `${title} · ${source}` : title;
   // The tab title like every other Quick Access tab: Steam's title text (its size and
   // colour, inherited), bold, at the left. Never grows (see QAM_TITLE_STYLE).
   return (
@@ -3694,7 +3696,7 @@ function NowPlayingTitle() {
       title={label}
       style={QAM_TITLE_STYLE}
     >
-      {label}
+      {title}{source ? <span style={QAM_TITLE_SOURCE_STYLE}>{source}</span> : null}
     </div>
   );
 }

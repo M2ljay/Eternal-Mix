@@ -17,7 +17,7 @@ import {
 import { SiYoutubemusic } from "react-icons/si";
 import { FiArrowLeft, FiBookOpen, FiClock, FiGrid, FiHome, FiList, FiPlay, FiRadio, FiSearch, FiSettings, FiShuffle, FiStar, FiTv, FiUser } from "react-icons/fi";
 import { CORE } from "./corePalette";
-import { CORE_PARTS_CSS, coreChipCss, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, u, type PeerTab } from "./coreParts";
+import { CORE_PARTS_CSS, coreShoulderCss, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, u, type PeerTab } from "./coreParts";
 import { displayTrackNames, needsSignIn, recallLastPlayed, recallRecentSearches, recallRecentTracks, rememberSearch, resumeTiming, ytmVisibility } from "./qamModel";
 import { announceSignedIn, refreshAuthState, startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import * as python from "./python";
@@ -1126,7 +1126,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     <style>{CORE_ROOT_CSS}</style>
     <style>{CORE_PARTS_CSS}</style>
     <style>{FULL_VIEW_CSS}</style>
-    <style>{coreChipCss(".npYtmPadHint")}</style>
+    <style>{coreShoulderCss(".npYtmPadHint")}</style>
     <style>{TRACK_ROW_CSS}</style>
     {/* Core Starfield: Core lists .awesome-mix-core-page as a host and marks it data-core-ui-host="1"; its canvas sits behind the content, so the page and the home backdrop go clear. */}
     <style>{`.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}.awesome-mix-core-page.npYtmTvHome[data-core-ui-host="1"]>.npYtmBackdrop{display:none!important}`}</style>

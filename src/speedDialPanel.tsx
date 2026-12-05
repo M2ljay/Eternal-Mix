@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { FaThumbtack } from "react-icons/fa";
 import * as python from "./python";
 import { CORE, CORE_RADII } from "./corePalette";
-import { coreChipCss, u } from "./coreParts";
+import { coreShoulderCss, u } from "./coreParts";
 import { clampPage, dialPage, dialPageCount, focusSlotAfterPaging, pageLabel, stepPage } from "./qamModel";
 import { noteSpeedDialAnswer, SIGNED_IN_EVENT } from "./ytmAuth";
 import { getTranslations, localizeRuntimeMessage } from "./i18n";
@@ -467,7 +467,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
       style={{ width: "100%", boxSizing: "border-box", borderRadius: `${CORE_RADII.card}px`, background: CORE.gunmetal, padding: full ? `${u(14)} ${u(20)} ${u(20)}` : `${u(8)} ${u(14)} ${u(14)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }}
     >
       <style>{TILE_CSS}</style>
-      <style>{coreChipCss(".npSpeedDialPadHint")}</style>
+      <style>{coreShoulderCss(".npSpeedDialPadHint")}</style>
       {header}
       <Focusable
         ref={gridRef}

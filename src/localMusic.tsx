@@ -30,7 +30,7 @@ import { formatTranslation, getTranslations, localizeRuntimeMessage } from "./i1
 import type { LocalMusicTranslation } from "./i18n";
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, THEME_DIVIDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS } from "./corePalette";
-import { CORE_PARTS_CSS, coreChipCss, NowPlayingHero, PeerTabs, u, type PeerTab } from "./coreParts";
+import { CORE_PARTS_CSS, coreShoulderCss, NowPlayingHero, PeerTabs, u, type PeerTab } from "./coreParts";
 import { recallLastPlayed, recallRecentTracks, resumeTiming } from "./qamModel";
 import { steppedVolume } from "./volumeStep";
 import { scopedSelectorList, steamClassSelectors } from "./steamClasses";
@@ -1357,7 +1357,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     <Focusable className={`npLocalBig npFullscreenRoot${coreClass}`} flow-children="vertical" onCancel={navigateBack} onCancelButton={navigateBack} onButtonDown={handleRootButtonDown} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #090806)", color: "#fff", overflow: "hidden", ...coreVars }}>
       <style>{CORE_ROOT_CSS}</style>
       <style>{CORE_PARTS_CSS}</style>
-      <style>{coreChipCss(".npLocalPadHint")}</style>
+      <style>{coreShoulderCss(".npLocalPadHint")}</style>
       <style>{`
         .npLocalBig,.npLocalBig *{box-sizing:border-box}
         .npLocalBig button{transition:background 120ms ease,border-color 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}

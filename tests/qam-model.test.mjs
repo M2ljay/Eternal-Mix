@@ -279,3 +279,26 @@ test("tab title never grows: Core puts it in the Quick Access tab's column, abov
   assert.match(title, /style=\{QAM_TITLE_STYLE\}/);
   assert.doesNotMatch(title, /\bflex(Grow)?:/);
 });
+
+test("tour 47: the tab's title is Awesome Mix; the source is a quieter label after it, never instead", () => {
+  assert.deepEqual({ ...m.qamTitleParts("Awesome Mix", "YouTube Music") }, { title: "Awesome Mix", source: "YouTube Music" });
+  assert.deepEqual({ ...m.qamTitleParts("Awesome Mix", "") }, { title: "Awesome Mix", source: "" });
+  assert.deepEqual({ ...m.qamTitleParts("Awesome Mix", "awesome mix") }, { title: "Awesome Mix", source: "" }, "never the name twice");
+  assert.ok(m.QAM_TITLE_SOURCE_STYLE.opacity < 1 && /em$/.test(m.QAM_TITLE_SOURCE_STYLE.fontSize), "quieter and smaller than the title");
+  const index = read("index.tsx");
+  const title = index.slice(index.indexOf("function NowPlayingTitle()"), index.indexOf("function duckForGamesEnabled()"));
+  assert.match(title, /qamTitleParts\(PLUGIN_DISPLAY_NAME, app \? appDisplayLabel\(app, t\) : ""\)/);
+  assert.match(title, /\{title\}\{source \? <span style=\{QAM_TITLE_SOURCE_STYLE\}>\{source\}<\/span> : null\}/);
+  assert.doesNotMatch(title, /: PLUGIN_DISPLAY_NAME;/, "the source no longer replaces the name");
+});
+
+test("tour 47: the L1 / R1 page hints are shoulder pills (radius half the height), in every view", () => {
+  const parts = read("coreParts.tsx");
+  assert.match(parts, /export function coreShoulderCss\(selector: string\): string \{/);
+  assert.match(parts, /border-radius:\$\{Math\.round\(chip\.heightPx \/ 2\)\}px/);
+  for (const [file, selector] of [["speedDialPanel.tsx", ".npSpeedDialPadHint"], ["localMusic.tsx", ".npLocalPadHint"], ["youtubeMusic.tsx", ".npYtmPadHint"]]) {
+    const text = read(file);
+    assert.ok(text.includes(`<style>{coreShoulderCss("${selector}")}</style>`), `${file}: ${selector} is a pill`);
+    assert.ok(!text.includes(`coreChipCss("${selector}")`), `${file}: no square chip`);
+  }
+});

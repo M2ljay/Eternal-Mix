@@ -167,6 +167,21 @@ test("the full-screen page: a left hero card, the same five peer tabs, Settings 
   assert.match(read("index.tsx"), /renderSettings=\{\(\) => <FullscreenSettingsBody inline/);
 });
 
+test("Your Music's full-screen page has the same layout: left hero card, five peer tabs, Settings inline", () => {
+  const local = read("localMusic.tsx");
+  const page = local.slice(local.indexOf("export function LocalMusicBigPicture"));
+  assert.match(local, /const PAGE_TABS: PageTab\[\] = \["home", "search", "library", "queue", "settings"\];/);
+  assert.match(page, /className="npLocalHeroColumn"[\s\S]*?\{hero\(\)\}/);
+  assert.match(page, /<NowPlayingHero/);
+  assert.match(page, /<PeerTabs tabs=\{pageTabs\}/);
+  assert.match(page, /label: q\.musicVolume/);
+  assert.match(page, /renderSettings \? renderSettings\(\)/);
+  assert.match(page, /q\.recentMusic/);
+  // No homemade player card, Fullscreen button or square-ish pills left.
+  assert.doesNotMatch(page, /function playerCard|FaExpandArrowsAlt|npLocalAppVolume"|borderRadius: 999, opacity/);
+  assert.match(read("index.tsx"), /<LocalMusicBigPicture[^\n]*renderSettings=\{\(\) => <FullscreenSettingsBody inline/);
+});
+
 test("Core look: no outline ring on focus, Core page class kept, Glow stays the default effect", () => {
   const parts = read("coreParts.tsx");
   assert.doesNotMatch(parts, /outline:\s*\d+px solid/);

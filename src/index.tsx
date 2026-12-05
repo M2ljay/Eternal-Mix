@@ -1890,7 +1890,7 @@ function LocalMusicBigPictureRoute() {
     retainFullscreenChromeSuppression();
     return () => releaseFullscreenChromeSuppression();
   }, []);
-  return <LocalMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} />;
+  return <LocalMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} renderSettings={() => <FullscreenSettingsBody inline onSourceChanged={navigateBackToQamFromSettings} />} />;
 }
 
 function YouTubeMusicBigPictureRoute() {

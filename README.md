@@ -13,7 +13,7 @@ YouTube Music (with podcasts), your own music files and Apple Music inside Steam
 > **Awesome Mix** (repository: Eternal-Mix) is a fork of [Now Playing](https://github.com/LoZazaMastro/Now-Playing)
 > 2.5.2 by Andrea Sgarro (LoZazaMastro), formerly published as "Now Playing Plus", maintained by M2ljay (Eternal) for
 > Core. It installs as its own Decky plugin (folder `eternal-mix` since 1.2.0, shown as **Awesome Mix**) and carries no
-> Playhub release marker, so Playhub updates of the original never overwrite it. Changes on top of Now Playing 2.5.2: YouTube Music playback fix (yt-dlp 2026.08.19, visionos client,
+> Playhub release marker, so Playhub updates of the original never overwrite it. Changes on top of Now Playing 2.5.2: YouTube Music playback fix (yt-dlp 2026.11.23 from PyPI, unmodified; visionos client,
 > stream probing), missing-stdlib fallbacks for Decky on Windows, podcasts in search and library with resume,
 > Continue listening and played marks, seeking and playback speed, play-on-select, an optional "Match Steam theme"
 > mode for the quick access panel, a chunked YouTube relay and steadier audio output. Awesome Mix then removed Spotify

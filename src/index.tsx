@@ -5,7 +5,7 @@ import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import type { CSSProperties, ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FaArrowLeft, FaCheck, FaFileAlt, FaMusic, FaSyncAlt } from "react-icons/fa";
-import { FiBookOpen, FiMaximize2, FiRadio, FiRotateCcw, FiRotateCw, FiSearch, FiSettings, FiTv } from "react-icons/fi";
+import { FiBookOpen, FiGrid, FiRadio, FiRotateCcw, FiRotateCw, FiSearch, FiSettings } from "react-icons/fi";
 import { SiApplemusic, SiYoutubemusic } from "react-icons/si";
 import * as python from "./python";
 import type { PlayerSnapshot, Snapshot, SourceBehaviorSettings } from "./python";
@@ -26,8 +26,8 @@ import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
-import { ActionRow, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingBlock, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type ActionItem } from "./coreParts";
-import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_STYLE, recallLastPlayed, rememberLastPlayed, resumeTiming, upNext, ytmVisibility } from "./qamModel";
+import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
+import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_STYLE, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -1547,7 +1547,7 @@ function FullscreenRoute() {
           min-width: 588px;
           min-height: 588px;
           border-radius: 999px;
-          background: radial-gradient(circle, color-mix(in srgb, var(--mix-glow-warm, #D7263D) 36%, transparent) 0%, color-mix(in srgb, var(--mix-glow-warm, #D7263D) 16%, transparent) 28%, transparent 67%);
+          background: radial-gradient(circle, color-mix(in srgb, var(--mix-glow-warm, #E0314A) 36%, transparent) 0%, color-mix(in srgb, var(--mix-glow-warm, #E0314A) 16%, transparent) 28%, transparent 67%);
           filter: blur(40px);
           opacity: 0.94;
           animation:
@@ -1619,7 +1619,7 @@ function FullscreenRoute() {
           mix-blend-mode: screen;
           background-image:
             radial-gradient(circle, rgba(255,255,255,0.2) 0, rgba(255,255,255,0.2) 0.11px, transparent 0.23px),
-            radial-gradient(circle, rgba(201,209,217,0.12) 0, rgba(201,209,217,0.12) 0.1px, transparent 0.22px),
+            radial-gradient(circle, rgba(214,220,228,0.12) 0, rgba(214,220,228,0.12) 0.1px, transparent 0.22px),
             radial-gradient(circle, rgba(65,159,244,0.1) 0, rgba(65,159,244,0.1) 0.1px, transparent 0.22px);
           background-position: 0 0, 0.45px 0.65px, 0.9px 0.25px;
           background-size: 1px 1px, 1.25px 1.25px, 1.55px 1.55px;
@@ -1776,7 +1776,7 @@ function FullscreenRoute() {
           {coverUrl && coverUrl.trim() ? (
             <img src={coverUrl} alt="" style={{ width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
           ) : (
-            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(201,209,217,.35)" }}>
+            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }}>
               <FaMusic size="1em" style={{ fontSize: u(80) }} />
             </div>
           )}
@@ -1898,7 +1898,7 @@ function YouTubeMusicBigPictureRoute() {
     retainFullscreenChromeSuppression();
     return () => releaseFullscreenChromeSuppression();
   }, []);
-  return <YouTubeMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} homeTop={(signedOut) => <SpeedDialGrid variant="full" signedOut={signedOut} style={{ height: "100%" }} />} />;
+  return <YouTubeMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} speedDial={(signedOut) => <SpeedDialGrid variant="full" signedOut={signedOut} />} renderSettings={() => <FullscreenSettingsBody inline onSourceChanged={navigateBackToQamFromSettings} />} />;
 }
 
 // Plain stacked option buttons (one under another) with a check on the active
@@ -1910,17 +1910,19 @@ function SettingsChoiceButton(props: {
   current: string;
   onSelect: (key: string) => void;
 }) {
+  const core = Boolean(useCoreRoot().coreClass);
   return (
     <Focusable style={{ ...centeredColumnStyle, gap: "6px" }} flow-children="vertical">
       {props.options.map((option) => (
         <DialogButton
           key={option.key}
+          className={`amChoice${props.current === option.key ? " amSelected" : ""}`}
           style={{ ...wideButtonStyle, opacity: props.current === option.key ? 1 : 0.58 }}
           onClick={() => props.onSelect(option.key)}
         >
           <span style={settingsButtonContentStyle}>
             <span>{option.label}</span>
-            <span style={settingsCheckStyle}>{props.current === option.key ? <FaCheck /> : null}</span>
+            <span style={settingsCheckStyle}>{props.current === option.key && !core ? <FaCheck /> : null}</span>
           </span>
         </DialogButton>
       ))}
@@ -1995,13 +1997,22 @@ function FullscreenControlsLegend() {
   );
 }
 
-// An on/off setting's state: Core's toggle in the Core look, a check mark otherwise.
-function SettingMark({ on, core }: { on: boolean; core: boolean }) {
-  if (!core) return on ? <FaCheck /> : null;
+// An on/off setting's state: Core's crimson pill toggle, in every theme (Core 3.4.8: no
+// homemade check marks for on/off settings).
+function SettingMark({ on }: { on: boolean; core?: boolean }) {
   return <span className={`amToggleRail${on ? " amToggleOn" : ""}`} aria-hidden="true"><span /></span>;
 }
 
 function FullscreenSettingsRoute() {
+  return <FullscreenSettingsBody />;
+}
+
+/**
+ * Awesome Mix's settings on a full screen. As its own page (the Settings route) it has a Back
+ * button and B leaves; `inline` draws only the cards, as the Settings peer tab of the
+ * full-screen page (Core 3.4.8), and a source change hands back to Quick Access.
+ */
+function FullscreenSettingsBody({ inline = false, onSourceChanged }: { inline?: boolean; onSourceChanged?: () => void }) {
   const t = useTranslations();
   const { coreVars, coreClass } = useCoreRoot();
   const core = Boolean(coreClass);
@@ -2028,9 +2039,10 @@ function FullscreenSettingsRoute() {
   }, []);
 
   useLayoutEffect(() => {
+    if (inline) return;
     retainFullscreenChromeSuppression();
     return () => releaseFullscreenChromeSuppression();
-  }, []);
+  }, [inline]);
 
   useEffect(() => {
     void python.getCoverSource().then((source) => setCoverSourceState(source === "windows" ? "windows" : "online")).catch(() => {});
@@ -2040,6 +2052,7 @@ function FullscreenSettingsRoute() {
   }, []);
 
   useEffect(() => {
+    if (inline) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -2048,7 +2061,7 @@ function FullscreenSettingsRoute() {
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [leaveSettings]);
+  }, [leaveSettings, inline]);
 
   const toggleApp = (key: MusicAppKey) => {
     if (key === "localMusic" || key === "youtubeMusic") {
@@ -2064,6 +2077,7 @@ function FullscreenSettingsRoute() {
     void python.setActiveService(key).catch((error) => {
       void python.reportDiagnosticEvent("settings", "source_select_failed", { source: key, error: String(error?.message ?? error) }).catch(() => {});
     });
+    if (inline && sourceChangedRef.current) onSourceChanged?.();
   };
   const selectCover = (source: CoverSource) => {
     setCoverSourceState(source);
@@ -2128,7 +2142,7 @@ function FullscreenSettingsRoute() {
     width: "100%",
     minWidth: 0,
     boxSizing: "border-box",
-    borderRadius: "18px",
+    borderRadius: "10px",
     border: "1px solid var(--mix-line, rgba(255,255,255,.10))",
     background: "var(--mix-surface, linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.035)))",
     backdropFilter: "var(--mix-backdrop, blur(24px))",
@@ -2142,11 +2156,13 @@ function FullscreenSettingsRoute() {
 
   return (
     <Focusable
-      className={`npFullscreenRoot npFullscreenSettings${coreClass}`}
+      className={`${inline ? "" : "npFullscreenRoot "}npFullscreenSettings${inline ? " npFullscreenSettingsInline" : ""}${coreClass}`}
       flow-children="vertical"
-      onCancel={leaveSettings}
-      onCancelButton={leaveSettings}
-      style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(215,38,61,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }}
+      onCancel={inline ? undefined : leaveSettings}
+      onCancelButton={inline ? undefined : leaveSettings}
+      style={inline
+        ? { width: "100%", color: "#fff", ...coreVars }
+        : { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(224,49,74,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }}
     >
       <style>{CORE_ROOT_CSS}</style>
       <style>{`
@@ -2163,11 +2179,11 @@ function FullscreenSettingsRoute() {
         @media(max-width:1180px){.npFullscreenSettings .npSettingsGrid{grid-template-columns:1fr}}
       `}</style>
       <div className="npSettingsShell">
-        <DialogButton className="npLocalMinimalButton" style={{ width: "112px", minWidth: "112px", height: "38px", marginBottom: "18px" }} onClick={leaveSettings}>
+        {inline ? null : <DialogButton className="npLocalMinimalButton" style={{ width: "112px", minWidth: "112px", height: "38px", marginBottom: "18px" }} onClick={leaveSettings}>
           <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }}><FaArrowLeft size={12} /> {backLabel}</span>
-        </DialogButton>
-        <div style={{ marginBottom: "26px" }}>
-          <h1 style={{ margin: 0, fontSize: "42px", letterSpacing: "-.035em" }}>{settingsLabel}</h1>
+        </DialogButton>}
+        <div style={{ marginBottom: inline ? "18px" : "26px" }}>
+          {inline ? null : <h1 style={{ margin: 0, fontSize: "42px", letterSpacing: "-.035em" }}>{settingsLabel}</h1>}
           <div style={core ? { marginTop: 4, color: CORE.hint } : { marginTop: 4, opacity: .52 }}>{PLUGIN_DISPLAY_NAME} · {PLUGIN_VOLUME}</div>
           <div style={core ? { marginTop: 2, color: CORE.hint, fontSize: "14px" } : { marginTop: 2, opacity: .42, fontSize: "14px" }}>{PLUGIN_CREDITS}</div>
         </div>
@@ -2183,9 +2199,9 @@ function FullscreenSettingsRoute() {
               })}
               <div style={{ marginTop: "14px" }}><SurroundUpmixControls /></div>
               <div style={{ margin: "14px 2px 7px", opacity: .62, lineHeight: 1.4 }}>{t.autoLaunchSourcesDescription}</div>
-              <DialogButton className="amToggle" style={{ ...optionButton, opacity: sourceBehavior.autoLaunch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}><span style={optionContent}><span>{t.autoLaunchSources}</span><span style={{ marginLeft: "auto" }}><SettingMark on={sourceBehavior.autoLaunch} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={optionButton} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}><span style={optionContent}><span>{t.autoLaunchSources}</span><span style={{ marginLeft: "auto" }}><SettingMark on={sourceBehavior.autoLaunch} core={core} /></span></span></DialogButton>
               <div style={{ margin: "8px 2px 7px", opacity: .62, lineHeight: 1.4 }}>{t.closeSourcesOnSwitchDescription}</div>
-              <DialogButton className="amToggle" style={{ ...optionButton, opacity: sourceBehavior.closeOnSwitch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}><span style={optionContent}><span>{t.closeSourcesOnSwitch}</span><span style={{ marginLeft: "auto" }}><SettingMark on={sourceBehavior.closeOnSwitch} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={optionButton} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}><span style={optionContent}><span>{t.closeSourcesOnSwitch}</span><span style={{ marginLeft: "auto" }}><SettingMark on={sourceBehavior.closeOnSwitch} core={core} /></span></span></DialogButton>
             </section>
 
             <section className="npSettingsCard" style={card}>
@@ -2210,15 +2226,15 @@ function FullscreenSettingsRoute() {
 
             <section className="npSettingsCard" style={card}>
               <h2 style={heading}>{t.gamesSection}</h2>
-              <DialogButton className="amToggle" style={{ ...optionButton, opacity: duckGames ? 1 : .58 }} onClick={() => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }}><span style={optionContent}><span>{t.duckForGames}</span><span style={{ marginLeft: "auto" }}><SettingMark on={duckGames} core={core} /></span></span></DialogButton>
-              <DialogButton className="amToggle" style={{ ...optionButton, opacity: offerSoundtrack ? 1 : .58 }} onClick={() => { const next = !offerSoundtrack; setOfferSoundtrack(next); setSoundtrackOfferEnabled(soundtrackStorage(), next); }}><span style={optionContent}><span>{soundtrackText.offerSetting}</span><span style={{ marginLeft: "auto" }}><SettingMark on={offerSoundtrack} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={optionButton} onClick={() => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }}><span style={optionContent}><span>{t.duckForGames}</span><span style={{ marginLeft: "auto" }}><SettingMark on={duckGames} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={optionButton} onClick={() => { const next = !offerSoundtrack; setOfferSoundtrack(next); setSoundtrackOfferEnabled(soundtrackStorage(), next); }}><span style={optionContent}><span>{soundtrackText.offerSetting}</span><span style={{ marginLeft: "auto" }}><SettingMark on={offerSoundtrack} core={core} /></span></span></DialogButton>
               <div style={{ margin: "4px 0 8px", opacity: .58, lineHeight: 1.4 }}>{soundtrackText.offerSettingDescription}</div>
             </section>
 
             <section className="npSettingsCard" style={card}>
               <h2 style={heading}>{t.topbarSection}</h2>
-              <DialogButton className="amToggle" style={{ ...optionButton, opacity: topbar ? 1 : .58 }} onClick={() => { const next = !topbar; setTopbar(next); void python.setTopbarEnabled(next); }}><span style={optionContent}><span>{topbarTrackLabel}</span><span style={{ marginLeft: "auto" }}><SettingMark on={topbar} core={core} /></span></span></DialogButton>
-              <DialogButton className="amToggle" style={{ ...optionButton, opacity: topbar && topbarLeft ? 1 : .58 }} disabled={!topbar} onClick={() => { const next = !topbarLeft; setTopbarLeft(next); void python.setTopbarLeft(next); }}><span style={optionContent}><span>{topbarLeftLabel}</span><span style={{ marginLeft: "auto" }}><SettingMark on={topbar && topbarLeft} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={optionButton} onClick={() => { const next = !topbar; setTopbar(next); void python.setTopbarEnabled(next); }}><span style={optionContent}><span>{topbarTrackLabel}</span><span style={{ marginLeft: "auto" }}><SettingMark on={topbar} core={core} /></span></span></DialogButton>
+              <DialogButton className="amToggle" style={{ ...optionButton, opacity: topbar ? 1 : .58 }} disabled={!topbar} onClick={() => { const next = !topbarLeft; setTopbarLeft(next); void python.setTopbarLeft(next); }}><span style={optionContent}><span>{topbarLeftLabel}</span><span style={{ marginLeft: "auto" }}><SettingMark on={topbar && topbarLeft} core={core} /></span></span></DialogButton>
               <div style={{ margin: "12px 0 8px", opacity: .58, lineHeight: 1.4 }}>{t.restartServicesDescription}</div>
               <DialogButton style={optionButton} disabled={restartingServices} onClick={() => void restartServices()}><span style={optionContent}><FaSyncAlt className={restartingServices ? "npRestartSpin" : undefined} /> {t.restartServices}</span></DialogButton>
               <div style={{ margin: "14px 0 8px", opacity: .58, lineHeight: 1.4 }}>{t.diagnosticLogDescription}</div>
@@ -2242,6 +2258,8 @@ function FullscreenSettingsRoute() {
 }
 
 function SettingsView(props: {
+  /** A peer tab of the panel: no Back button, B leaves Quick Access as usual. */
+  embedded?: boolean;
   enabledAppKeys: MusicAppKey[];
   coverSource: CoverSource;
   fullscreenEffect: FullscreenEffectKey;
@@ -2252,6 +2270,7 @@ function SettingsView(props: {
 }) {
   const theme = useMixTheme();
   const { coreVars, coreClass } = useCoreRoot();
+  const core = Boolean(coreClass);
   const t = useTranslations();
   const enabled = new Set(props.enabledAppKeys);
   const [topbar, setTopbar] = useState(false);
@@ -2268,6 +2287,7 @@ function SettingsView(props: {
   }, []);
 
   useEffect(() => {
+    if (props.embedded) return;
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -2276,7 +2296,7 @@ function SettingsView(props: {
     };
     document.addEventListener("keydown", handleEscape, true);
     return () => document.removeEventListener("keydown", handleEscape, true);
-  }, [props.onBack]);
+  }, [props.onBack, props.embedded]);
 
   async function updateSourceBehavior(next: python.SourceBehaviorSettings) {
     setSourceBehavior(next);
@@ -2333,8 +2353,8 @@ function SettingsView(props: {
     <Focusable
       className={`npSettingsViewRoot${coreClass}`}
       flow-children="vertical"
-      onCancel={props.onBack}
-      onCancelButton={props.onBack}
+      onCancel={props.embedded ? undefined : props.onBack}
+      onCancelButton={props.embedded ? undefined : props.onBack}
       style={{ width: "100%", ...coreVars }}
     >
       <style>{CORE_ROOT_CSS}</style>
@@ -2345,13 +2365,12 @@ function SettingsView(props: {
         .npSettingsViewRoot button.npSettingsBackButton>span{justify-content:center!important;padding:0!important}
         .npSettingsViewRoot button:hover,.npSettingsViewRoot button:focus,.npSettingsViewRoot button.gpfocus{color:#fff!important;background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,255,255,.22),0 0 18px rgba(255,255,255,.10))!important}
       `}</style>
-      <PanelSection>
-      <PanelSectionRow>
-        <div style={qamCenterRowStyle}>
-          <div style={{ ...centeredColumnStyle, overflow: "visible" }}>
-            <DialogButton className="npSettingsBackButton" style={{ ...wideButtonStyle, marginBottom: "10px" }} onClick={props.onBack}>
-              <span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaArrowLeft /> {t.back}</span>
-            </DialogButton>
+      <SettingsShell embedded={Boolean(props.embedded)}>
+            {props.embedded ? null : (
+              <DialogButton className="npSettingsBackButton" style={{ ...wideButtonStyle, marginBottom: "10px" }} onClick={props.onBack}>
+                <span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaArrowLeft /> {t.back}</span>
+              </DialogButton>
+            )}
 
             <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>
               {t.settingsApps}
@@ -2365,13 +2384,14 @@ function SettingsView(props: {
                 return (
                   <DialogButton
                     key={app.key}
+                    className={`amChoice${isEnabled ? " amSelected" : ""}`}
                     style={{ ...wideButtonStyle, opacity: isEnabled ? 1 : 0.58 }}
                     onClick={() => props.onToggleApp(app.key)}
                   >
                     <span style={settingsButtonContentStyle}>
                       <Icon />
                       <span>{appDisplayLabel(app, t)}</span>
-                      <span style={settingsCheckStyle}>{isEnabled ? <FaCheck /> : null}</span>
+                      <span style={settingsCheckStyle}>{isEnabled && !core ? <FaCheck /> : null}</span>
                     </span>
                   </DialogButton>
                 );
@@ -2393,12 +2413,13 @@ function SettingsView(props: {
                 return (
                   <DialogButton
                     key={source}
+                    className={`amChoice${isSelected ? " amSelected" : ""}`}
                     style={{ ...wideButtonStyle, opacity: isSelected ? 1 : 0.58 }}
                     onClick={() => props.onSelectCoverSource(source)}
                   >
                     <span style={settingsButtonContentStyle}>
                       <span>{label}</span>
-                      <span style={settingsCheckStyle}>{isSelected ? <FaCheck /> : null}</span>
+                      <span style={settingsCheckStyle}>{isSelected && !core ? <FaCheck /> : null}</span>
                     </span>
                   </DialogButton>
                 );
@@ -2432,16 +2453,18 @@ function SettingsView(props: {
             <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>{t.topbarSection}</div>
             <Focusable style={{ ...centeredColumnStyle, gap: "6px" }} flow-children="vertical">
               <DialogButton
-                style={{ ...wideButtonStyle, opacity: topbar ? 1 : 0.58 }}
+                className="amToggle"
+                style={wideButtonStyle}
                 onClick={() => { const nv = !topbar; setTopbar(nv); void python.setTopbarEnabled(nv); }}
               >
                 <span style={settingsButtonContentStyle}>
                   <span>{t.topbarTrack}</span>
-                  <span style={settingsCheckStyle}>{topbar ? <FaCheck /> : null}</span>
+                  <span style={settingsCheckStyle}><SettingMark on={topbar} /></span>
                 </span>
               </DialogButton>
               <DialogButton
-                style={{ ...wideButtonStyle, opacity: topbar && topbarLeft ? 1 : 0.58 }}
+                className="amToggle"
+                style={{ ...wideButtonStyle, opacity: topbar ? 1 : 0.58 }}
                 disabled={!topbar}
                 onClick={() => {
                   const nv = !topbarLeft;
@@ -2451,7 +2474,7 @@ function SettingsView(props: {
               >
                 <span style={settingsButtonContentStyle}>
                   <span>{t.topbarLeft}</span>
-                  <span style={settingsCheckStyle}>{topbar && topbarLeft ? <FaCheck /> : null}</span>
+                  <span style={settingsCheckStyle}><SettingMark on={topbar && topbarLeft} /></span>
                 </span>
               </DialogButton>
             </Focusable>
@@ -2461,12 +2484,12 @@ function SettingsView(props: {
             <SurroundUpmixControls />
             <div style={{ height: "12px" }} />
             <div style={{ margin: "12px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }}>{t.autoLaunchSourcesDescription}</div>
-            <DialogButton style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25, opacity: sourceBehavior.autoLaunch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}>
-              <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.autoLaunchSources}</span><span style={settingsCheckStyle}>{sourceBehavior.autoLaunch ? <FaCheck /> : null}</span></span>
+            <DialogButton className="amToggle" style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}>
+              <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.autoLaunchSources}</span><span style={settingsCheckStyle}><SettingMark on={sourceBehavior.autoLaunch} /></span></span>
             </DialogButton>
             <div style={{ margin: "8px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }}>{t.closeSourcesOnSwitchDescription}</div>
-            <DialogButton style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25, opacity: sourceBehavior.closeOnSwitch ? 1 : .58 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}>
-              <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.closeSourcesOnSwitch}</span><span style={settingsCheckStyle}>{sourceBehavior.closeOnSwitch ? <FaCheck /> : null}</span></span>
+            <DialogButton className="amToggle" style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}>
+              <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.closeSourcesOnSwitch}</span><span style={settingsCheckStyle}><SettingMark on={sourceBehavior.closeOnSwitch} /></span></span>
             </DialogButton>
 
             <div style={{ height: "12px" }} />
@@ -2518,17 +2541,29 @@ function SettingsView(props: {
               @keyframes npRestartSpin { to { transform: rotate(360deg); } }
               .npRestartSpin { animation: npRestartSpin .8s linear infinite; }
             `}</style>
-          </div>
-        </div>
-      </PanelSectionRow>
-      </PanelSection>
+      </SettingsShell>
     </Focusable>
   );
 }
 
+// The settings column: inside its own panel section as a page, or plainly as a peer tab.
+function SettingsShell({ embedded, children }: { embedded: boolean; children?: ReactNode }) {
+  const column = <div style={{ ...centeredColumnStyle, overflow: "visible" }}>{children}</div>;
+  if (embedded) return column;
+  return (
+    <PanelSection>
+      <PanelSectionRow>
+        <div style={qamCenterRowStyle}>{column}</div>
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
+type QamTab = "speedDial" | "search" | "library" | "podcasts" | "settings" | "app";
+
 function Content() {
   const t = useTranslations();
-  const [showSettings, setShowSettings] = useState<boolean>(false);
+  const [tab, setTab] = useState<QamTab>("speedDial");
   const [localAlbumRequest, setLocalAlbumRequest] = useState<{ id: string; title: string; nonce: number } | null>(null);
   const [enabledAppKeys, setEnabledAppKeys] = useState<MusicAppKey[]>(loadEnabledAppKeys);
   const [activeServiceReady, setActiveServiceReady] = useState(false);
@@ -2791,7 +2826,6 @@ function Content() {
 
   const mediaKey = `${current?.id ?? ""}|${current?.title ?? ""}|${current?.artist ?? ""}|${current?.album ?? ""}`;
   const stableMediaKey = mediaKey;
-  const localCoverActive = (activeServiceKey === "localMusic" || activeServiceKey === "youtubeMusic") && Boolean(current?.title);
 
   async function refresh() {
     if (refreshingRef.current) return;
@@ -3228,15 +3262,6 @@ function Content() {
     };
   }, []);
 
-  function handleSettingsBack() {
-    setShowSettings(false);
-    setLoading(true);
-    setMediaVisible(false);
-    window.setTimeout(() => {
-      void refresh();
-      setMediaVisible(true);
-    }, 0);
-  }
   useEffect(() => {
     // Keep the current media fully visible while the next artwork is preloaded.
     // Toggling opacity here caused repeated flashes as metadata and cover
@@ -3423,33 +3448,109 @@ function Content() {
   };
   const signIn = async () => {
     await startYouTubeMusicSignIn();
-    setShowSettings(true);
+    setTab("settings");
   };
 
-  if (showSettings) {
-    return (
-      <SettingsView
-        enabledAppKeys={enabledAppKeys}
-        coverSource={coverSource}
-        fullscreenEffect={fullscreenEffect}
-        onBack={handleSettingsBack}
-        onSelectCoverSource={selectCoverSource}
-        onSelectFullscreenEffect={selectFullscreenEffect}
-        onToggleApp={toggleEnabledApp}
-      />
-    );
-  }
-
-  const actions: ActionItem[] = [
-    ...(ytmActive ? [
-      { key: "search", icon: <FiSearch />, label: ytT.search, onActivate: () => openYtView("search") },
-      ...(visible.library ? [{ key: "library", icon: <FiBookOpen />, label: ytT.library, onActivate: () => openYtView("library") }] : []),
-      ...(visible.podcasts ? [{ key: "podcasts", icon: <FiRadio />, label: ytT.podcasts, onActivate: () => openYtView("podcasts") }] : []),
-    ] : []),
-    { key: "fullscreen", icon: <FiMaximize2 />, label: ytT.fullscreen, onActivate: navigateToFullscreen },
-    { key: "settings", icon: <FiSettings />, label: ytT.settings, onActivate: () => setShowSettings(true) },
-  ];
   const externalApps = enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic");
+  // The peer tab bar (Core 3.4.8): every view switches in place, Settings included.
+  const tabs: PeerTab[] = ytmActive ? [
+    { key: "speedDial", icon: <FiGrid />, label: getTranslations("speedDial").title },
+    { key: "search", icon: <FiSearch />, label: ytT.search },
+    { key: "library", icon: <FiBookOpen />, label: ytT.library },
+    { key: "podcasts", icon: <FiRadio />, label: ytT.podcasts },
+    { key: "settings", icon: <FiSettings />, label: ytT.settings },
+  ] : activeServiceKey === "localMusic" ? [
+    { key: "library", icon: <FiBookOpen />, label: ytT.library },
+    { key: "settings", icon: <FiSettings />, label: ytT.settings },
+  ] : [
+    ...externalApps.map((app) => { const Icon = app.Icon; return { key: "app", icon: <Icon />, label: appProgramLabel(app) }; }),
+    { key: "settings", icon: <FiSettings />, label: ytT.settings },
+  ];
+  const shownTab: QamTab = tabs.some((entry) => entry.key === tab) ? tab : (tabs[0]?.key as QamTab) ?? "settings";
+  const selectTab = (key: string) => {
+    setYtView(null);
+    setTab(key as QamTab);
+  };
+
+  // The cover: YouTube Music opens the full-screen page; Your Music its album (Y: the
+  // full-screen page); with nothing playing it resumes the last song.
+  const coverAction = ytmActive
+    ? { onCover: navigateToYouTubeMusicBigPicture, label: qT.fullScreen }
+    : activeServiceKey === "localMusic"
+      ? hasTrack
+        ? { onCover: () => void openCurrentLocalAlbum(), label: qT.openAlbum, onSecondary: navigateToLocalMusicBigPicture, secondaryLabel: qT.fullScreen }
+        : { onCover: lastPlayed ? resumeLast : navigateToLocalMusicBigPicture, label: lastPlayed ? qT.resume : qT.fullScreen, onSecondary: navigateToLocalMusicBigPicture, secondaryLabel: qT.fullScreen }
+      : lastPlayed && !hasTrack ? { onCover: resumeLast, label: qT.resume } : null;
+  const canSeek = hasTrack && isLocalMusicActive;
+  const trackLength = hasTrack ? Number(current?.length || 0) : resumeTimes.length;
+
+  const tabBody = () => {
+    if (shownTab === "settings") {
+      return (
+        <SettingsView
+          embedded
+          enabledAppKeys={enabledAppKeys}
+          coverSource={coverSource}
+          fullscreenEffect={fullscreenEffect}
+          onBack={() => selectTab(tabs[0]?.key ?? "settings")}
+          onSelectCoverSource={selectCoverSource}
+          onSelectFullscreenEffect={selectFullscreenEffect}
+          onToggleApp={toggleEnabledApp}
+        />
+      );
+    }
+    if (shownTab === "app") {
+      return (
+        <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>
+          {externalApps.map((app) => {
+            const Icon = app.Icon;
+            return (
+              <CoreRow
+                key={app.key}
+                icon={<Icon />}
+                chevron={false}
+                label={formatOpenAppLabel(activeAppRunning ? t.closeApp : t.openApp, appProgramLabel(app))}
+                onActivate={() => { if (!busy) void (activeAppRunning ? closeMusicApp(app) : openMusicApp(app)); }}
+              />
+            );
+          })}
+        </Focusable>
+      );
+    }
+    if (activeServiceKey === "localMusic") {
+      return <LocalMusicBrowser openAlbumRequest={localAlbumRequest} onOpenBigPicture={navigateToLocalMusicBigPicture} />;
+    }
+    if (!ytmActive) return null;
+    const notice = signedOut ? (
+      <div style={{ marginBottom: u(12) }}>
+        <SignInNotice state={authState} expiredText={qT.signInExpired} signedOutText={qT.signedOut} buttonText={qT.signIn} onSignIn={() => void signIn()} />
+      </div>
+    ) : null;
+    if (shownTab === "speedDial") {
+      return (
+        <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+          {notice}
+          {ytView ? (
+            <YouTubeMusicQamView view={ytView} onBack={closeYtView} signedOut={signedOut} />
+          ) : (
+            <>
+              <SpeedDialGrid variant="qam" signedOut={signedOut} onOpenFull={navigateToYouTubeMusicBigPicture} />
+              <CoreLabel style={{ margin: `${u(20)} 0 ${u(8)}` }}>{qT.browse}</CoreLabel>
+              <YouTubeMusicQamRows onOpen={openYtView} signedOut={signedOut} />
+            </>
+          )}
+        </Focusable>
+      );
+    }
+    const view = shownTab as QamView;
+    const needsAccount = view === "library" ? !visible.library : view === "podcasts" ? !visible.podcasts : false;
+    return (
+      <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+        {notice}
+        {needsAccount ? null : <YouTubeMusicQamView key={view} view={view} embedded onBack={() => selectTab("speedDial")} signedOut={signedOut} />}
+      </Focusable>
+    );
+  };
 
   return (
     <PanelSection>
@@ -3478,51 +3579,65 @@ function Content() {
           {/* Core has no glow backgrounds: the cover halo is left out. */}
           {coreClass ? null : <QamGlowLayer artUrl={coverUrl || coverUrlRef.current} playing={isPlaying} bottomFadeTop={bottomGlowFadeTop} />}
           <Focusable flow-children="vertical" style={{ position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }}>
-            {/* The full now-playing block stays at the top in every state. Nothing playing: the
-                last song (Resume) with its length, the saved position when one is known, and a
-                play button that resumes it; with no last song, a quiet title and no actions. */}
-            <div style={{ ...mediaTransitionStyle, display: "flex", flexDirection: "column", gap: u(18) }}>
-              <NowPlayingBlock
+            {/* Now Playing is the hero (~55% of the panel's height) and stays at the top in every
+                state. Nothing playing: the last song (Resume) with its length, the saved position
+                when one is known, and a play button that resumes it; with no last song, a quiet
+                title and no actions. The Music volume slider sits right under the controls. */}
+            <div style={mediaTransitionStyle}>
+              <NowPlayingHero
                 cover={hasTrack ? (coverUrl || (coverResolving ? "" : coverUrlRef.current)) : (lastPlayed?.image || "")}
-                label={hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : "\u00a0"}
+                label={hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : " "}
                 title={hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed)}
-                artist={hasTrack ? (current?.artist?.trim() ? current.artist : "") : (lastPlayed?.artist || "")}
-                album={hasTrack ? (current?.album?.trim() ? current.album : "") : (lastPlayed?.album || "")}
-                onCover={hasTrack ? (localCoverActive && activeServiceKey === "localMusic" ? () => void openCurrentLocalAlbum() : undefined) : (lastPlayed ? resumeLast : undefined)}
-              />
-              <ThinProgress
-                position={hasTrack ? Number(current?.position || 0) : resumeTimes.position}
-                length={hasTrack ? Number(current?.length || 0) : resumeTimes.length}
+                subtitle={(hasTrack ? [current?.artist, current?.album] : [lastPlayed?.artist, lastPlayed?.album]).filter((part) => part && String(part).trim()).join(" · ")}
                 playing={hasTrack && isPlaying}
-                sampledAt={snapshotAt}
-                rate={hasTrack && isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1}
-              />
-              <ControlRow
-                playing={hasTrack && isPlaying}
-                shuffleActive={hasTrack && isShuffleActive}
-                repeatMode={hasTrack ? repeatMode : "None"}
-                canPrevious={hasTrack && !controlsDisabled && Boolean(current?.canPrevious)}
-                canNext={hasTrack && !controlsDisabled && Boolean(current?.canNext)}
-                canPlay={hasTrack ? !controlsDisabled && Boolean(current) : Boolean(lastPlayed)}
-                canShuffle={hasTrack && !controlsDisabled && Boolean(current?.canShuffle)}
-                canRepeat={hasTrack && !controlsDisabled && Boolean(current?.canRepeat)}
-                onShuffle={() => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive })))}
-                onPrevious={() => void runAction(() => previousAction())}
-                onPlayPause={() => {
-                  if (!hasTrack) { resumeLast(); return; }
-                  void runAction(() => playPauseAction(), () => patchCurrentPlayer((player) => ({ ...player, status: player.status === "Playing" ? "Paused" : "Playing" })));
+                artWidth="min(74%, 34vh)"
+                minHeight="55vh"
+                titleSize={23}
+                padding={20}
+                onCover={coverAction?.onCover}
+                coverActionLabel={coverAction?.label}
+                onCoverSecondary={coverAction?.onSecondary}
+                coverSecondaryLabel={coverAction?.secondaryLabel}
+                progress={{
+                  position: hasTrack ? Number(current?.position || 0) : resumeTimes.position,
+                  length: trackLength,
+                  playing: hasTrack && isPlaying,
+                  sampledAt: snapshotAt,
+                  rate: hasTrack && isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1,
+                  onSeek: canSeek ? (direction) => localAudioPlayer.seekBy(direction * 10000) : undefined,
+                  onSeekTo: canSeek ? (ratio) => localAudioPlayer.seek(ratio * trackLength) : undefined,
+                  label: qT.nowPlaying,
                 }}
-                onNext={() => void runAction(() => nextAction())}
-                onRepeat={() => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" })))}
-                labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: hasTrack ? qT.playPause : qT.resume, next: qT.next, repeat: ytT.repeat }}
-              />
-              <SlimVolume
-                wrapperRef={volumeWrapperRef}
-                value={appVolume}
-                enabled={Boolean(current) && volumeReady}
-                label={t.volume}
-                onStep={(direction) => nudgeAppVolume(direction)}
-                onSet={changeAppVolume}
+                controls={{
+                  playing: hasTrack && isPlaying,
+                  shuffleActive: hasTrack && isShuffleActive,
+                  repeatMode: hasTrack ? repeatMode : "None",
+                  canPrevious: hasTrack && !controlsDisabled && Boolean(current?.canPrevious),
+                  canNext: hasTrack && !controlsDisabled && Boolean(current?.canNext),
+                  canPlay: hasTrack ? !controlsDisabled && Boolean(current) : Boolean(lastPlayed),
+                  canShuffle: hasTrack && !controlsDisabled && Boolean(current?.canShuffle),
+                  canRepeat: hasTrack && !controlsDisabled && Boolean(current?.canRepeat),
+                  onShuffle: () => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive }))),
+                  onPrevious: () => void runAction(() => previousAction()),
+                  onPlayPause: () => {
+                    if (!hasTrack) { resumeLast(); return; }
+                    void runAction(() => playPauseAction(), () => patchCurrentPlayer((player) => ({ ...player, status: player.status === "Playing" ? "Paused" : "Playing" })));
+                  },
+                  onNext: () => void runAction(() => nextAction()),
+                  onRepeat: () => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" }))),
+                  playSize: 62,
+                  iconSize: 22,
+                  padding: 12,
+                  labels: { shuffle: ytT.shuffle, previous: qT.previous, playPause: hasTrack ? qT.playPause : qT.resume, next: qT.next, repeat: ytT.repeat },
+                }}
+                volume={{
+                  wrapperRef: volumeWrapperRef,
+                  value: appVolume,
+                  enabled: Boolean(current) && volumeReady,
+                  label: qT.musicVolume,
+                  onStep: (direction) => nudgeAppVolume(direction),
+                  onSet: changeAppVolume,
+                }}
               />
             </div>
 
@@ -3541,54 +3656,11 @@ function Content() {
               </Focusable>
             ) : null}
 
-            <div style={{ marginTop: u(6) }}>
-              <ActionRow items={actions} />
+            <div style={{ marginTop: u(14) }}>
+              <PeerTabs tabs={tabs} current={shownTab} onSelect={selectTab} />
             </div>
 
-            {ytmActive ? (
-              <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%", marginTop: u(10) }}>
-                {signedOut ? (
-                  <div style={{ marginBottom: u(12) }}>
-                    <SignInNotice state={authState} expiredText={qT.signInExpired} signedOutText={qT.signedOut} buttonText={qT.signIn} onSignIn={() => void signIn()} />
-                  </div>
-                ) : null}
-                {ytView ? (
-                  <YouTubeMusicQamView view={ytView} onBack={closeYtView} signedOut={signedOut} />
-                ) : (
-                  <>
-                    <SpeedDialGrid variant="qam" signedOut={signedOut} onOpenFull={navigateToYouTubeMusicBigPicture} />
-                    <CoreLabel style={{ margin: `${u(24)} 0 ${u(8)}` }}>YouTube Music</CoreLabel>
-                    <YouTubeMusicQamRows onOpen={openYtView} signedOut={signedOut} />
-                    <div style={{ height: u(8) }} />
-                    <CoreRow icon={<FiTv />} label={ytT.bigPicture} right={qT.fullView} onActivate={navigateToYouTubeMusicBigPicture} />
-                  </>
-                )}
-              </Focusable>
-            ) : null}
-
-            {activeServiceKey === "localMusic" ? (
-              <div style={{ marginTop: u(14) }}>
-                <LocalMusicBrowser openAlbumRequest={localAlbumRequest} onOpenBigPicture={navigateToLocalMusicBigPicture} />
-              </div>
-            ) : null}
-
-            {externalApps.length > 0 ? (
-              <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8), marginTop: u(16) }}>
-                <CoreLabel>{qT.otherSources}</CoreLabel>
-                {externalApps.map((app) => {
-                  const Icon = app.Icon;
-                  return (
-                    <CoreRow
-                      key={app.key}
-                      icon={<Icon />}
-                      chevron={false}
-                      label={formatOpenAppLabel(activeAppRunning ? t.closeApp : t.openApp, appProgramLabel(app))}
-                      onActivate={() => { if (!busy) void (activeAppRunning ? closeMusicApp(app) : openMusicApp(app)); }}
-                    />
-                  );
-                })}
-              </Focusable>
-            ) : null}
+            <div style={{ marginTop: u(12) }}>{tabBody()}</div>
           </Focusable>
         </div>
       </PanelSectionRow>
@@ -3689,6 +3761,8 @@ function startLastPlayedTracking(): () => void {
       if (key === lastKey) return;
       lastKey = key;
       rememberLastPlayed(safeStorage(), { ...state.track, duration_ms: length });
+      // Search's Recent music (newest first, per source).
+      rememberRecentTrack(safeStorage(), { ...state.track, duration_ms: length });
     } catch { /* storage unavailable */ }
   });
 }

@@ -353,7 +353,13 @@
       "coverSize": "Cover size",
       "select": "Select",
       "pin": "Pin",
-      "back": "Back"
+      "back": "Back",
+      "musicVolume": "Music volume",
+      "recentMusic": "Recent music",
+      "recentMusicEmpty": "Songs you play show up here.",
+      "browse": "Browse",
+      "fullScreen": "Full screen",
+      "openAlbum": "Album"
     }
   },
   "it": {
@@ -710,7 +716,13 @@
       "coverSize": "Dimensione copertina",
       "select": "Seleziona",
       "pin": "Fissa",
-      "back": "Indietro"
+      "back": "Indietro",
+      "musicVolume": "Volume musica",
+      "recentMusic": "Musica recente",
+      "recentMusicEmpty": "I brani che ascolti compaiono qui.",
+      "browse": "Esplora",
+      "fullScreen": "Schermo intero",
+      "openAlbum": "Album"
     }
   },
   "es": {
@@ -1067,7 +1079,13 @@
       "coverSize": "Tamaño de portada",
       "select": "Seleccionar",
       "pin": "Fijar",
-      "back": "Atrás"
+      "back": "Atrás",
+      "musicVolume": "Volumen de la música",
+      "recentMusic": "Música reciente",
+      "recentMusicEmpty": "Las canciones que reproduces aparecen aquí.",
+      "browse": "Explorar",
+      "fullScreen": "Pantalla completa",
+      "openAlbum": "Álbum"
     }
   },
   "fr": {
@@ -1424,7 +1442,13 @@
       "coverSize": "Taille de la pochette",
       "select": "Sélectionner",
       "pin": "Épingler",
-      "back": "Retour"
+      "back": "Retour",
+      "musicVolume": "Volume de la musique",
+      "recentMusic": "Musique récente",
+      "recentMusicEmpty": "Les titres que vous écoutez apparaissent ici.",
+      "browse": "Parcourir",
+      "fullScreen": "Plein écran",
+      "openAlbum": "Album"
     }
   },
   "de": {
@@ -1781,7 +1805,13 @@
       "coverSize": "Covergröße",
       "select": "Auswählen",
       "pin": "Anheften",
-      "back": "Zurück"
+      "back": "Zurück",
+      "musicVolume": "Musiklautstärke",
+      "recentMusic": "Zuletzt gehört",
+      "recentMusicEmpty": "Songs, die du hörst, erscheinen hier.",
+      "browse": "Entdecken",
+      "fullScreen": "Vollbild",
+      "openAlbum": "Album"
     }
   },
   "pt-br": {
@@ -2138,7 +2168,13 @@
       "coverSize": "Tamanho da capa",
       "select": "Selecionar",
       "pin": "Fixar",
-      "back": "Voltar"
+      "back": "Voltar",
+      "musicVolume": "Volume da música",
+      "recentMusic": "Músicas recentes",
+      "recentMusicEmpty": "As músicas que você ouve aparecem aqui.",
+      "browse": "Explorar",
+      "fullScreen": "Tela cheia",
+      "openAlbum": "Álbum"
     }
   },
   "ru": {
@@ -2495,7 +2531,13 @@
       "coverSize": "Размер обложки",
       "select": "Выбрать",
       "pin": "Закрепить",
-      "back": "Назад"
+      "back": "Назад",
+      "musicVolume": "Громкость музыки",
+      "recentMusic": "Недавняя музыка",
+      "recentMusicEmpty": "Здесь появятся песни, которые вы слушаете.",
+      "browse": "Обзор",
+      "fullScreen": "Во весь экран",
+      "openAlbum": "Альбом"
     }
   },
   "ja": {
@@ -2852,7 +2894,13 @@
       "coverSize": "カバーサイズ",
       "select": "選択",
       "pin": "ピン留め",
-      "back": "戻る"
+      "back": "戻る",
+      "musicVolume": "音楽の音量",
+      "recentMusic": "最近の音楽",
+      "recentMusicEmpty": "再生した曲がここに表示されます。",
+      "browse": "見つける",
+      "fullScreen": "全画面",
+      "openAlbum": "アルバム"
     }
   },
   "ko": {
@@ -3209,7 +3257,13 @@
       "coverSize": "커버 크기",
       "select": "선택",
       "pin": "고정",
-      "back": "뒤로"
+      "back": "뒤로",
+      "musicVolume": "음악 볼륨",
+      "recentMusic": "최근 음악",
+      "recentMusicEmpty": "재생한 곡이 여기에 표시됩니다.",
+      "browse": "둘러보기",
+      "fullScreen": "전체 화면",
+      "openAlbum": "앨범"
     }
   },
   "zh": {
@@ -3566,7 +3620,13 @@
       "coverSize": "封面大小",
       "select": "选择",
       "pin": "固定",
-      "back": "返回"
+      "back": "返回",
+      "musicVolume": "音乐音量",
+      "recentMusic": "最近播放",
+      "recentMusicEmpty": "播放过的歌曲会显示在这里。",
+      "browse": "浏览",
+      "fullScreen": "全屏",
+      "openAlbum": "专辑"
     }
   }
 }

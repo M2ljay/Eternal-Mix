@@ -4,13 +4,14 @@
 // message. Sizes follow the approved boards in "board units": `u(n)` is n units, and each
 // page sets --amu (px per unit) on its root (the QAM from its measured width, the full
 // screen from the viewport), so the proportions match the drawings at any size.
-// Core's look: gunmetal surfaces, crimson accents, square corners; focus is a lift with a
-// crimson bar, never an outline ring.
+// Core's look (Mark IV): gunmetal surfaces, Core crimson accents, the "middle ground" corners
+// (cards 10 px, rows and buttons 9 px, art 10 px); focus is a lift with Core's crimson edge bar,
+// never an outline ring.
 import { Focusable, GamepadButton } from "@decky/ui";
 import { useLayoutEffect } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
-import { CORE } from "./corePalette";
+import { CORE, CORE_RADII } from "./corePalette";
 import { formatClock, type AuthState } from "./qamModel";
 import { SmoothProgressFill, SmoothProgressTime } from "./smoothProgress";
 
@@ -40,13 +41,16 @@ export function useBoardUnit(ref: { current: HTMLElement | null }, boardWidth: n
 }
 
 const lift = "transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.6);filter:brightness(1.12)";
+const R = CORE_RADII;
+// Core's crimson edge bar: 3 px, rounded ends, 6 px inside the left edge, 8 px clear of top and bottom.
+const edgeBar = `content:"";position:absolute;left:6px;top:8px;bottom:8px;width:3px;border-radius:2px;background:transparent`;
 
 export const CORE_PARTS_CSS = [
   ".amFocus{outline:none;position:relative;cursor:pointer;transition:transform 120ms ease,box-shadow 120ms ease,background 120ms ease,filter 120ms ease,color 120ms ease}",
-  // Rows: gunmetal; focus lifts to raised gunmetal with a crimson bar on the left.
-  `.amRow{display:flex;align-items:center;gap:${u(14)};width:100%;box-sizing:border-box;min-height:${u(54)};padding:0 ${u(18)};background:${CORE.gunmetal};color:${CORE.steel};font-size:${u(17)};line-height:1.2}`,
+  // Rows: gunmetal, 9 px corners; focus lifts to raised gunmetal with Core's crimson edge bar.
+  `.amRow{display:flex;align-items:center;gap:${u(14)};width:100%;box-sizing:border-box;min-height:${u(56)};padding:0 ${u(20)};border-radius:${R.control}px;background:${CORE.gunmetal};color:${CORE.steel};font-size:${u(17)};line-height:1.2}`,
   `.amRow:focus,.amRow.gpfocus,.amRow:focus-within{background:${CORE.gunmetalRaised};color:${CORE.white};${lift}}`,
-  `.amRow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:${u(4)};background:transparent}`,
+  `.amRow::before{${edgeBar}}`,
   `.amRow:focus::before,.amRow.gpfocus::before{background:${CORE.crimson}}`,
   // Buttons (Back, the library's section choices): raised gunmetal; focused, the lift and the
   // bar. A selected choice (amSelected) shows the bar on its raised fill without the lift; its
@@ -58,33 +62,55 @@ export const CORE_PARTS_CSS = [
   `.amRow.amChoice:not(.amSelected):focus,.amRow.amChoice:not(.amSelected).gpfocus{color:${CORE.white}}`,
   `.amRowRight{margin-left:auto;display:inline-flex;align-items:center;gap:${u(6)};font-size:${u(14)};color:${CORE.hint};white-space:nowrap}`,
   `.amLabel{font-size:${u(13)};font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${CORE.hint}}`,
-  // Action row: plain icons with a short label; focus lifts the cell and draws the bar under it.
-  `.amAction{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:${u(8)};padding:${u(12)} 0 ${u(10)};color:${CORE.steel}}`,
-  `.amAction span{font-size:${u(13)};line-height:1.2;color:${CORE.hint};text-align:center}`,
-  `.amAction:focus,.amAction.gpfocus{background:${CORE.gunmetal};color:${CORE.white};${lift}}`,
-  `.amAction:focus span,.amAction.gpfocus span{color:${CORE.steel}}`,
-  `.amAction::after,.amIcon::after,.amWide::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:${u(3)};background:transparent}`,
-  `.amAction:focus::after,.amAction.gpfocus::after,.amWide:focus::after,.amWide.gpfocus::after{background:${CORE.crimson}}`,
-  // Control row icons and the crimson play circle.
-  `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${u(8)}}`,
+  // The peer tab bar: one gunmetal strip (10 px corners) of equal tabs (9 px corners), icon over
+  // a short name. The current tab sits on raised gunmetal with a crimson pill under its name; a
+  // focused tab lifts.
+  `.amTabs{display:flex;gap:${u(4)};width:100%;box-sizing:border-box;padding:${u(5)};border-radius:${R.card}px;background:${CORE.gunmetal}}`,
+  `.amAction{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${u(6)};padding:${u(11)} 0 ${u(12)};border-radius:${R.control}px;color:${CORE.hint}}`,
+  `.amAction span{font-size:${u(13)};line-height:1.15;color:inherit;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}`,
+  `.amAction.amTabActive{background:${CORE.gunmetalRaised};color:${CORE.white}}`,
+  `.amAction:focus,.amAction.gpfocus{background:${CORE.gunmetalRaised};color:${CORE.white};${lift}}`,
+  `.amAction::after,.amIcon::after,.amWide::after{content:"";position:absolute;left:30%;right:30%;bottom:${u(4)};height:3px;border-radius:2px;background:transparent}`,
+  `.amAction.amTabActive::after,.amAction:focus::after,.amAction.gpfocus::after,.amWide:focus::after,.amWide.gpfocus::after{background:${CORE.crimson}}`,
+  // Control row icons (9 px focus plate) and the crimson play circle.
+  `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${u(8)};border-radius:${R.control}px}`,
   `.amIcon:focus,.amIcon.gpfocus{color:${CORE.white};background:${CORE.gunmetalRaised};${lift}}`,
   `.amIcon:focus::after,.amIcon.gpfocus::after{background:${CORE.crimson}}`,
   `.amIconDim{color:${CORE.hint}}`,
   `.amIconOn{color:${CORE.crimsonText}}`,
   `.amIconOff{opacity:.42}`,
-  `.amPlay{border-radius:50%;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none}`,
+  `.amPlay{border-radius:50%;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(224,49,74,.28)}`,
   `.amPlay:focus,.amPlay.gpfocus{background:${CORE.crimson};${lift}}`,
-  `.amPlay::after{content:"";position:absolute;left:50%;bottom:${u(-12)};width:${u(30)};margin-left:${u(-15)};height:${u(4)};background:transparent}`,
+  `.amPlay::after{content:"";position:absolute;left:50%;bottom:${u(-12)};width:${u(30)};margin-left:${u(-15)};height:3px;border-radius:2px;background:transparent}`,
   `.amPlay:focus::after,.amPlay.gpfocus::after{background:${CORE.crimson}}`,
-  // Wide buttons (Fullscreen, Sign in).
-  `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};background:${CORE.gunmetalRaised};color:${CORE.steel};font-size:${u(17)};min-height:${u(52)};padding:0 ${u(18)};box-sizing:border-box}`,
+  // Wide buttons (Sign in).
+  `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};border-radius:${R.control}px;background:${CORE.gunmetalRaised};color:${CORE.steel};font-size:${u(17)};min-height:${u(52)};padding:0 ${u(18)};box-sizing:border-box}`,
   `.amWide:focus,.amWide.gpfocus{color:${CORE.white};${lift}}`,
-  // Slim volume.
-  `.amVolume{display:flex;align-items:center;gap:${u(14)};color:${CORE.hint};height:${u(34)};padding:0 ${u(4)}}`,
-  `.amVolume:focus,.amVolume.gpfocus,.amVolumeFocused{background:${CORE.gunmetal};${lift}}`,
+  // The hero card: gunmetal, 10 px corners; art 10 px.
+  `.amHero{position:relative;box-sizing:border-box;width:100%;border-radius:${R.card}px;background:${CORE.gunmetal};display:flex;flex-direction:column}`,
+  `.amArt{border-radius:${R.art}px;overflow:hidden}`,
+  // Three crimson bars beside "Now playing"; they move only while music plays.
+  "@keyframes amEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}",
+  `.amEq{display:inline-flex;align-items:flex-end;gap:2px;height:.9em}`,
+  `.amEq i{display:block;width:3px;height:100%;border-radius:1.5px;background:${CORE.crimson};transform-origin:bottom;transform:scaleY(.35)}`,
+  ".amEqOn i{animation:amEq 900ms ease-in-out infinite}",
+  ".amEqOn i:nth-child(2){animation-duration:700ms;animation-delay:-200ms}",
+  ".amEqOn i:nth-child(3){animation-duration:1100ms;animation-delay:-450ms}",
+  // The scrubber: a rounded crimson fill on raised gunmetal; focused, a platinum knob with a
+  // crimson ring shows where left / right will seek.
+  `.amScrub{position:relative;border-radius:${R.control}px;padding:${u(8)} ${u(6)}}`,
+  `.amScrub:focus,.amScrub.gpfocus,.amScrubFocused{background:${CORE.gunmetalRaised}}`,
+  `.amScrubTrack{position:relative;height:${u(5)};border-radius:999px;background:${CORE.gunmetalRaised}}`,
+  `.amScrub:focus .amScrubTrack,.amScrub.gpfocus .amScrubTrack,.amScrubFocused .amScrubTrack{background:${CORE.black}}`,
+  `.amScrubKnob{position:absolute;top:50%;width:${u(14)};height:${u(14)};margin:${u(-7)} 0 0 ${u(-7)};border-radius:50%;background:${CORE.steel};opacity:0;transition:opacity 120ms ease}`,
+  `.amScrub:focus .amScrubKnob,.amScrub.gpfocus .amScrubKnob,.amScrubFocused .amScrubKnob{opacity:1;box-shadow:0 0 0 ${u(3)} ${CORE.crimson}}`,
+  // Music volume: Core's slider (crimson fill, raised track, platinum knob), labelled.
+  `.amVolume{display:flex;align-items:center;gap:${u(12)};color:${CORE.hint};min-height:${u(40)};padding:0 ${u(10)};border-radius:${R.control}px}`,
+  `.amVolume:focus,.amVolume.gpfocus,.amVolumeFocused{background:${CORE.gunmetalRaised};color:${CORE.steel}}`,
   `.amVolume:focus .amVolumeKnob,.amVolume.gpfocus .amVolumeKnob,.amVolumeFocused .amVolumeKnob{background:${CORE.white};box-shadow:0 0 0 ${u(3)} ${CORE.crimson}}`,
-  `.amVolumeTrack{flex:1;height:${u(3)};background:${CORE.gunmetal};position:relative}`,
-  `.amVolumeKnob{position:absolute;top:50%;width:${u(13)};height:${u(13)};margin:${u(-6.5)} 0 0 ${u(-6.5)};border-radius:50%;background:${CORE.steel}}`,
+  `.amVolumeTrack{flex:1;height:${u(5)};border-radius:999px;background:${CORE.gunmetalRaised};position:relative}`,
+  `.amVolume:focus .amVolumeTrack,.amVolume.gpfocus .amVolumeTrack,.amVolumeFocused .amVolumeTrack{background:${CORE.black}}`,
+  `.amVolumeKnob{position:absolute;top:50%;width:${u(15)};height:${u(15)};margin:${u(-7.5)} 0 0 ${u(-7.5)};border-radius:50%;background:${CORE.steel}}`,
   // Clamp to two lines, no ellipsis for ordinary names.
   ".amTwoLines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
   ".amOneLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -188,7 +214,7 @@ export function PlayGlyph({ playing, size }: { playing: boolean; size: number })
 
 function Art({ url, size, placeholder = true }: { url?: string; size: string; placeholder?: boolean }) {
   return (
-    <div style={{ width: size, height: size, flex: "none", overflow: "hidden", background: `linear-gradient(135deg, #3A4A5A 0%, #101418 100%)`, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(201,209,217,.4)" }}>
+    <div className="amArt" style={{ width: size, height: size, flex: "none", overflow: "hidden", background: `linear-gradient(135deg, #3A4A5A 0%, #101418 100%)`, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(214,220,228,.4)" }}>
       {url ? <img src={url} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         : placeholder ? <FiMusic size="38%" /> : null}
     </div>
@@ -219,27 +245,113 @@ export function NowPlayingBlock({ cover, label, title, artist, album, coverSize 
   );
 }
 
-/** Thin progress bar (crimson fill) with small times under it; display only. */
-export function ThinProgress({ position, length, playing, sampledAt, rate = 1, middle }: {
+function seekDirection(event: any): number {
+  const key = String(event?.key ?? "");
+  const button = event?.detail?.button;
+  if (key === "ArrowLeft" || key === "Left" || button === GamepadButton.DIR_LEFT) return -1;
+  if (key === "ArrowRight" || key === "Right" || button === GamepadButton.DIR_RIGHT) return 1;
+  return 0;
+}
+
+/**
+ * The progress scrubber: a rounded crimson fill with the times under it. With `onSeek` it is
+ * focusable: left / right seek back and forward (the row takes those two presses only), and a
+ * press on the track jumps there (`onSeekTo`, a 0-1 ratio). Without it, display only.
+ */
+export function ThinProgress({ position, length, playing, sampledAt, rate = 1, middle, onSeek, onSeekTo, label }: {
   position: number;
   length: number;
   playing: boolean;
   sampledAt: number;
   rate?: number;
   middle?: ReactNode;
+  onSeek?: (direction: number) => void;
+  onSeekTo?: (ratio: number) => void;
+  label?: string;
 }) {
   const total = Math.max(0, Number(length || 0));
-  return (
-    <div style={{ width: "100%" }}>
-      <div style={{ height: u(4), background: CORE.gunmetal, overflow: "hidden" }}>
-        {total > 0 ? <SmoothProgressFill position={position} duration={total} playing={playing} sampledAt={sampledAt} rate={rate} style={{ height: "100%", background: CORE.crimson }} /> : null}
+  const percent = total > 0 ? Math.max(0, Math.min(100, (Number(position || 0) / total) * 100)) : 0;
+  const nudge = (event: any) => {
+    const direction = seekDirection(event);
+    if (!direction || !onSeek) return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    onSeek(direction);
+  };
+  const jump = (event: any) => {
+    if (!onSeekTo || total <= 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    onSeekTo(Math.max(0, Math.min(1, (Number(event.clientX) - rect.left) / rect.width)));
+  };
+  const inner = (
+    <>
+      <div className="amScrubTrack" onPointerDown={jump}>
+        <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", overflow: "hidden" }}>
+          {total > 0 ? <SmoothProgressFill position={position} duration={total} playing={playing} sampledAt={sampledAt} rate={rate} style={{ height: "100%", background: CORE.crimson, borderRadius: "999px" }} /> : null}
+        </div>
+        {onSeek && total > 0 ? <span className="amScrubKnob" style={{ left: `${percent}%` }} /> : null}
       </div>
       <div style={{ display: "flex", alignItems: "center", marginTop: u(8), fontSize: u(13), color: CORE.hint, fontVariantNumeric: "tabular-nums" }}>
         {total > 0 ? <SmoothProgressTime position={position} duration={total} playing={playing} sampledAt={sampledAt} rate={rate} format={formatClock} /> : <span>0:00</span>}
         <span style={{ margin: "0 auto" }}>{middle}</span>
         <span>{total > 0 ? formatClock(total) : "0:00"}</span>
       </div>
-    </div>
+    </>
+  );
+  if (!onSeek || total <= 0) return <div className="amScrub" style={{ width: "100%", boxSizing: "border-box" }}>{inner}</div>;
+  return (
+    <Focusable
+      className="amFocus amScrub"
+      focusClassName="amScrubFocused"
+      noFocusRing
+      role="slider"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(total / 1000)}
+      aria-valuenow={Math.round(Number(position || 0) / 1000)}
+      onActivate={() => undefined}
+      onButtonDown={nudge}
+      onKeyDown={nudge}
+      onFocus={scrollOnFocus}
+      style={{ width: "100%", boxSizing: "border-box" }}
+    >
+      {inner}
+    </Focusable>
+  );
+}
+
+/** Three crimson bars; they move only while music plays. */
+export function Equalizer({ playing }: { playing: boolean }) {
+  return <span className={`amEq${playing ? " amEqOn" : ""}`} aria-hidden="true"><i /><i /><i /></span>;
+}
+
+export type PeerTab = { key: string; icon: ReactNode; label: string };
+
+/**
+ * The peer tab bar: equal tabs in one gunmetal strip. Every tab switches the view in place
+ * (Settings too: no Back-only subpage). The current tab carries the crimson pill.
+ */
+export function PeerTabs({ tabs, current, onSelect, tabRef }: { tabs: PeerTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void }) {
+  return (
+    <Focusable className="amTabs" flow-children="horizontal" role="tablist">
+      {tabs.map((tab) => (
+        <Focusable
+          key={tab.key}
+          ref={tabRef ? ((element: any) => tabRef(tab.key, element as HTMLElement | null)) : undefined}
+          className={`amFocus amAction${tab.key === current ? " amTabActive" : ""}`}
+          noFocusRing
+          role="tab"
+          aria-selected={tab.key === current}
+          aria-label={tab.label}
+          onActivate={() => onSelect(tab.key)}
+          onFocus={scrollOnFocus}
+        >
+          <i style={{ display: "inline-flex", fontSize: u(22), fontStyle: "normal" }}>{tab.icon}</i>
+          <span>{tab.label}</span>
+        </Focusable>
+      ))}
+    </Focusable>
   );
 }
 
@@ -319,19 +431,11 @@ export function ControlRow(props: ControlRowProps) {
   );
 }
 
-function volumeDirection(event: any): number {
-  const key = String(event?.key ?? "");
-  const button = event?.detail?.button;
-  if (key === "ArrowLeft" || key === "Left" || button === GamepadButton.DIR_LEFT) return -1;
-  if (key === "ArrowRight" || key === "Right" || button === GamepadButton.DIR_RIGHT) return 1;
-  return 0;
-}
-
 /**
- * Slim crimson volume row. Focusable: left / right step it (the row takes those two
+ * The Music volume slider (Core's: crimson fill, platinum knob). Focusable: left / right step it (the row takes those two
  * presses only; up and down leave it). `focusable={false}` draws it for display.
  */
-export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = true, wrapperRef }: {
+export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = true, wrapperRef, showLabel = false }: {
   value: number;
   enabled?: boolean;
   label: string;
@@ -339,10 +443,12 @@ export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusa
   onSet?: (value: number) => void;
   focusable?: boolean;
   wrapperRef?: any;
+  /** Write the label ("Music volume") beside the icon. */
+  showLabel?: boolean;
 }) {
   const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   const nudge = (event: any) => {
-    const direction = volumeDirection(event);
+    const direction = seekDirection(event);
     if (!direction || !onStep) return;
     event.preventDefault?.();
     event.stopPropagation?.();
@@ -357,8 +463,9 @@ export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusa
   const inner = (
     <>
       <FiVolume2 size="1em" style={{ fontSize: u(20), flex: "none" }} />
+      {showLabel ? <span style={{ fontSize: u(14), whiteSpace: "nowrap", flex: "none" }}>{label}</span> : null}
       <div className="amVolumeTrack" onPointerDown={jump}>
-        <div style={{ width: `${percent}%`, height: "100%", background: CORE.crimson }} />
+        <div style={{ width: `${percent}%`, height: "100%", borderRadius: "999px", background: CORE.crimson }} />
         <span className="amVolumeKnob" style={{ left: `${percent}%` }} />
       </div>
       <span style={{ fontSize: u(13), width: u(40), textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percent}%</span>
@@ -384,6 +491,77 @@ export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusa
       style={{ opacity: enabled ? 1 : .46 }}
     >
       {inner}
+    </Focusable>
+  );
+}
+
+export type HeroProps = {
+  cover?: string;
+  label: string;
+  title: string;
+  subtitle?: string;
+  playing: boolean;
+  /** CSS width of the square cover (it keeps 1:1). */
+  artWidth: string;
+  titleSize?: number;
+  padding?: number;
+  minHeight?: string;
+  onCover?: () => void;
+  coverActionLabel?: string;
+  onCoverSecondary?: () => void;
+  coverSecondaryLabel?: string;
+  progress: { position: number; length: number; playing: boolean; sampledAt: number; rate?: number; onSeek?: (direction: number) => void; onSeekTo?: (ratio: number) => void; label?: string };
+  controls: ControlRowProps;
+  volume: { value: number; enabled?: boolean; label: string; onStep?: (direction: number) => void; onSet?: (value: number) => void; wrapperRef?: any };
+  children?: ReactNode;
+};
+
+/**
+ * Now Playing, the hero: one gunmetal card (10 px corners) with the cover (10 px), the crimson
+ * equalizer beside the "Now playing" label, title and artist, the scrubber, Prev / Play-Pause /
+ * Next (shuffle and repeat quieter at the ends) and the Music volume slider right under it.
+ * Quick Access and the full-screen page draw the same card.
+ */
+export function NowPlayingHero(props: HeroProps) {
+  const { titleSize = 22, padding = 20 } = props;
+  const artInner = (
+    <div className="amArt" style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(214,220,228,.4)" }}>
+      {props.cover ? <img src={props.cover} alt="" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <FiMusic size="34%" />}
+    </div>
+  );
+  const art = props.onCover ? (
+    <Focusable
+      className="amFocus amIcon amHeroCover"
+      noFocusRing
+      role="button"
+      aria-label={props.coverActionLabel}
+      onActivate={props.onCover}
+      onOKActionDescription={props.coverActionLabel}
+      onSecondaryButton={props.onCoverSecondary}
+      onSecondaryActionDescription={props.onCoverSecondary ? props.coverSecondaryLabel : undefined}
+      onFocus={scrollOnFocus}
+      style={{ padding: 0, width: props.artWidth, borderRadius: `${CORE_RADII.art}px` }}
+    >
+      {artInner}
+    </Focusable>
+  ) : <div style={{ width: props.artWidth }}>{artInner}</div>;
+  return (
+    <Focusable className="amHero" flow-children="vertical" style={{ padding: u(padding), gap: u(14), minHeight: props.minHeight }}>
+      <div style={{ display: "flex", justifyContent: "center" }}>{art}</div>
+      <div style={{ minWidth: 0, textAlign: "center" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: u(8), fontSize: u(13), fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: CORE.crimsonText }}>
+          <Equalizer playing={props.playing} />
+          <span>{props.label}</span>
+        </div>
+        <div className="amTwoLines" style={{ marginTop: u(8), fontSize: u(titleSize), fontWeight: 650, lineHeight: 1.22, color: CORE.white }}>{props.title}</div>
+        <div className="amOneLine" style={{ marginTop: u(4), fontSize: u(titleSize * 0.7), color: CORE.hint }}>{props.subtitle || "\u00a0"}</div>
+      </div>
+      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }}>
+        <ThinProgress {...props.progress} />
+        <ControlRow {...props.controls} />
+        <SlimVolume showLabel {...props.volume} />
+      </div>
+      {props.children}
     </Focusable>
   );
 }

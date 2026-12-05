@@ -69,7 +69,7 @@ function releaseYear(item: any): string {
 }
 
 export function MediaArtwork({ url, size = 42, round = false }: { url?: string; size?: number; round?: boolean }) {
-  const radius = round ? "50%" : "5px";
+  const radius = round ? "50%" : "6px";
   return (
     <div
       style={{
@@ -274,7 +274,7 @@ export function MediaTvCard({
           ) : (
             <FaMusic size={42} style={{ opacity: 0.45 }} />
           )}
-          {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #D7263D)" }} /></span> : null}
+          {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" }} /></span> : null}
         </span>
         <strong style={{ marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }}>
           {title}
@@ -327,7 +327,7 @@ export function MediaTvTrack({
         onFocus?.();
       } } as any)}
       onClick={onActivate}
-      style={{ width: "100%", minWidth: "100%", height: "52px", minHeight: "52px", padding: "0 16px", borderRadius: 0, marginBottom: "4px", textAlign: "left", position: "relative" }}
+      style={{ width: "100%", minWidth: "100%", height: "52px", minHeight: "52px", padding: "0 16px", borderRadius: "9px", marginBottom: "4px", textAlign: "left", position: "relative" }}
     >
       <span className="npTrackLine">
         <span className="npTrackNumber">{index + 1}</span>

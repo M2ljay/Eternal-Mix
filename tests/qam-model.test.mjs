@@ -84,16 +84,16 @@ test("Resume times: the known length, and the saved position when one is known",
   assert.deepEqual(m.resumeTiming(m.recallLastPlayed(storage, "youtubeMusic")), { position: 0, length: 172000 });
 });
 
-test("Resume keeps the full now-playing block at the top (no collapsed row) in the panel and the full view", () => {
+test("Resume keeps the full now-playing hero at the top (no collapsed row) in the panel and the full view", () => {
   const index = read("index.tsx");
   const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
   assert.doesNotMatch(content, /ResumeRow|\{hasTrack \? \(\s*</);
   assert.doesNotMatch(read("coreParts.tsx"), /export function ResumeRow/);
   const root = content.slice(content.indexOf('className={`npQamRoot'));
-  assert.ok(root.indexOf("<NowPlayingBlock") < root.indexOf("<ActionRow"));
+  assert.ok(root.indexOf("<NowPlayingHero") < root.indexOf("<PeerTabs"));
   assert.match(content, /if \(!hasTrack\) \{ resumeLast\(\); return; \}/);
-  assert.match(content, /length=\{hasTrack \? Number\(current\?\.length \|\| 0\) : resumeTimes\.length\}/);
-  assert.match(read("youtubeMusic.tsx"), /: resumeTimes\.length\}/);
+  assert.match(content, /const trackLength = hasTrack \? Number\(current\?\.length \|\| 0\) : resumeTimes\.length;/);
+  assert.match(read("youtubeMusic.tsx"), /: resumeTimes\.length;/);
   // The tracker keeps the audio's length when the track has none.
   assert.match(index, /duration_ms: length \}\)/);
 });
@@ -105,28 +105,66 @@ test("Up next: the tracks after the current one", () => {
   assert.equal(m.formatClock(221000), "3:41");
 });
 
-test("Quick Access follows the approved order and drops the old blocks", () => {
+test("Quick Access (Core 3.4.8): Now Playing hero, then the five peer tabs; no fullscreen or Big Picture controls", () => {
   const index = read("index.tsx");
   const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
-  const order = ["<NowPlayingBlock", "<ThinProgress", "<ControlRow", "<SlimVolume", "<ActionRow", "<SignInNotice", "<SpeedDialGrid variant=\"qam\"", "<YouTubeMusicQamRows", "qT.otherSources"];
+  const root = content.slice(content.indexOf('className={`npQamRoot'));
+  const order = ["<NowPlayingHero", "progress={{", "controls={{", "volume={{", "<PeerTabs", "{tabBody()}"];
   let at = -1;
   for (const marker of order) {
-    const next = content.indexOf(marker);
+    const next = root.indexOf(marker);
     assert.ok(next > at, `${marker} out of order`);
     at = next;
   }
+  // The hero takes about 55% of the panel's height; Music volume sits right under the controls.
+  assert.match(root, /minHeight="55vh"/);
+  assert.match(root, /label: qT\.musicVolume/);
   // Game soundtrack is not in the panel any more (the user asked); the toast stays.
   assert.doesNotMatch(content, /GameSoundtrack/);
   assert.doesNotMatch(read("gameSoundtrackPanel.tsx"), /export function GameSoundtrackEntry/);
   assert.match(index, /startGameSoundtrack\(/);
-  // Action row: Search, Library, Podcasts, Fullscreen, Settings.
-  const actions = content.slice(content.indexOf("const actions: ActionItem[]"), content.indexOf("const externalApps"));
-  const keys = [...actions.matchAll(/key: "([a-z]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(keys, ["search", "library", "podcasts", "fullscreen", "settings"]);
-  // Big Picture and the player picker are still reachable.
-  assert.match(content, /navigateToYouTubeMusicBigPicture/);
+  // The peer tabs: Speed Dial, Search, Library, Podcasts, Settings (Settings is a tab, not a Back-only page).
+  const tabs = content.slice(content.indexOf("const tabs: PeerTab[]"), content.indexOf("const shownTab"));
+  const keys = [...tabs.slice(0, tabs.indexOf("] : activeServiceKey")).matchAll(/key: "([a-zA-Z]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(keys, ["speedDial", "search", "library", "podcasts", "settings"]);
+  assert.match(content, /<SettingsView\s+embedded/);
+  assert.doesNotMatch(content, /showSettings|setShowSettings/);
+  // No fullscreen icon in the player and no Big Picture row at the bottom; the cover opens the full-screen page.
+  assert.doesNotMatch(content, /FiMaximize2|FiTv|ytT\.bigPicture|key: "fullscreen"|<ActionRow/);
+  assert.match(content, /onCover: navigateToYouTubeMusicBigPicture, label: qT\.fullScreen/);
   assert.match(content, /snapshot\.players\.length > 1/);
+  assert.match(content, /qT\.otherSources|externalApps\.map/);
   assert.doesNotMatch(content, /<CoverBox|wideButtonStyle|splitWideButtonStyle/);
+});
+
+test("Search shows Recent music before anything is typed (panel and full-screen page)", () => {
+  const storage = store();
+  assert.match(m.RECENT_TRACKS_PREFIX, /^nowPlaying\./);
+  assert.deepEqual(m.recallRecentTracks(storage, "youtubeMusic"), []);
+  for (let i = 0; i < 15; i += 1) m.rememberRecentTrack(storage, { id: `v${i}`, name: `Song ${i}`, sourceKey: "youtubeMusic", artists: [{ name: "A" }] });
+  m.rememberRecentTrack(storage, { id: "v3", name: "Song 3", sourceKey: "youtubeMusic", artists: [{ name: "A" }] });
+  const recent = m.recallRecentTracks(storage, "youtubeMusic");
+  assert.equal(recent.length, m.RECENT_TRACKS_MAX);
+  assert.deepEqual(recent.slice(0, 3).map((record) => record.id), ["v3", "v14", "v13"]);
+  assert.equal(m.recallRecentTracks(storage, "localMusic").length, 0);
+  storage.setItem(`${m.RECENT_TRACKS_PREFIX}youtubeMusic`, "{broken");
+  assert.deepEqual(m.recallRecentTracks(storage, "youtubeMusic"), []);
+  const ytm = read("youtubeMusic.tsx");
+  assert.equal((ytm.match(/recallRecentTracks\(storage\(\), "youtubeMusic"\)/g) ?? []).length, 2);
+  assert.equal((ytm.match(/q\.recentMusic\b/g) ?? []).length, 2);
+  assert.match(read("index.tsx"), /rememberRecentTrack\(safeStorage\(\)/);
+});
+
+test("the full-screen page: a left hero card, the same five peer tabs, Settings inline, no Fullscreen button", () => {
+  const ytm = read("youtubeMusic.tsx");
+  const page = ytm.slice(ytm.indexOf("export function YouTubeMusicBigPicture"));
+  assert.match(ytm, /const PAGE_TABS: BrowserTab\[\] = \["speedDial", "search", "library", "podcasts", "settings"\];/);
+  assert.match(page, /className="npYtmHeroColumn"[\s\S]*?\{hero\(\)\}/);
+  assert.match(page, /<NowPlayingHero/);
+  assert.match(page, /label: q\.musicVolume/);
+  assert.match(page, /renderSettings \? renderSettings\(\)/);
+  assert.doesNotMatch(page, /amWide[^\n]*onOpenVisualizer|FaExpandArrowsAlt/);
+  assert.match(read("index.tsx"), /renderSettings=\{\(\) => <FullscreenSettingsBody inline/);
 });
 
 test("Core look: no outline ring on focus, Core page class kept, Glow stays the default effect", () => {
@@ -134,9 +172,18 @@ test("Core look: no outline ring on focus, Core page class kept, Glow stays the 
   assert.doesNotMatch(parts, /outline:\s*\d+px solid/);
   assert.doesNotMatch(parts, /box-shadow:0 0 0 2px/);
   assert.match(parts, /translateY\(-3px\)/);
-  for (const color of ["#1A1D21", "#2A2F36", "#D7263D", "#EA5A68", "#C9D1D9", "#9AA4AE"]) {
+  for (const color of ["#1A1D21", "#2A2F36", "#E0314A", "#EA5A68", "#D6DCE4", "#9AA4AE"]) {
     assert.ok(read("corePalette.ts").includes(color), color);
   }
+  // Mark IV: the old crimson and steel are gone from every view.
+  for (const name of ["index.tsx", "youtubeMusic.tsx", "localMusic.tsx", "mediaRows.tsx", "coreParts.tsx", "corePalette.ts", "speedDialPanel.tsx"]) {
+    assert.doesNotMatch(read(name), /#D7263D|#C9D1D9/i, name);
+  }
+  // The middle-ground corners: cards 10, buttons and rows 9, art 10; toggles are pills.
+  assert.match(read("corePalette.ts"), /CORE_RADII = \{ card: 10, control: 9, art: 10 \}/);
+  assert.match(read("corePalette.ts"), /\.amToggleRail\{[^`]*border-radius:999px/);
+  assert.match(parts, /\.amRow\{[^`]*border-radius:\$\{R\.control\}px/);
+  assert.match(parts, /\.amHero\{[^`]*border-radius:\$\{R\.card\}px/);
   assert.match(read("youtubeMusic.tsx"), /npYtmTvRoot npFullscreenRoot awesome-mix-core-page/);
   assert.match(read("index.tsx"), /const defaultFullscreenEffect: FullscreenEffectKey = "glow";/);
   assert.doesNotMatch(read("corePalette.ts"), /"--mix-focus": `0 0 0 2px/);

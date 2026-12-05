@@ -259,12 +259,12 @@ function FiVolume2 (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"polygon","attr":{"points":"5 3 19 12 5 21 5 3"},"child":[]}]})(props);
 }function FiMusic (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M9 18V5l12-2v13"},"child":[]},{"tag":"circle","attr":{"cx":"6","cy":"18","r":"3"},"child":[]},{"tag":"circle","attr":{"cx":"18","cy":"16","r":"3"},"child":[]}]})(props);
-}function FiMaximize2 (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"polyline","attr":{"points":"15 3 21 3 21 9"},"child":[]},{"tag":"polyline","attr":{"points":"9 21 3 21 3 15"},"child":[]},{"tag":"line","attr":{"x1":"21","y1":"3","x2":"14","y2":"10"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"21","x2":"10","y2":"14"},"child":[]}]})(props);
 }function FiList (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"line","attr":{"x1":"8","y1":"6","x2":"21","y2":"6"},"child":[]},{"tag":"line","attr":{"x1":"8","y1":"12","x2":"21","y2":"12"},"child":[]},{"tag":"line","attr":{"x1":"8","y1":"18","x2":"21","y2":"18"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"6","x2":"3.01","y2":"6"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"12","x2":"3.01","y2":"12"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"18","x2":"3.01","y2":"18"},"child":[]}]})(props);
 }function FiHome (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"},"child":[]},{"tag":"polyline","attr":{"points":"9 22 9 12 15 12 15 22"},"child":[]}]})(props);
+}function FiGrid (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"rect","attr":{"x":"3","y":"3","width":"7","height":"7"},"child":[]},{"tag":"rect","attr":{"x":"14","y":"3","width":"7","height":"7"},"child":[]},{"tag":"rect","attr":{"x":"14","y":"14","width":"7","height":"7"},"child":[]},{"tag":"rect","attr":{"x":"3","y":"14","width":"7","height":"7"},"child":[]}]})(props);
 }function FiClock (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"circle","attr":{"cx":"12","cy":"12","r":"10"},"child":[]},{"tag":"polyline","attr":{"points":"12 6 12 12 16 14"},"child":[]}]})(props);
 }function FiChevronRight (props) {
@@ -944,7 +944,13 @@ var en = {
 		coverSize: "Cover size",
 		select: "Select",
 		pin: "Pin",
-		back: "Back"
+		back: "Back",
+		musicVolume: "Music volume",
+		recentMusic: "Recent music",
+		recentMusicEmpty: "Songs you play show up here.",
+		browse: "Browse",
+		fullScreen: "Full screen",
+		openAlbum: "Album"
 	}
 };
 var it = {
@@ -1301,7 +1307,13 @@ var it = {
 		coverSize: "Dimensione copertina",
 		select: "Seleziona",
 		pin: "Fissa",
-		back: "Indietro"
+		back: "Indietro",
+		musicVolume: "Volume musica",
+		recentMusic: "Musica recente",
+		recentMusicEmpty: "I brani che ascolti compaiono qui.",
+		browse: "Esplora",
+		fullScreen: "Schermo intero",
+		openAlbum: "Album"
 	}
 };
 var es = {
@@ -1658,7 +1670,13 @@ var es = {
 		coverSize: "Tamaño de portada",
 		select: "Seleccionar",
 		pin: "Fijar",
-		back: "Atrás"
+		back: "Atrás",
+		musicVolume: "Volumen de la música",
+		recentMusic: "Música reciente",
+		recentMusicEmpty: "Las canciones que reproduces aparecen aquí.",
+		browse: "Explorar",
+		fullScreen: "Pantalla completa",
+		openAlbum: "Álbum"
 	}
 };
 var fr = {
@@ -2015,7 +2033,13 @@ var fr = {
 		coverSize: "Taille de la pochette",
 		select: "Sélectionner",
 		pin: "Épingler",
-		back: "Retour"
+		back: "Retour",
+		musicVolume: "Volume de la musique",
+		recentMusic: "Musique récente",
+		recentMusicEmpty: "Les titres que vous écoutez apparaissent ici.",
+		browse: "Parcourir",
+		fullScreen: "Plein écran",
+		openAlbum: "Album"
 	}
 };
 var de = {
@@ -2372,7 +2396,13 @@ var de = {
 		coverSize: "Covergröße",
 		select: "Auswählen",
 		pin: "Anheften",
-		back: "Zurück"
+		back: "Zurück",
+		musicVolume: "Musiklautstärke",
+		recentMusic: "Zuletzt gehört",
+		recentMusicEmpty: "Songs, die du hörst, erscheinen hier.",
+		browse: "Entdecken",
+		fullScreen: "Vollbild",
+		openAlbum: "Album"
 	}
 };
 var ru = {
@@ -2729,7 +2759,13 @@ var ru = {
 		coverSize: "Размер обложки",
 		select: "Выбрать",
 		pin: "Закрепить",
-		back: "Назад"
+		back: "Назад",
+		musicVolume: "Громкость музыки",
+		recentMusic: "Недавняя музыка",
+		recentMusicEmpty: "Здесь появятся песни, которые вы слушаете.",
+		browse: "Обзор",
+		fullScreen: "Во весь экран",
+		openAlbum: "Альбом"
 	}
 };
 var ja = {
@@ -3086,7 +3122,13 @@ var ja = {
 		coverSize: "カバーサイズ",
 		select: "選択",
 		pin: "ピン留め",
-		back: "戻る"
+		back: "戻る",
+		musicVolume: "音楽の音量",
+		recentMusic: "最近の音楽",
+		recentMusicEmpty: "再生した曲がここに表示されます。",
+		browse: "見つける",
+		fullScreen: "全画面",
+		openAlbum: "アルバム"
 	}
 };
 var ko = {
@@ -3443,7 +3485,13 @@ var ko = {
 		coverSize: "커버 크기",
 		select: "선택",
 		pin: "고정",
-		back: "뒤로"
+		back: "뒤로",
+		musicVolume: "음악 볼륨",
+		recentMusic: "최근 음악",
+		recentMusicEmpty: "재생한 곡이 여기에 표시됩니다.",
+		browse: "둘러보기",
+		fullScreen: "전체 화면",
+		openAlbum: "앨범"
 	}
 };
 var zh = {
@@ -3800,7 +3848,13 @@ var zh = {
 		coverSize: "封面大小",
 		select: "选择",
 		pin: "固定",
-		back: "返回"
+		back: "返回",
+		musicVolume: "音乐音量",
+		recentMusic: "最近播放",
+		recentMusicEmpty: "播放过的歌曲会显示在这里。",
+		browse: "浏览",
+		fullScreen: "全屏",
+		openAlbum: "专辑"
 	}
 };
 var catalogs = {
@@ -4163,7 +4217,13 @@ var catalogs = {
 		coverSize: "Tamanho da capa",
 		select: "Selecionar",
 		pin: "Fixar",
-		back: "Voltar"
+		back: "Voltar",
+		musicVolume: "Volume da música",
+		recentMusic: "Músicas recentes",
+		recentMusicEmpty: "As músicas que você ouve aparecem aqui.",
+		browse: "Explorar",
+		fullScreen: "Tela cheia",
+		openAlbum: "Álbum"
 	}
 },
 	ru: ru,
@@ -5713,7 +5773,7 @@ function ArtistBackgroundPicker({ provider, artistId, artistName, onBack, onAppl
     const [loadedPreviews, setLoadedPreviews] = SP_REACT.useState({});
     const searchRevisionRef = SP_REACT.useRef(0);
     // Core's crimson in the Core theme; YouTube red (or crimson for Your Music) otherwise.
-    const accent = `var(--mix-accent, ${provider === "youtubeMusic" ? "#ff0033" : "#D7263D"})`;
+    const accent = `var(--mix-accent, ${provider === "youtubeMusic" ? "#ff0033" : "#E0314A"})`;
     const search = SP_REACT.useCallback(async () => {
         const revision = ++searchRevisionRef.current;
         setLoading(true);
@@ -5910,17 +5970,22 @@ const CORE = {
     black: "#000000",
     gunmetal: "#1A1D21",
     gunmetalRaised: "#2A2F36",
-    steel: "#C9D1D9",
+    // Mark IV: platinum (#D6DCE4) replaced the old steel for secondary text, marks and knobs.
+    steel: "#D6DCE4",
     hint: "#9AA4AE",
     white: "#FFFFFF",
     text: "#E6EAEE",
-    crimson: "#D7263D",
-    // Crimson words: #D7263D as text on black/gunmetal is under 4.5:1. Keep
+    // Core crimson (Mark IV, was #E0314A).
+    crimson: "#E0314A",
+    // Crimson words: #E0314A as text on gunmetal is under 4.5:1. Keep
     // `crimson` for fills, bars, dots and rings.
     crimsonText: "#EA5A68",
     green: "#6FA37F",
     amber: "#C98B4A",
 };
+// Core's "middle ground" corners (Core 3.4.6+, px): cards and panels 10, buttons, rows and
+// tabs 9, cover art 10; toggles are pills.
+const CORE_RADII = { card: 10, control: 9, art: 10 };
 const CORE_VARS = {
     "--mix-accent": CORE.crimson,
     "--mix-on-accent": CORE.white,
@@ -5962,13 +6027,13 @@ const BOOST = ":not(#am-core-boost-a):not(#am-core-boost-b)";
 const ROOT = `.${CORE_ROOT_CLASS}${BOOST}`;
 const FOCUS = ":is(:hover,:focus,.gpfocus)";
 const LIFT = "transform:translateY(-2px)!important";
-// Steam's DialogButtons inside a Core view: raised gunmetal, steel text, square, no
+// Steam's DialogButtons inside a Core view: raised gunmetal, platinum text, 9 px corners, no
 // border; focused, a small lift and a crimson bar on the left
 // (never an outline ring). List rows (npMediaResultButton) are gunmetal like Core's rows.
 // A selected choice (amSelected) keeps the crimson bar on its raised fill. Cover-art
 // glows and blurred backdrops (`npCoreNoGlow`) are left out: Core has no glow backgrounds.
 const CORE_ROOT_CSS = [
-    `${ROOT} .DialogButton{background:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}`,
+    `${ROOT} .DialogButton{background:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}`,
     `${ROOT} .DialogButton${FOCUS}{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5)!important;${LIFT}}`,
     `${ROOT} .DialogButton.amSelected{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;box-shadow:inset 3px 0 0 ${CORE.crimson}!important;opacity:1!important}`,
     `${ROOT} .DialogButton.amSelected${FOCUS}{box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5)!important;${LIFT}}`,
@@ -5976,24 +6041,26 @@ const CORE_ROOT_CSS = [
     `${ROOT} .DialogButton.amChoice:not(.amSelected):not(:hover):not(:focus):not(.gpfocus){color:${CORE.hint}!important}`,
     `${ROOT} .DialogButton.npMediaResultButton{background:${CORE.gunmetal}!important}`,
     `${ROOT} .DialogButton.npMediaResultButton${FOCUS}{background:${CORE.gunmetalRaised}!important}`,
-    // Text fields: a square gunmetal field, steel text, a hint-grey line under it that turns
+    // Text fields: a rounded gunmetal field, platinum text, a hint-grey line under it that turns
     // into a 2px crimson line when focused.
-    `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]){background:${CORE.gunmetal}!important;color:${CORE.steel}!important;border:0!important;border-radius:0!important;box-shadow:inset 0 -1px 0 ${CORE.hint}!important;caret-color:${CORE.crimson}}`,
+    `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]){background:${CORE.gunmetal}!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:inset 0 -1px 0 ${CORE.hint}!important;caret-color:${CORE.crimson}}`,
     `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]):focus{background:${CORE.gunmetalRaised}!important;box-shadow:inset 0 -2px 0 ${CORE.crimson}!important;outline:none!important}`,
     `${ROOT} input::placeholder{color:${CORE.hint}!important}`,
-    // Settings pages: square gunmetal panels with no border, shadow or blur, and nothing
-    // nested in a second bordered or rounded box (Surround upmix included).
-    `${ROOT} .npSettingsCard{background:${CORE.gunmetal}!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}`,
-    `${ROOT} .npSettingsCard [style*="border-radius"]{border-radius:0!important}`,
+    // Settings pages: gunmetal cards (10 px corners) with no border, shadow or blur, and
+    // nothing nested in a second bordered box (Surround upmix included).
+    `${ROOT} .npSettingsCard{background:${CORE.gunmetal}!important;border:0!important;border-radius:${CORE_RADII.card}px!important;box-shadow:none!important;backdrop-filter:none!important}`,
     `${ROOT} .npSettingsCard [style*="border: 1px"]{border:0!important}`,
     `${ROOT} .npSurroundBox{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}`,
-    // Core's toggle on an on/off row: a square rail, gunmetal with a steel knob at the left
-    // when off, crimson with a white knob at the right when on.
+    // Core's toggle on an on/off row: a pill rail, raised gunmetal with a platinum knob at the
+    // left when off, Core crimson with a white knob at the right when on (Steam's toggles as
+    // Core skins them).
     `${ROOT} .DialogButton.amToggle:not(:disabled){opacity:1!important}`,
-    `.amToggleRail{position:relative;flex:none;display:inline-block;width:40px;height:20px;background:${CORE.gunmetal};box-shadow:inset 0 0 0 1px ${CORE.hint}}`,
-    `.amToggleRail>span{position:absolute;top:4px;left:4px;width:12px;height:12px;background:${CORE.steel};transition:left 120ms ease}`,
+    `.amToggleRail{position:relative;flex:none;display:inline-block;width:44px;height:24px;border-radius:999px;background:${CORE.gunmetalRaised};box-shadow:inset 0 0 0 1px rgba(214,220,228,.18);transition:background 140ms ease}`,
+    `.amToggleRail>span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:${CORE.steel};box-shadow:0 1px 3px rgba(0,0,0,.45);transition:left 140ms ease,background 140ms ease}`,
     `.amToggleRail.amToggleOn{background:${CORE.crimson};box-shadow:none}`,
-    `.amToggleRail.amToggleOn>span{left:24px;background:${CORE.white}}`,
+    `.amToggleRail.amToggleOn>span{left:23px;background:${CORE.white}}`,
+    `${ROOT} .DialogButton.amToggle .amToggleRail{background:${CORE.black}}`,
+    `${ROOT} .DialogButton.amToggle .amToggleRail.amToggleOn{background:${CORE.crimson}}`,
     `.${CORE_ROOT_CLASS} input[type=range]{accent-color:${CORE.crimson}}`,
     `.${CORE_ROOT_CLASS} .npCoreNoGlow{display:none!important}`,
 ].join("\n");
@@ -6179,7 +6246,7 @@ function keyboardOnTopSelectors() {
     ].join(",");
 }
 // Your Music has no brand colour: Core's crimson in every theme (gold is retired).
-const LOCAL_ACCENT = "var(--mix-accent, #D7263D)";
+const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
 const COVER_CACHE = new Map();
 const ARTIST_PROFILE_CACHE = new Map();
 function setBoundedImageCache(cache, key, value, limit) {
@@ -6417,8 +6484,8 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }) {
         .npLocalPicker button.npLocalPickerGo{position:relative!important;width:84px!important;min-width:84px!important;max-width:84px!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo>span{position:static!important;width:100%!important;height:100%!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo span.npLocalPickerGoLabel{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;pointer-events:none!important}
-        .npLocalPicker button.npLocalPickerConfirm{color:#fff!important;background:#D7263D!important;border:1px solid #D7263D!important;box-shadow:none!important}
-        .npLocalPicker button.npLocalPickerConfirm:hover,.npLocalPicker button.npLocalPickerConfirm:focus,.npLocalPicker button.npLocalPickerConfirm.gpfocus{background:#D7263D!important;border-color:#FFFFFF!important;box-shadow:0 0 0 2px #FFFFFF!important}
+        .npLocalPicker button.npLocalPickerConfirm{color:#fff!important;background:#E0314A!important;border:1px solid #E0314A!important;box-shadow:none!important}
+        .npLocalPicker button.npLocalPickerConfirm:hover,.npLocalPicker button.npLocalPickerConfirm:focus,.npLocalPicker button.npLocalPickerConfirm.gpfocus{background:#E0314A!important;border-color:#FFFFFF!important;box-shadow:0 0 0 2px #FFFFFF!important}
       ` }), SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsxs(DFL.Focusable, { className: `npLocalPicker${coreClass}`, "flow-children": "vertical", style: { ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }, children: [SP_JSX.jsx("div", { style: { fontSize: "1.25rem", fontWeight: 700, marginBottom: 12 }, children: t.pickerTitle }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 8 }, children: [SP_JSX.jsx(DFL.DialogButton, { className: "npLocalPickerBack", style: { width: 46, minWidth: 46, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: loading || adding, onClick: () => void load(parentWindowsPath(listing.path)), children: SP_JSX.jsx("span", { children: SP_JSX.jsx(FaArrowLeft, {}) }) }), SP_JSX.jsx(DFL.TextField, { value: manualPath, onChange: (value) => setManualPath(typeof value === "string" ? value : String(value?.target?.value ?? "")), style: { width: "100%" } }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalPickerGo", style: { width: 84, minWidth: 84, maxWidth: 84, padding: 0 }, disabled: loading || adding, onClick: () => void load(manualPath), children: SP_JSX.jsx("span", { className: "npLocalPickerGoLabel", children: t.openPath }) })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalPickerConfirm", style: { width: "100%", marginTop: 10 }, disabled: loading || adding, onClick: () => void add("folder", listing.path), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 9 }, children: [SP_JSX.jsx(FaCheck, {}), t.addCurrentFolder] }) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column", gap: 6, padding: "2px 5px 2px 2px" }, children: [listing.dirs.map((dir) => (SP_JSX.jsx(DFL.DialogButton, { disabled: loading || adding, onClick: () => void load(joinWindowsPath(listing.path, dir)), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 9, minWidth: 0 }, children: [SP_JSX.jsx(FaFolder, {}), SP_JSX.jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: dir })] }) }, `dir:${dir}`))), listing.files.map((file) => (SP_JSX.jsx(DFL.DialogButton, { disabled: loading || adding, onClick: () => void add("file", joinWindowsPath(listing.path, file)), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 9, minWidth: 0 }, children: [SP_JSX.jsx(FaFileAudio, {}), SP_JSX.jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: file })] }) }, `file:${file}`))), !loading && !listing.dirs.length && !listing.files.length ? SP_JSX.jsx("div", { style: { padding: 14, opacity: .62 }, children: t.noAudioFiles }) : null] })] })] }));
 }
 function FanartSettingsPanel() {
@@ -6700,8 +6767,8 @@ function LocalMusicSettingsPanel({ selectedService: _selectedService }) {
         .npLocalSettingsPanel button>span{justify-content:flex-start!important;font-size:1em!important}
         .npLocalSettingsPanel button.npLocalRemoveFolderButton>span{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
         .npLocalSettingsPanel button.npLocalRemoveFolderButton svg{margin:0!important}
-        ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.28),0 0 18px rgba(215,38,61,.15))!important}`}
-      ` }), SP_JSX.jsx("div", { style: { marginTop: 14, padding: "0 4px", fontSize: ".72em", fontWeight: 700, opacity: .64 }, children: t.yourMusic }), SP_JSX.jsxs("div", { style: { marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(215,38,61,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(215,38,61,.13), rgba(0,0,0,.22)))" }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontSize: ".72em", lineHeight: 1.42, opacity: .74 }, children: t.settingsDescription }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: ".66em", lineHeight: 1.38, opacity: .54 }, children: t.formats }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, padding: 0 }, disabled: busy, onClick: () => void chooseFolder(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaMusic, {}), " ", t.chooseFolder] }) }), SP_JSX.jsxs("div", { style: { marginTop: 10 }, children: [settings.folders.length ? settings.folders.map((folder) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: ".67em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: folder }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFolder(folder), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, folder))) : SP_JSX.jsx("div", { style: { fontSize: ".68em", opacity: .55, padding: "6px 2px" }, children: t.noFolders }), (settings.files || []).map((path) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsxs("div", { style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: ".67em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: [SP_JSX.jsx(FaFileAudio, { style: { marginRight: 7 } }), path] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFile(path), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, path)))] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 5, padding: 0 }, disabled: busy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void scan(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaSyncAlt, { className: busy ? "npLocalSpin" : "" }), " ", busy ? t.scanning : t.scan] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void createCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaCompactDisc, { className: cacheBusy ? "npLocalSpin" : "" }), " ", cacheBusy ? t.cacheBuilding : t.createCache] }) }), (cacheBusy || ["complete", "cleared", "manual_cleared", "error"].includes(cacheProgress.phase)) ? (SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", overflow: "hidden" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: ".66em", lineHeight: 1.3 }, children: [SP_JSX.jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .76 }, children: cacheProgressLabel }), cacheProgress.total > 0 ? SP_JSX.jsxs("span", { style: { flex: "0 0 auto", opacity: .5 }, children: [cacheProgress.completed, "/", cacheProgress.total] }) : null] }), SP_JSX.jsx("div", { style: { height: 3, marginTop: 6, borderRadius: 999, background: "var(--mix-track, rgba(255,255,255,.10))", overflow: "hidden" }, children: SP_JSX.jsx("div", { style: { width: cacheProgress.total > 0 ? `${cacheProgressPercent}%` : "32%", height: "100%", borderRadius: 999, background: themed ? THEME_ACCENT : LOCAL_ACCENT, transition: "width 180ms ease" } }) })] })) : null, SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy, onClick: () => void clearCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing" ? t.cacheClearing : t.clearCache] }) }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".66em" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.cacheSize }), SP_JSX.jsxs("strong", { children: [cacheSizeLabel, " MB"] })] }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".66em" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.manualBackgrounds }), SP_JSX.jsxs("strong", { children: [manualBackgroundSizeLabel, " MB"] })] }), SP_JSX.jsx("div", { style: { marginTop: 5, fontSize: ".63em", lineHeight: 1.35, opacity: .5 }, children: t.manualBackgroundsDescription })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", minHeight: 42, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || Number(settings.manualBackgroundFiles || 0) <= 0, onClick: () => void clearManualBackgrounds(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", lineHeight: 1.18, textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing_manual" ? t.manualBackgroundsRemoving : t.removeManualBackgrounds] }) }), SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 10, fontSize: ".67em" }, children: [[t.tracksCount, stats.tracks], [t.albumsCount, stats.albums], [t.artistsCount, stats.artists]].map(([label, value]) => (SP_JSX.jsxs("div", { style: { padding: "7px 8px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", display: "flex", justifyContent: "space-between", gap: 6 }, children: [SP_JSX.jsx("span", { style: { opacity: .62 }, children: label }), SP_JSX.jsx("strong", { children: value })] }, String(label)))) })] })] }));
+        ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.28),0 0 18px rgba(224,49,74,.15))!important}`}
+      ` }), SP_JSX.jsx("div", { style: { marginTop: 14, padding: "0 4px", fontSize: ".72em", fontWeight: 700, opacity: .64 }, children: t.yourMusic }), SP_JSX.jsxs("div", { style: { marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontSize: ".72em", lineHeight: 1.42, opacity: .74 }, children: t.settingsDescription }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: ".66em", lineHeight: 1.38, opacity: .54 }, children: t.formats }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, padding: 0 }, disabled: busy, onClick: () => void chooseFolder(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaMusic, {}), " ", t.chooseFolder] }) }), SP_JSX.jsxs("div", { style: { marginTop: 10 }, children: [settings.folders.length ? settings.folders.map((folder) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: ".67em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: folder }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFolder(folder), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, folder))) : SP_JSX.jsx("div", { style: { fontSize: ".68em", opacity: .55, padding: "6px 2px" }, children: t.noFolders }), (settings.files || []).map((path) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsxs("div", { style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: ".67em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: [SP_JSX.jsx(FaFileAudio, { style: { marginRight: 7 } }), path] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFile(path), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, path)))] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 5, padding: 0 }, disabled: busy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void scan(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaSyncAlt, { className: busy ? "npLocalSpin" : "" }), " ", busy ? t.scanning : t.scan] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void createCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaCompactDisc, { className: cacheBusy ? "npLocalSpin" : "" }), " ", cacheBusy ? t.cacheBuilding : t.createCache] }) }), (cacheBusy || ["complete", "cleared", "manual_cleared", "error"].includes(cacheProgress.phase)) ? (SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", overflow: "hidden" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: ".66em", lineHeight: 1.3 }, children: [SP_JSX.jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .76 }, children: cacheProgressLabel }), cacheProgress.total > 0 ? SP_JSX.jsxs("span", { style: { flex: "0 0 auto", opacity: .5 }, children: [cacheProgress.completed, "/", cacheProgress.total] }) : null] }), SP_JSX.jsx("div", { style: { height: 3, marginTop: 6, borderRadius: 999, background: "var(--mix-track, rgba(255,255,255,.10))", overflow: "hidden" }, children: SP_JSX.jsx("div", { style: { width: cacheProgress.total > 0 ? `${cacheProgressPercent}%` : "32%", height: "100%", borderRadius: 999, background: themed ? THEME_ACCENT : LOCAL_ACCENT, transition: "width 180ms ease" } }) })] })) : null, SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy, onClick: () => void clearCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing" ? t.cacheClearing : t.clearCache] }) }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".66em" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.cacheSize }), SP_JSX.jsxs("strong", { children: [cacheSizeLabel, " MB"] })] }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".66em" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.manualBackgrounds }), SP_JSX.jsxs("strong", { children: [manualBackgroundSizeLabel, " MB"] })] }), SP_JSX.jsx("div", { style: { marginTop: 5, fontSize: ".63em", lineHeight: 1.35, opacity: .5 }, children: t.manualBackgroundsDescription })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", minHeight: 42, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || Number(settings.manualBackgroundFiles || 0) <= 0, onClick: () => void clearManualBackgrounds(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", lineHeight: 1.18, textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing_manual" ? t.manualBackgroundsRemoving : t.removeManualBackgrounds] }) }), SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 10, fontSize: ".67em" }, children: [[t.tracksCount, stats.tracks], [t.albumsCount, stats.albums], [t.artistsCount, stats.artists]].map(([label, value]) => (SP_JSX.jsxs("div", { style: { padding: "7px 8px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", display: "flex", justifyContent: "space-between", gap: 6 }, children: [SP_JSX.jsx("span", { style: { opacity: .62 }, children: label }), SP_JSX.jsx("strong", { children: value })] }, String(label)))) })] })] }));
 }
 const qamButton = { width: "100%", minWidth: "100%", height: 38, minHeight: 38, padding: 0 };
 function LocalTrackRow({ track, onActivate }) {
@@ -6710,7 +6777,7 @@ function LocalTrackRow({ track, onActivate }) {
 function LocalItemRow({ item, onActivate }) {
     return (SP_JSX.jsx(DFL.DialogButton, { style: { ...qamButton, height: 54, minHeight: 54, marginBottom: 6 }, onClick: onActivate, children: SP_JSX.jsxs("span", { style: { display: "flex", width: "100%", alignItems: "center", gap: 9, padding: "5px 8px", boxSizing: "border-box", textAlign: "left" }, children: [SP_JSX.jsx(LocalArtwork, { item: item, size: 42, round: itemType$2(item) === "artist" }), SP_JSX.jsxs("span", { style: { minWidth: 0, flex: 1 }, children: [SP_JSX.jsx("strong", { style: { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: ".86em" }, children: item?.name }), SP_JSX.jsx("span", { style: { display: "block", marginTop: 3, minHeight: "1.25em", paddingBottom: 2, fontSize: ".7em", lineHeight: 1.25, opacity: .6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: artistText$2(item) })] })] }) }));
 }
-const LocalMusicBrowser = SP_REACT.memo(function LocalMusicBrowser({ openAlbumRequest, onOpenBigPicture }) {
+const LocalMusicBrowser = SP_REACT.memo(function LocalMusicBrowser({ openAlbumRequest }) {
     const t = useLocalTranslations();
     const themed = useQamThemeMatch();
     const [tab, setTab] = SP_REACT.useState("home");
@@ -6823,7 +6890,7 @@ const LocalMusicBrowser = SP_REACT.memo(function LocalMusicBrowser({ openAlbumRe
         const tracks = detailData?.tracks ?? [];
         const albums = detailData?.albums ?? [];
         const albumArtist = item?.artists?.[0];
-        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", style: { ...qamButton, marginTop: 18 }, onClick: goBack, children: SP_JSX.jsxs("span", { style: { display: "flex", gap: 7, alignItems: "center", justifyContent: "center", fontSize: ".8em" }, children: [SP_JSX.jsx(FaArrowLeft, {}), " ", t.back] }) }), SP_JSX.jsx("div", { style: { height: 8 } }), SP_JSX.jsxs("div", { style: { display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(215,38,61,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(215,38,61,.20))" }, children: [SP_JSX.jsx(LocalArtwork, { item: item, size: 70, round: detail?.kind === "artist" }), SP_JSX.jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [SP_JSX.jsx("strong", { children: item?.name }), SP_JSX.jsx("span", { style: { marginTop: 4, fontSize: ".7em", opacity: .58 }, children: artistText$2(item) })] })] }), detail?.kind === "album" && albumArtist?.id ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { height: 7 } }), SP_JSX.jsx(DFL.DialogButton, { style: qamButton, onClick: () => void openDetail({ ...albumArtist, type: "artist" }), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }, children: [SP_JSX.jsx(FaUser, {}), " ", t.artist] }) })] }) : null, detail?.kind === "artist" && albums.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }, children: t.albums }), albums.map((album) => SP_JSX.jsx(LocalItemRow, { item: album, onActivate: () => void openDetail(album) }, album.id))] }) : null, SP_JSX.jsx("div", { style: { margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }, children: t.tracks }), tracks.map((track, index) => SP_JSX.jsx(LocalTrackRow, { track: track, onActivate: () => void playTracks(tracks, index) }, track.id))] });
+        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", style: { ...qamButton, marginTop: 18 }, onClick: goBack, children: SP_JSX.jsxs("span", { style: { display: "flex", gap: 7, alignItems: "center", justifyContent: "center", fontSize: ".8em" }, children: [SP_JSX.jsx(FaArrowLeft, {}), " ", t.back] }) }), SP_JSX.jsx("div", { style: { height: 8 } }), SP_JSX.jsxs("div", { style: { display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(224,49,74,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.20))" }, children: [SP_JSX.jsx(LocalArtwork, { item: item, size: 70, round: detail?.kind === "artist" }), SP_JSX.jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [SP_JSX.jsx("strong", { children: item?.name }), SP_JSX.jsx("span", { style: { marginTop: 4, fontSize: ".7em", opacity: .58 }, children: artistText$2(item) })] })] }), detail?.kind === "album" && albumArtist?.id ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { height: 7 } }), SP_JSX.jsx(DFL.DialogButton, { style: qamButton, onClick: () => void openDetail({ ...albumArtist, type: "artist" }), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }, children: [SP_JSX.jsx(FaUser, {}), " ", t.artist] }) })] }) : null, detail?.kind === "artist" && albums.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }, children: t.albums }), albums.map((album) => SP_JSX.jsx(LocalItemRow, { item: album, onActivate: () => void openDetail(album) }, album.id))] }) : null, SP_JSX.jsx("div", { style: { margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }, children: t.tracks }), tracks.map((track, index) => SP_JSX.jsx(LocalTrackRow, { track: track, onActivate: () => void playTracks(tracks, index) }, track.id))] });
     }
     function renderHome() {
         return SP_JSX.jsxs(SP_JSX.Fragment, { children: [home.albums?.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }, children: t.recentAlbums }), home.albums.map((item) => SP_JSX.jsx(LocalItemRow, { item: item, onActivate: () => void openDetail(item) }, item.id))] }) : null, home.artists?.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { style: { margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }, children: t.artists }), home.artists.map((item) => SP_JSX.jsx(LocalItemRow, { item: item, onActivate: () => void openDetail(item) }, item.id))] }) : null, !home.albums?.length && !home.artists?.length && !loading ? SP_JSX.jsx("div", { style: { padding: 12, fontSize: ".72em", opacity: .56 }, children: t.nothingHere }) : null] });
@@ -6858,9 +6925,9 @@ const LocalMusicBrowser = SP_REACT.memo(function LocalMusicBrowser({ openAlbumRe
     return SP_JSX.jsxs("div", { style: { width: "100%" }, children: [SP_JSX.jsx("style", { children: `
       .npLocalSpin{animation:npLocalSpin 1s linear infinite}@keyframes npLocalSpin{to{transform:rotate(360deg)}}
       ${themed ? "" : `.npLocalMinimalButton,.npLocalMinimalButton *{color:#fff!important}`}
-      ${themed ? "" : `.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.11))!important;border-color:var(--mix-line, rgba(255,255,255,.19))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.24),0 0 18px rgba(215,38,61,.14))!important}`}
+      ${themed ? "" : `.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.11))!important;border-color:var(--mix-line, rgba(255,255,255,.19))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.24),0 0 18px rgba(224,49,74,.14))!important}`}
       .npLocalSettingsButton,.npLocalSettingsButton *{text-align:left!important}
-    ` }), SP_JSX.jsx("div", { "aria-hidden": "true", style: { height: 2, margin: "2px 4px 4px", borderRadius: 999, background: themed ? THEME_DIVIDER : "var(--mix-divider, linear-gradient(90deg,transparent,rgba(215,38,61,.68),transparent))", boxShadow: themed ? "none" : "var(--mix-shadow, 0 0 14px rgba(215,38,61,.24))" } }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", style: { ...qamButton, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }, onClick: onOpenBigPicture, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "center", fontSize: ".76em", fontWeight: 430 }, children: [SP_JSX.jsx(FaExpandArrowsAlt, { size: 12 }), " ", t.bigPicture] }) }), SP_JSX.jsx("div", { style: { height: 7 } }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 6 }, children: ["home", "library", "search", "queue"].map((key) => SP_JSX.jsx(DFL.DialogButton, { style: { width: "100%", minWidth: 0, height: 32, minHeight: 32, padding: 0, opacity: tab === key && !detail ? 1 : .58 }, onClick: () => {
+    ` }), SP_JSX.jsx("div", { "aria-hidden": "true", style: { height: 2, margin: "2px 4px 4px", borderRadius: 999, background: themed ? THEME_DIVIDER : "var(--mix-divider, linear-gradient(90deg,transparent,rgba(224,49,74,.68),transparent))", boxShadow: themed ? "none" : "var(--mix-shadow, 0 0 14px rgba(224,49,74,.24))" } }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 6 }, children: ["home", "library", "search", "queue"].map((key) => SP_JSX.jsx(DFL.DialogButton, { style: { width: "100%", minWidth: 0, height: 32, minHeight: 32, padding: 0, opacity: tab === key && !detail ? 1 : .58 }, onClick: () => {
                         setDetail(null);
                         setDetailData(null);
                         setHistory([]);
@@ -7132,7 +7199,7 @@ function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings }) {
     const upcomingQueue = state.index >= 0 ? state.queue.slice(state.index + 1, state.index + 11) : [];
     const cardRow = (title, items, round = false) => items?.length ? (SP_JSX.jsxs("section", { style: { marginTop: 28 }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: 25, fontWeight: 650 }, children: title }), SP_JSX.jsx(DFL.Focusable, { className: "npLocalTvRow", "flow-children": "horizontal", style: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "calc((100% - 60px) / 6)", gap: 12, overflowX: "auto", overflowY: "hidden", width: "100%", padding: "8px 0 22px", scrollPaddingInline: 0 }, children: items.slice(0, 60).map((item, index) => { const focusKey = `shelf:${title}:${itemType$2(item)}:${String(item?.id ?? index)}`; return SP_JSX.jsx(TvCard, { item: item, round: round, focusKey: focusKey, onActivate: () => void openDetail(item, focusKey) }, item.id); }) })] })) : null;
     function playerCard() {
-        return (SP_JSX.jsxs(DFL.Focusable, { className: "npLocalPlayerCard", "flow-children": "grid", style: { position: "relative", width: "100%", display: "grid", gridTemplateColumns: "320px minmax(0,1fr) minmax(330px,24vw)", gap: "clamp(22px,3vw,44px)", alignItems: "stretch", minHeight: 368, padding: 24, borderRadius: 20, border: "1px solid var(--mix-line, rgba(255,255,255,.09))", background: "var(--mix-surface, linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.045) 48%,rgba(0,0,0,.16)))", backdropFilter: "var(--mix-backdrop, blur(28px))", boxShadow: "var(--mix-shadow, 0 24px 80px rgba(0,0,0,.30))", overflow: "hidden" }, children: [currentCover ? SP_JSX.jsx("div", { className: "npLocalPlayerGlow npCoreNoGlow", "aria-hidden": "true", style: { position: "absolute", inset: "-50% -15% -70% -15%", background: `url(${currentCover}) center/cover no-repeat`, filter: "blur(110px) saturate(1.5)", opacity: .34, pointerEvents: "none" } }) : null, SP_JSX.jsx(DFL.DialogButton, { ref: playerCoverRef, className: "npLocalCoverButton", disabled: !currentAlbum?.id, onClick: () => currentAlbum?.id ? void openDetail(currentAlbum) : undefined, style: { position: "relative", width: 320, minWidth: 320, height: 320, minHeight: 320, padding: 0, borderRadius: 14, overflow: "hidden", alignSelf: "center", background: "var(--mix-surface, rgba(255,255,255,.06))", boxShadow: "0 24px 70px rgba(0,0,0,.42)" }, children: currentCover ? SP_JSX.jsx("img", { src: currentCover, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaMusic, { size: 76, style: { opacity: .3 } }) }) }), SP_JSX.jsx("div", { style: { position: "relative", minWidth: 0, alignSelf: "center" }, children: hasCurrent ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("span", { style: { textTransform: "uppercase", letterSpacing: ".14em", fontSize: 12, opacity: .58, fontWeight: 620 }, children: t.nowPlaying }), SP_JSX.jsx("h1", { style: { margin: "9px 0 0", fontSize: "clamp(38px,4vw,68px)", lineHeight: 1.08, letterSpacing: "-.045em", fontWeight: 610, paddingBottom: ".12em" }, children: current?.name }), SP_JSX.jsx("div", { style: { marginTop: 12, fontSize: "clamp(18px,1.7vw,27px)", opacity: .72, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: artistText$2(current) }), currentAlbum?.name ? SP_JSX.jsx("div", { style: { marginTop: 7, fontSize: 16, opacity: .45, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: currentAlbum.name }) : null, SP_JSX.jsxs("div", { style: { marginTop: 28 }, children: [SP_JSX.jsx("div", { style: { height: 5, borderRadius: 999, background: "var(--mix-track, rgba(255,255,255,.16))", overflow: "hidden" }, children: SP_JSX.jsx("div", { style: { width: `${ratio * 100}%`, height: "100%", background: LOCAL_ACCENT, borderRadius: 999 } }) }), SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 13, opacity: .48, fontVariantNumeric: "tabular-nums" }, children: [SP_JSX.jsx("span", { children: formatDuration(position) }), SP_JSX.jsx("span", { children: formatDuration(length) })] })] })] }) : SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "clamp(34px,3.4vw,58px)", lineHeight: 1.08, letterSpacing: "-.04em", fontWeight: 610 }, children: t.chooseSomething }) }), SP_JSX.jsx("div", { style: { position: "relative", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: 10, alignItems: "stretch" }, children: [SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10 }, children: [SP_JSX.jsx(DFL.DialogButton, { disabled: !hasCurrent, style: { width: "100%", minWidth: 0, height: 58, padding: 0 }, onClick: () => void command("previous"), children: SP_JSX.jsx(FaStepBackward, { size: 18 }) }), SP_JSX.jsx(DFL.DialogButton, { disabled: !hasCurrent, style: { width: "100%", minWidth: 0, height: 58, padding: 0 }, onClick: () => void command("play_pause"), children: state?.status === "Playing" ? SP_JSX.jsx(FaPause, { size: 21 }) : SP_JSX.jsx(FaPlay, { size: 21 }) }), SP_JSX.jsx(DFL.DialogButton, { disabled: !hasCurrent, style: { width: "100%", minWidth: 0, height: 58, padding: 0 }, onClick: () => void command("next"), children: SP_JSX.jsx(FaStepForward, { size: 18 }) })] }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }, children: [SP_JSX.jsxs(DFL.DialogButton, { disabled: !hasCurrent, "aria-label": t.shuffle, onClick: () => void localAudioPlayer.command("shuffle"), style: { position: "relative", width: "100%", minWidth: 0, height: 46, padding: 0, opacity: state.shuffleActive ? 1 : .62 }, children: [SP_JSX.jsx(FaRandom, { size: 16 }), state.shuffleActive ? SP_JSX.jsx("span", { "aria-hidden": "true", style: { position: "absolute", top: 7, right: 8, width: 6, height: 6, borderRadius: 999, background: LOCAL_ACCENT, boxShadow: `0 0 8px ${LOCAL_ACCENT}` } }) : null] }), SP_JSX.jsxs(DFL.DialogButton, { disabled: !hasCurrent, "aria-label": t.repeat, onClick: () => void localAudioPlayer.command("repeat"), style: { position: "relative", width: "100%", minWidth: 0, height: 46, padding: 0, opacity: state.repeatMode !== "None" ? 1 : .62 }, children: [SP_JSX.jsx(RepeatIcon, { one: state.repeatMode === "One", size: 17 }), state.repeatMode !== "None" ? SP_JSX.jsx("span", { "aria-hidden": "true", style: { position: "absolute", top: 7, right: 8, width: 6, height: 6, borderRadius: 999, background: LOCAL_ACCENT, boxShadow: `0 0 8px ${LOCAL_ACCENT}` } }) : null] })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", "aria-label": t.fullscreen, onClick: onOpenVisualizer, style: { width: "100%", minWidth: 0, height: 46, minHeight: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaExpandArrowsAlt, { size: 13 }), " ", t.fullscreen] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", onClick: () => setQueueExpanded((value) => !value), style: { gridColumn: "1 / -1", width: "100%", minWidth: 0, height: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: queueExpanded ? "var(--mix-surface-2, rgba(215,38,61,.16))" : "var(--mix-surface, rgba(255,255,255,.025))", borderColor: queueExpanded ? "var(--mix-accent, rgba(255,255,255,.075))" : undefined }, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaListOl, { size: 12 }), " ", t.queue] }) }), SP_JSX.jsxs(DFL.Focusable, { className: "npLocalAppVolume", focusClassName: "npLocalAppVolumeFocused", noFocusRing: true, onActivate: () => undefined, onButtonDown: volumeButton, onKeyDown: volumeKey, role: "slider", tabIndex: 0, ...{ focusable: true }, "aria-label": t.volume, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": volume, style: { gridColumn: "1 / -1", marginTop: 0 }, children: [SP_JSX.jsx("span", { children: t.volume }), SP_JSX.jsx("input", { type: "range", min: 0, max: 100, step: 5, value: volume, tabIndex: -1, onChange: (event) => changeVolume(Number(event.currentTarget.value)) }), SP_JSX.jsxs("strong", { children: [volume, "%"] })] })] }) })] }));
+        return (SP_JSX.jsxs(DFL.Focusable, { className: "npLocalPlayerCard", "flow-children": "grid", style: { position: "relative", width: "100%", display: "grid", gridTemplateColumns: "320px minmax(0,1fr) minmax(330px,24vw)", gap: "clamp(22px,3vw,44px)", alignItems: "stretch", minHeight: 368, padding: 24, borderRadius: 20, border: "1px solid var(--mix-line, rgba(255,255,255,.09))", background: "var(--mix-surface, linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.045) 48%,rgba(0,0,0,.16)))", backdropFilter: "var(--mix-backdrop, blur(28px))", boxShadow: "var(--mix-shadow, 0 24px 80px rgba(0,0,0,.30))", overflow: "hidden" }, children: [currentCover ? SP_JSX.jsx("div", { className: "npLocalPlayerGlow npCoreNoGlow", "aria-hidden": "true", style: { position: "absolute", inset: "-50% -15% -70% -15%", background: `url(${currentCover}) center/cover no-repeat`, filter: "blur(110px) saturate(1.5)", opacity: .34, pointerEvents: "none" } }) : null, SP_JSX.jsx(DFL.DialogButton, { ref: playerCoverRef, className: "npLocalCoverButton", disabled: !currentAlbum?.id, onClick: () => currentAlbum?.id ? void openDetail(currentAlbum) : undefined, style: { position: "relative", width: 320, minWidth: 320, height: 320, minHeight: 320, padding: 0, borderRadius: 14, overflow: "hidden", alignSelf: "center", background: "var(--mix-surface, rgba(255,255,255,.06))", boxShadow: "0 24px 70px rgba(0,0,0,.42)" }, children: currentCover ? SP_JSX.jsx("img", { src: currentCover, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaMusic, { size: 76, style: { opacity: .3 } }) }) }), SP_JSX.jsx("div", { style: { position: "relative", minWidth: 0, alignSelf: "center" }, children: hasCurrent ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("span", { style: { textTransform: "uppercase", letterSpacing: ".14em", fontSize: 12, opacity: .58, fontWeight: 620 }, children: t.nowPlaying }), SP_JSX.jsx("h1", { style: { margin: "9px 0 0", fontSize: "clamp(38px,4vw,68px)", lineHeight: 1.08, letterSpacing: "-.045em", fontWeight: 610, paddingBottom: ".12em" }, children: current?.name }), SP_JSX.jsx("div", { style: { marginTop: 12, fontSize: "clamp(18px,1.7vw,27px)", opacity: .72, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: artistText$2(current) }), currentAlbum?.name ? SP_JSX.jsx("div", { style: { marginTop: 7, fontSize: 16, opacity: .45, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: currentAlbum.name }) : null, SP_JSX.jsxs("div", { style: { marginTop: 28 }, children: [SP_JSX.jsx("div", { style: { height: 5, borderRadius: 999, background: "var(--mix-track, rgba(255,255,255,.16))", overflow: "hidden" }, children: SP_JSX.jsx("div", { style: { width: `${ratio * 100}%`, height: "100%", background: LOCAL_ACCENT, borderRadius: 999 } }) }), SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 13, opacity: .48, fontVariantNumeric: "tabular-nums" }, children: [SP_JSX.jsx("span", { children: formatDuration(position) }), SP_JSX.jsx("span", { children: formatDuration(length) })] })] })] }) : SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "clamp(34px,3.4vw,58px)", lineHeight: 1.08, letterSpacing: "-.04em", fontWeight: 610 }, children: t.chooseSomething }) }), SP_JSX.jsx("div", { style: { position: "relative", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: 10, alignItems: "stretch" }, children: [SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10 }, children: [SP_JSX.jsx(DFL.DialogButton, { disabled: !hasCurrent, style: { width: "100%", minWidth: 0, height: 58, padding: 0 }, onClick: () => void command("previous"), children: SP_JSX.jsx(FaStepBackward, { size: 18 }) }), SP_JSX.jsx(DFL.DialogButton, { disabled: !hasCurrent, style: { width: "100%", minWidth: 0, height: 58, padding: 0 }, onClick: () => void command("play_pause"), children: state?.status === "Playing" ? SP_JSX.jsx(FaPause, { size: 21 }) : SP_JSX.jsx(FaPlay, { size: 21 }) }), SP_JSX.jsx(DFL.DialogButton, { disabled: !hasCurrent, style: { width: "100%", minWidth: 0, height: 58, padding: 0 }, onClick: () => void command("next"), children: SP_JSX.jsx(FaStepForward, { size: 18 }) })] }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }, children: [SP_JSX.jsxs(DFL.DialogButton, { disabled: !hasCurrent, "aria-label": t.shuffle, onClick: () => void localAudioPlayer.command("shuffle"), style: { position: "relative", width: "100%", minWidth: 0, height: 46, padding: 0, opacity: state.shuffleActive ? 1 : .62 }, children: [SP_JSX.jsx(FaRandom, { size: 16 }), state.shuffleActive ? SP_JSX.jsx("span", { "aria-hidden": "true", style: { position: "absolute", top: 7, right: 8, width: 6, height: 6, borderRadius: 999, background: LOCAL_ACCENT, boxShadow: `0 0 8px ${LOCAL_ACCENT}` } }) : null] }), SP_JSX.jsxs(DFL.DialogButton, { disabled: !hasCurrent, "aria-label": t.repeat, onClick: () => void localAudioPlayer.command("repeat"), style: { position: "relative", width: "100%", minWidth: 0, height: 46, padding: 0, opacity: state.repeatMode !== "None" ? 1 : .62 }, children: [SP_JSX.jsx(RepeatIcon, { one: state.repeatMode === "One", size: 17 }), state.repeatMode !== "None" ? SP_JSX.jsx("span", { "aria-hidden": "true", style: { position: "absolute", top: 7, right: 8, width: 6, height: 6, borderRadius: 999, background: LOCAL_ACCENT, boxShadow: `0 0 8px ${LOCAL_ACCENT}` } }) : null] })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", "aria-label": t.fullscreen, onClick: onOpenVisualizer, style: { width: "100%", minWidth: 0, height: 46, minHeight: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaExpandArrowsAlt, { size: 13 }), " ", t.fullscreen] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", onClick: () => setQueueExpanded((value) => !value), style: { gridColumn: "1 / -1", width: "100%", minWidth: 0, height: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: queueExpanded ? "var(--mix-surface-2, rgba(224,49,74,.16))" : "var(--mix-surface, rgba(255,255,255,.025))", borderColor: queueExpanded ? "var(--mix-accent, rgba(255,255,255,.075))" : undefined }, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaListOl, { size: 12 }), " ", t.queue] }) }), SP_JSX.jsxs(DFL.Focusable, { className: "npLocalAppVolume", focusClassName: "npLocalAppVolumeFocused", noFocusRing: true, onActivate: () => undefined, onButtonDown: volumeButton, onKeyDown: volumeKey, role: "slider", tabIndex: 0, ...{ focusable: true }, "aria-label": t.volume, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": volume, style: { gridColumn: "1 / -1", marginTop: 0 }, children: [SP_JSX.jsx("span", { children: t.volume }), SP_JSX.jsx("input", { type: "range", min: 0, max: 100, step: 5, value: volume, tabIndex: -1, onChange: (event) => changeVolume(Number(event.currentTarget.value)) }), SP_JSX.jsxs("strong", { children: [volume, "%"] })] })] }) })] }));
     }
     function renderQueuePanel() {
         return (SP_JSX.jsxs("section", { style: { marginTop: 18, padding: 18, borderRadius: 16, border: "1px solid var(--mix-line, rgba(255,255,255,.08))", background: "var(--mix-surface, rgba(255,255,255,.035))" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: 25, fontWeight: 650 }, children: t.queue }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: upcomingQueue.map((track, index) => (SP_JSX.jsx(TvTrack, { track: track, index: index, onActivate: () => void localAudioPlayer.playIndex(state.index + index + 1) }, `${track?.id ?? index}-${index}`))) }), !upcomingQueue.length ? SP_JSX.jsx("div", { style: { fontSize: 18, opacity: .55 }, children: t.queueEmpty }) : null] }));
@@ -7245,11 +7312,11 @@ function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings }) {
         ${keyboardOnTopSelectors()}{z-index:2147483647!important}
         .npLocalTvCard:focus,.npLocalTvCard.gpfocus,.npLocalTvTrack:focus,.npLocalTvTrack.gpfocus{transform:none!important}
         .npLocalTvCard{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important}
-        .npLocalCoverButton:focus,.npLocalCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(215,38,61,.58),0 24px 70px rgba(0,0,0,.42))!important}
+        .npLocalCoverButton:focus,.npLocalCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(224,49,74,.58),0 24px 70px rgba(0,0,0,.42))!important}
         .npLocalMinimalButton,.npLocalMinimalButton *{color:#fff!important}
-        .npLocalMinimalButton:hover,.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.34),0 0 20px rgba(215,38,61,.20))!important}
+        .npLocalMinimalButton:hover,.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.34),0 0 20px rgba(224,49,74,.20))!important}
         .npLocalAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;margin-top:14px;padding:8px 10px;border-radius:7px;border:1px solid transparent;background:var(--mix-surface, rgba(255,255,255,.045));outline:none;overflow:hidden}
-        .npLocalAppVolumeFocused,.npLocalAppVolume:focus-visible{border-color:var(--mix-line, rgba(215,38,61,.66));background:var(--mix-focus-bg, rgba(255,255,255,.045));box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.22),0 0 18px rgba(215,38,61,.18))}
+        .npLocalAppVolumeFocused,.npLocalAppVolume:focus-visible{border-color:var(--mix-line, rgba(224,49,74,.66));background:var(--mix-focus-bg, rgba(255,255,255,.045));box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.22),0 0 18px rgba(224,49,74,.18))}
         .npLocalAppVolume input[type=range]{min-width:0;width:100%;height:18px;margin:0;padding:0;accent-color:${LOCAL_ACCENT}}
         .npLocalAppVolume input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--mix-track, rgba(255,255,255,.18))}
         .npLocalAppVolume input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-4px;border-radius:999px}
@@ -7259,8 +7326,8 @@ function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings }) {
         .npLocalTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}
         .npLocalCustomTab,.npLocalCustomTab *{color:#fff!important}
         .npLocalCustomTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}
-        .npLocalCustomTab:hover,.npLocalCustomTab:focus,.npLocalCustomTab.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.34),0 0 20px rgba(215,38,61,.20))!important}
-        .npLocalCustomTabActive{background:var(--mix-surface-2, rgba(215,38,61,.18))!important;border-color:var(--mix-accent, rgba(215,38,61,.48))!important}
+        .npLocalCustomTab:hover,.npLocalCustomTab:focus,.npLocalCustomTab.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.34),0 0 20px rgba(224,49,74,.20))!important}
+        .npLocalCustomTabActive{background:var(--mix-surface-2, rgba(224,49,74,.18))!important;border-color:var(--mix-accent, rgba(224,49,74,.48))!important}
         .npLocalTvScroll{position:absolute!important;inset:0!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
         .npLocalArtistHero{position:absolute;top:-18px;left:-56px;width:100vw;aspect-ratio:16/9;background-position:center top;background-size:cover;background-repeat:no-repeat;pointer-events:none;z-index:-1}
         .npLocalArtistHero>div{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 68%,rgba(0,0,0,.14)),linear-gradient(180deg,rgba(0,0,0,.02) 42%,rgba(0,0,0,.18) 62%,rgba(0,0,0,.78) 82%,#000 100%)}
@@ -7299,7 +7366,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.2.1";
+var version = "1.3.0";
 var packageInfo = {
 	version: version};
 
@@ -7503,7 +7570,7 @@ const SPEAKER_LABELS = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR"];
 // Single shared "Upmix surround" card (used once in the settings, not per source).
 // Expands to a 5.1 / 7.1 selector and per-speaker volumes. Applies to the
 // in-browser player (Your Music + YouTube Music).
-function SurroundUpmixControls({ accent = "var(--np-accent, var(--mix-accent, #D7263D))", cardStyle }) {
+function SurroundUpmixControls({ accent = "var(--np-accent, var(--mix-accent, #E0314A))", cardStyle }) {
     const t = SP_REACT.useMemo(() => getTranslations("core"), []);
     const [mode, setMode] = SP_REACT.useState(() => localAudioPlayer.getSurroundMode());
     const [expanded, setExpanded] = SP_REACT.useState(false);
@@ -7783,6 +7850,44 @@ function rememberSearch(storage, query) {
     catch { /* storage unavailable */ }
     return next;
 }
+// ---- Recent music (Search shows it before anything is typed) ----
+// The songs the in-plugin player started, newest first, per source, under the nowPlaying
+// prefix. Kept on this PC only; never the queue.
+const RECENT_TRACKS_PREFIX = "nowPlaying.recentTracks.";
+const RECENT_TRACKS_MAX = 12;
+function recallRecentTracks(storage, sourceKey) {
+    if (!storage)
+        return [];
+    try {
+        const raw = JSON.parse(String(storage.getItem(RECENT_TRACKS_PREFIX + sourceKey) || "[]"));
+        if (!Array.isArray(raw))
+            return [];
+        const out = [];
+        for (const entry of raw) {
+            const record = entry && typeof entry === "object" ? lastPlayedFrom(entry.track) : null;
+            if (record && record.sourceKey === sourceKey && !out.some((seen) => seen.id === record.id))
+                out.push(record);
+            if (out.length >= RECENT_TRACKS_MAX)
+                break;
+        }
+        return out;
+    }
+    catch {
+        return [];
+    }
+}
+function rememberRecentTrack(storage, track) {
+    const record = lastPlayedFrom(track);
+    if (!record)
+        return [];
+    const before = recallRecentTracks(storage, record.sourceKey);
+    const next = [record, ...before.filter((entry) => entry.id !== record.id)].slice(0, RECENT_TRACKS_MAX);
+    try {
+        storage?.setItem(RECENT_TRACKS_PREFIX + record.sourceKey, JSON.stringify(next));
+    }
+    catch { /* storage full or gone */ }
+    return next;
+}
 
 function SmoothProgressFill({ position, duration, playing, sampledAt, style, rate = 1 }) {
     const fillRef = SP_REACT.useRef(null);
@@ -7858,12 +7963,15 @@ function useBoardUnit(ref, boardWidth) {
     }, [boardWidth]);
 }
 const lift = "transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.6);filter:brightness(1.12)";
+const R = CORE_RADII;
+// Core's crimson edge bar: 3 px, rounded ends, 6 px inside the left edge, 8 px clear of top and bottom.
+const edgeBar = `content:"";position:absolute;left:6px;top:8px;bottom:8px;width:3px;border-radius:2px;background:transparent`;
 const CORE_PARTS_CSS = [
     ".amFocus{outline:none;position:relative;cursor:pointer;transition:transform 120ms ease,box-shadow 120ms ease,background 120ms ease,filter 120ms ease,color 120ms ease}",
-    // Rows: gunmetal; focus lifts to raised gunmetal with a crimson bar on the left.
-    `.amRow{display:flex;align-items:center;gap:${u(14)};width:100%;box-sizing:border-box;min-height:${u(54)};padding:0 ${u(18)};background:${CORE.gunmetal};color:${CORE.steel};font-size:${u(17)};line-height:1.2}`,
+    // Rows: gunmetal, 9 px corners; focus lifts to raised gunmetal with Core's crimson edge bar.
+    `.amRow{display:flex;align-items:center;gap:${u(14)};width:100%;box-sizing:border-box;min-height:${u(56)};padding:0 ${u(20)};border-radius:${R.control}px;background:${CORE.gunmetal};color:${CORE.steel};font-size:${u(17)};line-height:1.2}`,
     `.amRow:focus,.amRow.gpfocus,.amRow:focus-within{background:${CORE.gunmetalRaised};color:${CORE.white};${lift}}`,
-    `.amRow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:${u(4)};background:transparent}`,
+    `.amRow::before{${edgeBar}}`,
     `.amRow:focus::before,.amRow.gpfocus::before{background:${CORE.crimson}}`,
     // Buttons (Back, the library's section choices): raised gunmetal; focused, the lift and the
     // bar. A selected choice (amSelected) shows the bar on its raised fill without the lift; its
@@ -7875,33 +7983,55 @@ const CORE_PARTS_CSS = [
     `.amRow.amChoice:not(.amSelected):focus,.amRow.amChoice:not(.amSelected).gpfocus{color:${CORE.white}}`,
     `.amRowRight{margin-left:auto;display:inline-flex;align-items:center;gap:${u(6)};font-size:${u(14)};color:${CORE.hint};white-space:nowrap}`,
     `.amLabel{font-size:${u(13)};font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${CORE.hint}}`,
-    // Action row: plain icons with a short label; focus lifts the cell and draws the bar under it.
-    `.amAction{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:${u(8)};padding:${u(12)} 0 ${u(10)};color:${CORE.steel}}`,
-    `.amAction span{font-size:${u(13)};line-height:1.2;color:${CORE.hint};text-align:center}`,
-    `.amAction:focus,.amAction.gpfocus{background:${CORE.gunmetal};color:${CORE.white};${lift}}`,
-    `.amAction:focus span,.amAction.gpfocus span{color:${CORE.steel}}`,
-    `.amAction::after,.amIcon::after,.amWide::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:${u(3)};background:transparent}`,
-    `.amAction:focus::after,.amAction.gpfocus::after,.amWide:focus::after,.amWide.gpfocus::after{background:${CORE.crimson}}`,
-    // Control row icons and the crimson play circle.
-    `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${u(8)}}`,
+    // The peer tab bar: one gunmetal strip (10 px corners) of equal tabs (9 px corners), icon over
+    // a short name. The current tab sits on raised gunmetal with a crimson pill under its name; a
+    // focused tab lifts.
+    `.amTabs{display:flex;gap:${u(4)};width:100%;box-sizing:border-box;padding:${u(5)};border-radius:${R.card}px;background:${CORE.gunmetal}}`,
+    `.amAction{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${u(6)};padding:${u(11)} 0 ${u(12)};border-radius:${R.control}px;color:${CORE.hint}}`,
+    `.amAction span{font-size:${u(13)};line-height:1.15;color:inherit;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}`,
+    `.amAction.amTabActive{background:${CORE.gunmetalRaised};color:${CORE.white}}`,
+    `.amAction:focus,.amAction.gpfocus{background:${CORE.gunmetalRaised};color:${CORE.white};${lift}}`,
+    `.amAction::after,.amIcon::after,.amWide::after{content:"";position:absolute;left:30%;right:30%;bottom:${u(4)};height:3px;border-radius:2px;background:transparent}`,
+    `.amAction.amTabActive::after,.amAction:focus::after,.amAction.gpfocus::after,.amWide:focus::after,.amWide.gpfocus::after{background:${CORE.crimson}}`,
+    // Control row icons (9 px focus plate) and the crimson play circle.
+    `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${u(8)};border-radius:${R.control}px}`,
     `.amIcon:focus,.amIcon.gpfocus{color:${CORE.white};background:${CORE.gunmetalRaised};${lift}}`,
     `.amIcon:focus::after,.amIcon.gpfocus::after{background:${CORE.crimson}}`,
     `.amIconDim{color:${CORE.hint}}`,
     `.amIconOn{color:${CORE.crimsonText}}`,
     `.amIconOff{opacity:.42}`,
-    `.amPlay{border-radius:50%;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none}`,
+    `.amPlay{border-radius:50%;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(224,49,74,.28)}`,
     `.amPlay:focus,.amPlay.gpfocus{background:${CORE.crimson};${lift}}`,
-    `.amPlay::after{content:"";position:absolute;left:50%;bottom:${u(-12)};width:${u(30)};margin-left:${u(-15)};height:${u(4)};background:transparent}`,
+    `.amPlay::after{content:"";position:absolute;left:50%;bottom:${u(-12)};width:${u(30)};margin-left:${u(-15)};height:3px;border-radius:2px;background:transparent}`,
     `.amPlay:focus::after,.amPlay.gpfocus::after{background:${CORE.crimson}}`,
-    // Wide buttons (Fullscreen, Sign in).
-    `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};background:${CORE.gunmetalRaised};color:${CORE.steel};font-size:${u(17)};min-height:${u(52)};padding:0 ${u(18)};box-sizing:border-box}`,
+    // Wide buttons (Sign in).
+    `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};border-radius:${R.control}px;background:${CORE.gunmetalRaised};color:${CORE.steel};font-size:${u(17)};min-height:${u(52)};padding:0 ${u(18)};box-sizing:border-box}`,
     `.amWide:focus,.amWide.gpfocus{color:${CORE.white};${lift}}`,
-    // Slim volume.
-    `.amVolume{display:flex;align-items:center;gap:${u(14)};color:${CORE.hint};height:${u(34)};padding:0 ${u(4)}}`,
-    `.amVolume:focus,.amVolume.gpfocus,.amVolumeFocused{background:${CORE.gunmetal};${lift}}`,
+    // The hero card: gunmetal, 10 px corners; art 10 px.
+    `.amHero{position:relative;box-sizing:border-box;width:100%;border-radius:${R.card}px;background:${CORE.gunmetal};display:flex;flex-direction:column}`,
+    `.amArt{border-radius:${R.art}px;overflow:hidden}`,
+    // Three crimson bars beside "Now playing"; they move only while music plays.
+    "@keyframes amEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}",
+    `.amEq{display:inline-flex;align-items:flex-end;gap:2px;height:.9em}`,
+    `.amEq i{display:block;width:3px;height:100%;border-radius:1.5px;background:${CORE.crimson};transform-origin:bottom;transform:scaleY(.35)}`,
+    ".amEqOn i{animation:amEq 900ms ease-in-out infinite}",
+    ".amEqOn i:nth-child(2){animation-duration:700ms;animation-delay:-200ms}",
+    ".amEqOn i:nth-child(3){animation-duration:1100ms;animation-delay:-450ms}",
+    // The scrubber: a rounded crimson fill on raised gunmetal; focused, a platinum knob with a
+    // crimson ring shows where left / right will seek.
+    `.amScrub{position:relative;border-radius:${R.control}px;padding:${u(8)} ${u(6)}}`,
+    `.amScrub:focus,.amScrub.gpfocus,.amScrubFocused{background:${CORE.gunmetalRaised}}`,
+    `.amScrubTrack{position:relative;height:${u(5)};border-radius:999px;background:${CORE.gunmetalRaised}}`,
+    `.amScrub:focus .amScrubTrack,.amScrub.gpfocus .amScrubTrack,.amScrubFocused .amScrubTrack{background:${CORE.black}}`,
+    `.amScrubKnob{position:absolute;top:50%;width:${u(14)};height:${u(14)};margin:${u(-7)} 0 0 ${u(-7)};border-radius:50%;background:${CORE.steel};opacity:0;transition:opacity 120ms ease}`,
+    `.amScrub:focus .amScrubKnob,.amScrub.gpfocus .amScrubKnob,.amScrubFocused .amScrubKnob{opacity:1;box-shadow:0 0 0 ${u(3)} ${CORE.crimson}}`,
+    // Music volume: Core's slider (crimson fill, raised track, platinum knob), labelled.
+    `.amVolume{display:flex;align-items:center;gap:${u(12)};color:${CORE.hint};min-height:${u(40)};padding:0 ${u(10)};border-radius:${R.control}px}`,
+    `.amVolume:focus,.amVolume.gpfocus,.amVolumeFocused{background:${CORE.gunmetalRaised};color:${CORE.steel}}`,
     `.amVolume:focus .amVolumeKnob,.amVolume.gpfocus .amVolumeKnob,.amVolumeFocused .amVolumeKnob{background:${CORE.white};box-shadow:0 0 0 ${u(3)} ${CORE.crimson}}`,
-    `.amVolumeTrack{flex:1;height:${u(3)};background:${CORE.gunmetal};position:relative}`,
-    `.amVolumeKnob{position:absolute;top:50%;width:${u(13)};height:${u(13)};margin:${u(-6.5)} 0 0 ${u(-6.5)};border-radius:50%;background:${CORE.steel}}`,
+    `.amVolumeTrack{flex:1;height:${u(5)};border-radius:999px;background:${CORE.gunmetalRaised};position:relative}`,
+    `.amVolume:focus .amVolumeTrack,.amVolume.gpfocus .amVolumeTrack,.amVolumeFocused .amVolumeTrack{background:${CORE.black}}`,
+    `.amVolumeKnob{position:absolute;top:50%;width:${u(15)};height:${u(15)};margin:${u(-7.5)} 0 0 ${u(-7.5)};border-radius:50%;background:${CORE.steel}}`,
     // Clamp to two lines, no ellipsis for ordinary names.
     ".amTwoLines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
     ".amOneLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -7951,27 +8081,58 @@ function CoreLabel({ children, style }) {
 function CoreRow({ icon, label, right, chevron = true, onActivate, preferredFocus, className }) {
     return (SP_JSX.jsxs(DFL.Focusable, { className: `amFocus amRow${className ? ` ${className}` : ""}`, noFocusRing: true, role: "button", preferredFocus: preferredFocus, onActivate: onActivate, onFocus: scrollOnFocus, children: [icon ? SP_JSX.jsx("span", { style: { display: "inline-flex", color: CORE.hint, fontSize: u(20) }, children: icon }) : null, SP_JSX.jsx("span", { className: "amOneLine", style: { minWidth: 0 }, children: label }), right !== undefined || chevron ? (SP_JSX.jsxs("span", { className: "amRowRight", children: [right, chevron ? SP_JSX.jsx(FiChevronRight, { size: "1em" }) : null] })) : null] }));
 }
-/** One row of plain icon actions with short labels. */
-function ActionRow({ items }) {
-    return (SP_JSX.jsx(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", width: "100%" }, children: items.map((item) => (SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amAction", noFocusRing: true, role: "button", onActivate: item.onActivate, onFocus: scrollOnFocus, children: [SP_JSX.jsx("i", { style: { display: "inline-flex", fontSize: u(26), fontStyle: "normal" }, children: item.icon }), SP_JSX.jsx("span", { children: item.label })] }, item.key))) }));
-}
 /** Solid play / pause glyphs for the crimson circle. */
 function PlayGlyph({ playing, size }) {
     return (SP_JSX.jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: "1em", height: "1em", style: { fontSize: u(size), display: "block" }, fill: "currentColor", children: playing ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("rect", { x: "6", y: "4.5", width: "4", height: "15", rx: "0.6" }), SP_JSX.jsx("rect", { x: "14", y: "4.5", width: "4", height: "15", rx: "0.6" })] }) : SP_JSX.jsx("path", { d: "M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.2-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z" }) }));
 }
-function Art({ url, size, placeholder = true }) {
-    return (SP_JSX.jsx("div", { style: { width: size, height: size, flex: "none", overflow: "hidden", background: `linear-gradient(135deg, #3A4A5A 0%, #101418 100%)`, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(201,209,217,.4)" }, children: url ? SP_JSX.jsx("img", { src: url, alt: "", referrerPolicy: "no-referrer", style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } })
-            : placeholder ? SP_JSX.jsx(FiMusic, { size: "38%" }) : null }));
+function seekDirection(event) {
+    const key = String(event?.key ?? "");
+    const button = event?.detail?.button;
+    if (key === "ArrowLeft" || key === "Left" || button === DFL.GamepadButton.DIR_LEFT)
+        return -1;
+    if (key === "ArrowRight" || key === "Right" || button === DFL.GamepadButton.DIR_RIGHT)
+        return 1;
+    return 0;
 }
-/** Cover beside a crimson label, the title (steel) and "artist · album" (hint). */
-function NowPlayingBlock({ cover, label, title, artist, album, coverSize = 120, titleSize = 22, onCover }) {
-    const art = SP_JSX.jsx(Art, { url: cover, size: u(coverSize) });
-    return (SP_JSX.jsxs("div", { style: { display: "flex", gap: u(20), alignItems: "flex-start", width: "100%" }, children: [onCover ? SP_JSX.jsx(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", onActivate: onCover, style: { padding: 0 }, children: art }) : art, SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1, paddingTop: u(14) }, children: [SP_JSX.jsx("div", { style: { fontSize: u(13), fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: CORE.crimsonText }, children: label }), SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(8), fontSize: u(titleSize), fontWeight: 600, lineHeight: 1.25, color: CORE.steel }, children: title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(4), fontSize: u(titleSize * 0.77), color: CORE.hint }, children: [artist, album].filter((part) => part && part.trim()).join(" · ") })] })] }));
-}
-/** Thin progress bar (crimson fill) with small times under it; display only. */
-function ThinProgress({ position, length, playing, sampledAt, rate = 1, middle }) {
+/**
+ * The progress scrubber: a rounded crimson fill with the times under it. With `onSeek` it is
+ * focusable: left / right seek back and forward (the row takes those two presses only), and a
+ * press on the track jumps there (`onSeekTo`, a 0-1 ratio). Without it, display only.
+ */
+function ThinProgress({ position, length, playing, sampledAt, rate = 1, middle, onSeek, onSeekTo, label }) {
     const total = Math.max(0, Number(length || 0));
-    return (SP_JSX.jsxs("div", { style: { width: "100%" }, children: [SP_JSX.jsx("div", { style: { height: u(4), background: CORE.gunmetal, overflow: "hidden" }, children: total > 0 ? SP_JSX.jsx(SmoothProgressFill, { position: position, duration: total, playing: playing, sampledAt: sampledAt, rate: rate, style: { height: "100%", background: CORE.crimson } }) : null }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", marginTop: u(8), fontSize: u(13), color: CORE.hint, fontVariantNumeric: "tabular-nums" }, children: [total > 0 ? SP_JSX.jsx(SmoothProgressTime, { position: position, duration: total, playing: playing, sampledAt: sampledAt, rate: rate, format: formatClock }) : SP_JSX.jsx("span", { children: "0:00" }), SP_JSX.jsx("span", { style: { margin: "0 auto" }, children: middle }), SP_JSX.jsx("span", { children: total > 0 ? formatClock(total) : "0:00" })] })] }));
+    const percent = total > 0 ? Math.max(0, Math.min(100, (Number(position || 0) / total) * 100)) : 0;
+    const nudge = (event) => {
+        const direction = seekDirection(event);
+        if (!direction || !onSeek)
+            return;
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        onSeek(direction);
+    };
+    const jump = (event) => {
+        if (!onSeekTo || total <= 0)
+            return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (!rect.width)
+            return;
+        onSeekTo(Math.max(0, Math.min(1, (Number(event.clientX) - rect.left) / rect.width)));
+    };
+    const inner = (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { className: "amScrubTrack", onPointerDown: jump, children: [SP_JSX.jsx("div", { style: { position: "absolute", inset: 0, borderRadius: "inherit", overflow: "hidden" }, children: total > 0 ? SP_JSX.jsx(SmoothProgressFill, { position: position, duration: total, playing: playing, sampledAt: sampledAt, rate: rate, style: { height: "100%", background: CORE.crimson, borderRadius: "999px" } }) : null }), onSeek && total > 0 ? SP_JSX.jsx("span", { className: "amScrubKnob", style: { left: `${percent}%` } }) : null] }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", marginTop: u(8), fontSize: u(13), color: CORE.hint, fontVariantNumeric: "tabular-nums" }, children: [total > 0 ? SP_JSX.jsx(SmoothProgressTime, { position: position, duration: total, playing: playing, sampledAt: sampledAt, rate: rate, format: formatClock }) : SP_JSX.jsx("span", { children: "0:00" }), SP_JSX.jsx("span", { style: { margin: "0 auto" }, children: middle }), SP_JSX.jsx("span", { children: total > 0 ? formatClock(total) : "0:00" })] })] }));
+    if (!onSeek || total <= 0)
+        return SP_JSX.jsx("div", { className: "amScrub", style: { width: "100%", boxSizing: "border-box" }, children: inner });
+    return (SP_JSX.jsx(DFL.Focusable, { className: "amFocus amScrub", focusClassName: "amScrubFocused", noFocusRing: true, role: "slider", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": Math.round(total / 1000), "aria-valuenow": Math.round(Number(position || 0) / 1000), onActivate: () => undefined, onButtonDown: nudge, onKeyDown: nudge, onFocus: scrollOnFocus, style: { width: "100%", boxSizing: "border-box" }, children: inner }));
+}
+/** Three crimson bars; they move only while music plays. */
+function Equalizer({ playing }) {
+    return SP_JSX.jsxs("span", { className: `amEq${playing ? " amEqOn" : ""}`, "aria-hidden": "true", children: [SP_JSX.jsx("i", {}), SP_JSX.jsx("i", {}), SP_JSX.jsx("i", {})] });
+}
+/**
+ * The peer tab bar: equal tabs in one gunmetal strip. Every tab switches the view in place
+ * (Settings too: no Back-only subpage). The current tab carries the crimson pill.
+ */
+function PeerTabs({ tabs, current, onSelect, tabRef }) {
+    return (SP_JSX.jsx(DFL.Focusable, { className: "amTabs", "flow-children": "horizontal", role: "tablist", children: tabs.map((tab) => (SP_JSX.jsxs(DFL.Focusable, { ref: tabRef ? ((element) => tabRef(tab.key, element)) : undefined, className: `amFocus amAction${tab.key === current ? " amTabActive" : ""}`, noFocusRing: true, role: "tab", "aria-selected": tab.key === current, "aria-label": tab.label, onActivate: () => onSelect(tab.key), onFocus: scrollOnFocus, children: [SP_JSX.jsx("i", { style: { display: "inline-flex", fontSize: u(22), fontStyle: "normal" }, children: tab.icon }), SP_JSX.jsx("span", { children: tab.label })] }, tab.key))) }));
 }
 function repeatOne(mode) {
     return mode === "Track" || mode === "One";
@@ -7985,23 +8146,14 @@ function ControlRow(props) {
     return (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", onButtonDown: props.onButtonDown, style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: u(playSize + 8) }, children: [icon("shuffle", SP_JSX.jsx(FiShuffle, { size: "1em", style: { fontSize: u(iconSize) } }), props.onShuffle, props.canShuffle !== false, props.shuffleActive ? " amIconOn" : " amIconDim", labels.shuffle), icon("previous", SP_JSX.jsx(FiSkipBack, { size: "1em", style: { fontSize: u(iconSize + 4) } }), props.onPrevious, props.canPrevious, "", labels.previous), SP_JSX.jsx(DFL.Focusable, { ref: props.playRef, className: `amFocus amPlay${props.canPlay ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": labels.playPause, onActivate: () => { if (props.canPlay)
                     props.onPlayPause(); }, onFocus: scrollOnFocus, style: { width: u(playSize), height: u(playSize) }, children: SP_JSX.jsx(PlayGlyph, { playing: props.playing, size: playSize * 0.42 }) }), icon("next", SP_JSX.jsx(FiSkipForward, { size: "1em", style: { fontSize: u(iconSize + 4) } }), props.onNext, props.canNext, "", labels.next), icon("repeat", (SP_JSX.jsxs("span", { style: { position: "relative", display: "inline-flex" }, children: [SP_JSX.jsx(FiRepeat, { size: "1em", style: { fontSize: u(iconSize) } }), repeatOne(props.repeatMode) ? SP_JSX.jsx("b", { style: { position: "absolute", right: `${u(-7)}`, bottom: `${u(-7)}`, fontSize: u(11), lineHeight: 1 }, children: "1" }) : null] })), props.onRepeat, props.canRepeat !== false, repeatOn ? " amIconOn" : " amIconDim", labels.repeat)] }));
 }
-function volumeDirection(event) {
-    const key = String(event?.key ?? "");
-    const button = event?.detail?.button;
-    if (key === "ArrowLeft" || key === "Left" || button === DFL.GamepadButton.DIR_LEFT)
-        return -1;
-    if (key === "ArrowRight" || key === "Right" || button === DFL.GamepadButton.DIR_RIGHT)
-        return 1;
-    return 0;
-}
 /**
- * Slim crimson volume row. Focusable: left / right step it (the row takes those two
+ * The Music volume slider (Core's: crimson fill, platinum knob). Focusable: left / right step it (the row takes those two
  * presses only; up and down leave it). `focusable={false}` draws it for display.
  */
-function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = true, wrapperRef }) {
+function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = true, wrapperRef, showLabel = false }) {
     const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
     const nudge = (event) => {
-        const direction = volumeDirection(event);
+        const direction = seekDirection(event);
         if (!direction || !onStep)
             return;
         event.preventDefault?.();
@@ -8016,10 +8168,22 @@ function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = t
             return;
         onSet(Math.round(Math.max(0, Math.min(1, (Number(event.clientX) - rect.left) / rect.width)) * 100));
     };
-    const inner = (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(FiVolume2, { size: "1em", style: { fontSize: u(20), flex: "none" } }), SP_JSX.jsxs("div", { className: "amVolumeTrack", onPointerDown: jump, children: [SP_JSX.jsx("div", { style: { width: `${percent}%`, height: "100%", background: CORE.crimson } }), SP_JSX.jsx("span", { className: "amVolumeKnob", style: { left: `${percent}%` } })] }), SP_JSX.jsxs("span", { style: { fontSize: u(13), width: u(40), textAlign: "right", fontVariantNumeric: "tabular-nums" }, children: [percent, "%"] })] }));
+    const inner = (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(FiVolume2, { size: "1em", style: { fontSize: u(20), flex: "none" } }), showLabel ? SP_JSX.jsx("span", { style: { fontSize: u(14), whiteSpace: "nowrap", flex: "none" }, children: label }) : null, SP_JSX.jsxs("div", { className: "amVolumeTrack", onPointerDown: jump, children: [SP_JSX.jsx("div", { style: { width: `${percent}%`, height: "100%", borderRadius: "999px", background: CORE.crimson } }), SP_JSX.jsx("span", { className: "amVolumeKnob", style: { left: `${percent}%` } })] }), SP_JSX.jsxs("span", { style: { fontSize: u(13), width: u(40), textAlign: "right", fontVariantNumeric: "tabular-nums" }, children: [percent, "%"] })] }));
     if (!focusable)
         return SP_JSX.jsx("div", { className: "amVolume", style: { opacity: enabled ? 1 : .46 }, children: inner });
     return (SP_JSX.jsx(DFL.Focusable, { ref: wrapperRef, className: "amFocus amVolume", focusClassName: "amVolumeFocused", noFocusRing: true, role: "slider", tabIndex: 0, "aria-label": label, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent, onActivate: () => undefined, onButtonDown: nudge, onKeyDown: nudge, onFocus: scrollOnFocus, style: { opacity: enabled ? 1 : .46 }, children: inner }));
+}
+/**
+ * Now Playing, the hero: one gunmetal card (10 px corners) with the cover (10 px), the crimson
+ * equalizer beside the "Now playing" label, title and artist, the scrubber, Prev / Play-Pause /
+ * Next (shuffle and repeat quieter at the ends) and the Music volume slider right under it.
+ * Quick Access and the full-screen page draw the same card.
+ */
+function NowPlayingHero(props) {
+    const { titleSize = 22, padding = 20 } = props;
+    const artInner = (SP_JSX.jsx("div", { className: "amArt", style: { position: "relative", width: "100%", aspectRatio: "1 / 1", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(214,220,228,.4)" }, children: props.cover ? SP_JSX.jsx("img", { src: props.cover, alt: "", referrerPolicy: "no-referrer", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : SP_JSX.jsx(FiMusic, { size: "34%" }) }));
+    const art = props.onCover ? (SP_JSX.jsx(DFL.Focusable, { className: "amFocus amIcon amHeroCover", noFocusRing: true, role: "button", "aria-label": props.coverActionLabel, onActivate: props.onCover, onOKActionDescription: props.coverActionLabel, onSecondaryButton: props.onCoverSecondary, onSecondaryActionDescription: props.onCoverSecondary ? props.coverSecondaryLabel : undefined, onFocus: scrollOnFocus, style: { padding: 0, width: props.artWidth, borderRadius: `${CORE_RADII.art}px` }, children: artInner })) : SP_JSX.jsx("div", { style: { width: props.artWidth }, children: artInner });
+    return (SP_JSX.jsxs(DFL.Focusable, { className: "amHero", "flow-children": "vertical", style: { padding: u(padding), gap: u(14), minHeight: props.minHeight }, children: [SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center" }, children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, textAlign: "center" }, children: [SP_JSX.jsxs("div", { style: { display: "inline-flex", alignItems: "center", gap: u(8), fontSize: u(13), fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: CORE.crimsonText }, children: [SP_JSX.jsx(Equalizer, { playing: props.playing }), SP_JSX.jsx("span", { children: props.label })] }), SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(8), fontSize: u(titleSize), fontWeight: 650, lineHeight: 1.22, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(4), fontSize: u(titleSize * 0.7), color: CORE.hint }, children: props.subtitle || "\u00a0" })] }), SP_JSX.jsxs("div", { style: { marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }, children: [SP_JSX.jsx(ThinProgress, { ...props.progress }), SP_JSX.jsx(ControlRow, { ...props.controls }), SP_JSX.jsx(SlimVolume, { showLabel: true, ...props.volume })] }), props.children] }));
 }
 /** The sign-in message: plain words and one button that starts the sign-in. */
 function SignInNotice({ state, expiredText, signedOutText, buttonText, onSignIn, busyText, busy }) {
@@ -8158,7 +8322,7 @@ function releaseYear(item) {
     return match?.[0] ?? "";
 }
 function MediaArtwork({ url, size = 42, round = false }) {
-    const radius = round ? "50%" : "5px";
+    const radius = round ? "50%" : "6px";
     return (SP_JSX.jsx("div", { style: {
             width: `${size}px`,
             height: `${size}px`,
@@ -8249,7 +8413,7 @@ function MediaTvCard({ item, onActivate, round = false, preferredFocus = false, 
                         alignItems: "center",
                         justifyContent: "center",
                         boxShadow: "0 18px 42px rgba(0,0,0,0.3)",
-                    }, children: [imageUrl$1(item) ? (SP_JSX.jsx("img", { src: imageUrl$1(item), style: { width: "100%", height: "100%", objectFit: "cover" } })) : (SP_JSX.jsx(FaMusic, { size: 42, style: { opacity: 0.45 } })), progress && progress > 0 ? SP_JSX.jsx("span", { className: "npMediaTvProgress", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }, children: SP_JSX.jsx("span", { style: { display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #D7263D)" } }) }) : null] }), SP_JSX.jsx("strong", { style: { marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }, children: title }), SP_JSX.jsx("span", { style: { marginTop: "5px", fontSize: "13px", opacity: 0.58, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: subtitle })] }) }));
+                    }, children: [imageUrl$1(item) ? (SP_JSX.jsx("img", { src: imageUrl$1(item), style: { width: "100%", height: "100%", objectFit: "cover" } })) : (SP_JSX.jsx(FaMusic, { size: 42, style: { opacity: 0.45 } })), progress && progress > 0 ? SP_JSX.jsx("span", { className: "npMediaTvProgress", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }, children: SP_JSX.jsx("span", { style: { display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" } }) }) : null] }), SP_JSX.jsx("strong", { style: { marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }, children: title }), SP_JSX.jsx("span", { style: { marginTop: "5px", fontSize: "13px", opacity: 0.58, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: subtitle })] }) }));
 }
 function MediaTvTrack({ track, index, onActivate, preferredFocus = false, buttonRef, showArtwork = true, onFocus, status, progress, }) {
     const normalized = normalizeTrack(track);
@@ -8261,7 +8425,7 @@ function MediaTvTrack({ track, index, onActivate, preferredFocus = false, button
     return (SP_JSX.jsxs(DFL.DialogButton, { ref: buttonRef, preferredFocus: preferredFocus, className: "npMediaTvTrack", onOKActionDescription: getTranslations("qam").select, ...{ onFocus: (event) => {
                 event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
                 onFocus?.();
-            } }, onClick: onActivate, style: { width: "100%", minWidth: "100%", height: "52px", minHeight: "52px", padding: "0 16px", borderRadius: 0, marginBottom: "4px", textAlign: "left", position: "relative" }, children: [SP_JSX.jsxs("span", { className: "npTrackLine", children: [SP_JSX.jsx("span", { className: "npTrackNumber", children: index + 1 }), showArtwork ? SP_JSX.jsx(MediaArtwork, { url: imageUrl$1(normalized), size: 36 }) : null, SP_JSX.jsxs("span", { className: "npTrackText", children: [SP_JSX.jsx("strong", { children: String(normalized?.name ?? "") }), artistText$1(normalized) ? SP_JSX.jsx("span", { className: "npTrackArtist", children: ` · ${artistText$1(normalized)}` }) : null] }), SP_JSX.jsxs("span", { className: "npTrackEnd", children: [status ? SP_JSX.jsx("span", { className: "npEpisodeStatus", children: status }) : normalized?.duration_ms ? SP_JSX.jsx("span", { style: { fontVariantNumeric: "tabular-nums" }, children: formatTrackDuration(normalized.duration_ms) }) : null, SP_JSX.jsx(FaPlay, { size: 12 })] })] }), listened ? SP_JSX.jsx("span", { className: "npEpisodeProgress", style: { position: "absolute", left: 0, bottom: 0, height: "3px", width: `${listened}%`, background: "var(--mix-accent, currentColor)", opacity: 0.85 } }) : null] }));
+            } }, onClick: onActivate, style: { width: "100%", minWidth: "100%", height: "52px", minHeight: "52px", padding: "0 16px", borderRadius: "9px", marginBottom: "4px", textAlign: "left", position: "relative" }, children: [SP_JSX.jsxs("span", { className: "npTrackLine", children: [SP_JSX.jsx("span", { className: "npTrackNumber", children: index + 1 }), showArtwork ? SP_JSX.jsx(MediaArtwork, { url: imageUrl$1(normalized), size: 36 }) : null, SP_JSX.jsxs("span", { className: "npTrackText", children: [SP_JSX.jsx("strong", { children: String(normalized?.name ?? "") }), artistText$1(normalized) ? SP_JSX.jsx("span", { className: "npTrackArtist", children: ` · ${artistText$1(normalized)}` }) : null] }), SP_JSX.jsxs("span", { className: "npTrackEnd", children: [status ? SP_JSX.jsx("span", { className: "npEpisodeStatus", children: status }) : normalized?.duration_ms ? SP_JSX.jsx("span", { style: { fontVariantNumeric: "tabular-nums" }, children: formatTrackDuration(normalized.duration_ms) }) : null, SP_JSX.jsx(FaPlay, { size: 12 })] })] }), listened ? SP_JSX.jsx("span", { className: "npEpisodeProgress", style: { position: "absolute", left: 0, bottom: 0, height: "3px", width: `${listened}%`, background: "var(--mix-accent, currentColor)", opacity: 0.85 } }) : null] }));
 }
 /** Layout of MediaTvTrack rows; include once in the page that lists them. */
 const TRACK_ROW_CSS = [
@@ -8276,6 +8440,8 @@ const TRACK_ROW_CSS = [
 
 // YouTube red outside the Core theme; Core's crimson inside it.
 const YOUTUBE_RED = "var(--mix-accent, #ff0033)";
+// The full-screen page's peer tabs, in order (L1 / R1 cycle them).
+const PAGE_TABS = ["speedDial", "search", "library", "podcasts", "settings"];
 const LIBRARY_SECTIONS = ["tracks", "albums", "playlists", "artists", "podcasts", "episodes"];
 const SEARCH_GROUPS = ["artists", "albums", "tracks", "playlists", "podcasts", "episodes"];
 // Sections whose rows are playable items (songs or podcast episodes) rather than containers.
@@ -8685,7 +8851,7 @@ function YouTubeMusicSettingsPanel({ selectedService = "youtubeMusic" }) {
                                             clearYouTubeMusicLibrarySessionCache(); return result; }, t.connected), children: SP_JSX.jsx("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }, children: t.connect }) })] }) : null] }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [authState === "expired" ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { role: "status", style: { marginTop: "10px", fontSize: ".74em", lineHeight: 1.4, color: "var(--mix-error-text, #ff9aaa)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" }, children: getTranslations("qam").signInExpired }), SP_JSX.jsx("p", { style: { fontSize: ".72em", lineHeight: 1.42, opacity: .72, margin: "8px 2px 0" }, children: authRunning ? t.completeSignIn : t.automaticSignInDescription }), SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "7px" }, disabled: busy, onClick: () => void startAutomaticAuth(), children: SP_JSX.jsx("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }, children: authRunning ? t.loadingYouTubeMusic : getTranslations("qam").signIn }) }), authError ? SP_JSX.jsx("div", { style: { marginTop: "7px", fontSize: ".7em", lineHeight: 1.35, color: "var(--mix-error-text, #ff9aaa)" }, children: authError }) : null] }) : null, SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "7px" }, disabled: busy, onClick: () => void run(async () => { const result = await disconnectYouTubeMusic(); if (result.ok) {
                                     clearYouTubeMusicLibrarySessionCache();
                                     forgetYouTubeMusicHome();
-                                } return result; }, t.disconnected), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", textAlign: "center" }, children: [SP_JSX.jsx(FaSignOutAlt, {}), t.disconnect] }) })] }), SP_JSX.jsx("div", { style: { marginTop: "12px", fontSize: ".76em", fontWeight: 700, opacity: .72 }, children: t.audioQuality }), ["low", "medium", "high"].map((quality) => SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "6px", border: settings.audioQuality === quality ? `1px solid ${themed ? THEME_ACCENT : YOUTUBE_RED}` : undefined }, disabled: busy, onClick: () => void run(() => setYouTubeMusicAudioQuality(quality)), children: SP_JSX.jsxs("span", { style: { width: "100%", padding: "0 10px", boxSizing: "border-box", display: "flex", justifyContent: "space-between" }, children: [SP_JSX.jsx("span", { children: { low: t.qualityLow, medium: t.qualityMedium, high: t.qualityHigh }[quality] }), settings.audioQuality === quality ? SP_JSX.jsx("span", { style: { color: themed ? THEME_ACCENT : YOUTUBE_RED }, children: "\u25cf" }) : null] }) }, quality)), SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "10px" }, onClick: () => void refreshYouTubeMusicCache().then((result) => { if (!result.ok)
+                                } return result; }, t.disconnected), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", textAlign: "center" }, children: [SP_JSX.jsx(FaSignOutAlt, {}), t.disconnect] }) })] }), SP_JSX.jsx("div", { style: { marginTop: "12px", fontSize: ".76em", fontWeight: 700, opacity: .72 }, children: t.audioQuality }), ["low", "medium", "high"].map((quality) => SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${settings.audioQuality === quality ? " amSelected" : ""}`, style: { ...fullButton, marginTop: "6px", border: settings.audioQuality === quality ? `1px solid ${themed ? THEME_ACCENT : YOUTUBE_RED}` : undefined }, disabled: busy, onClick: () => void run(() => setYouTubeMusicAudioQuality(quality)), children: SP_JSX.jsxs("span", { style: { width: "100%", padding: "0 10px", boxSizing: "border-box", display: "flex", justifyContent: "space-between" }, children: [SP_JSX.jsx("span", { children: { low: t.qualityLow, medium: t.qualityMedium, high: t.qualityHigh }[quality] }), settings.audioQuality === quality ? SP_JSX.jsx("span", { style: { color: themed ? THEME_ACCENT : YOUTUBE_RED }, children: "\u25cf" }) : null] }) }, quality)), SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "10px" }, onClick: () => void refreshYouTubeMusicCache().then((result) => { if (!result.ok)
                             throw new Error(result.error); clearYouTubeMusicLibrarySessionCache(); toaster.toast({ title: "YouTube Music", body: t.refreshed, duration: 2000 }); }).catch(notifyError), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaSyncAlt, {}), t.refresh] }) }), SP_JSX.jsxs("div", { style: { marginTop: "12px", paddingTop: "10px", borderTop: "1px solid var(--mix-line, rgba(255,255,255,0.08))" }, children: [SP_JSX.jsx("div", { style: { fontSize: "0.8em", fontWeight: 700, marginBottom: "5px" }, children: st.artistCacheTitle }), SP_JSX.jsx("p", { style: { margin: "0 2px 9px", fontSize: "0.72em", lineHeight: 1.42, opacity: 0.56 }, children: t.artistCacheDescription }), SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, opacity: settings.authenticated ? 1 : .5 }, disabled: !settings.authenticated || artistCacheBusy, onClick: () => void createArtistCache(), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaSyncAlt, {}), " ", artistCacheBusy && artistCacheProgress.phase !== "clearing" && artistCacheProgress.phase !== "clearing_manual" ? st.artistCacheBuilding : st.createArtistCache] }) }), SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "6px", opacity: artistCacheStats.files > 0 ? 1 : .58 }, disabled: artistCacheBusy || artistCacheStats.files <= 0, onClick: () => void clearArtistCache(), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaTimes, {}), " ", artistCacheProgress.phase === "clearing" ? st.artistCacheClearing : st.clearArtistCache] }) }), SP_JSX.jsx(DFL.DialogButton, { style: { ...fullButton, marginTop: "6px", opacity: Number(artistCacheStats.manualFiles || 0) > 0 ? 1 : .58 }, disabled: artistCacheBusy || Number(artistCacheStats.manualFiles || 0) <= 0, onClick: () => void clearManualBackgrounds(), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaTimes, {}), " ", artistCacheProgress.phase === "clearing_manual" ? st.manualBackgroundsRemoving : st.removeManualBackgrounds] }) }), SP_JSX.jsx("p", { style: { margin: "7px 2px 0", fontSize: "0.66em", lineHeight: 1.4, opacity: 0.52 }, children: st.manualBackgroundsDescription }), (artistCacheBusy && artistCacheProgress.total > 0) ? (SP_JSX.jsxs("div", { style: { marginTop: "9px" }, children: [SP_JSX.jsx("div", { style: { fontSize: "0.66em", opacity: .7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: artistCacheProgress.current || `${artistCacheProgress.completed}/${artistCacheProgress.total}` }), SP_JSX.jsx("div", { style: { height: "4px", marginTop: "6px", borderRadius: 999, overflow: "hidden", background: "var(--mix-track, rgba(255,255,255,.1))" }, children: SP_JSX.jsx("div", { style: { width: `${Math.min(100, (artistCacheProgress.completed / Math.max(1, artistCacheProgress.total)) * 100)}%`, height: "100%", background: themed ? THEME_ACCENT : YOUTUBE_RED, transition: "width 180ms ease" } }) })] })) : null, SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "grid", gap: 5, fontSize: ".72em" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: st.cacheSize }), SP_JSX.jsxs("strong", { children: [(Math.max(0, Number(artistCacheStats.bytes || 0)) / (1024 * 1024)).toFixed(2), " MB"] })] }), SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: st.manualBackgrounds }), SP_JSX.jsxs("strong", { children: [(Math.max(0, Number(artistCacheStats.manualBytes || 0)) / (1024 * 1024)).toFixed(2), " MB"] })] })] })] })] })] }));
 }
 // Home (playlists, new releases, recommended shelves) and the followed podcasts' new
@@ -8774,8 +8940,12 @@ function YouTubeMusicQamRows({ onOpen, signedOut }) {
         rows.push({ key: "newEpisodes", icon: SP_JSX.jsx(FiRadio, {}), label: t.newPodcastEpisodes, right: newEpisodes?.length ? String(newEpisodes.length) : "" });
     return (SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8), width: "100%" }, children: rows.map((row) => SP_JSX.jsx(CoreRow, { icon: row.icon, label: row.label, right: row.right, onActivate: () => onOpen(row.key) }, row.key)) }));
 }
-/** The list a row or an action opens, inside Quick Access; B (or Back) returns to the rows. */
-function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture }) {
+/**
+ * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
+ * peer tab (`embedded`: Search, Library, Podcasts) it has no Back row of its own: only an
+ * opened album, playlist or artist does.
+ */
+function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture, embedded = false }) {
     const t = SP_REACT.useMemo(translations, []);
     const q = SP_REACT.useMemo(() => getTranslations("qam"), []);
     usePodcastProgressVersion();
@@ -8863,10 +9033,21 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
         const watchId = collectionWatchId(detail.kind, detail.id, detail.data);
         return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", gap: u(16), padding: u(14), background: CORE.gunmetal, marginBottom: u(10) }, children: [SP_JSX.jsx(MediaArtwork, { url: imageUrl(item), size: 64, round: false }), SP_JSX.jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [SP_JSX.jsx("span", { className: "amLabel", children: String(item?.isPodcast ? t.podcast : t[detail.kind] ?? detail.kind) }), SP_JSX.jsx("strong", { className: "amOneLine", style: { marginTop: u(6), color: CORE.steel, fontSize: u(18) }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("span", { className: "amOneLine", style: { marginTop: u(4), fontSize: u(14), color: CORE.hint }, children: detail.kind === "artist" ? t.artist : artistText(item) })] })] }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: [tracks.length ? SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(tracks, 0, "list", watchId) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiUser, {}), label: t.artist, onActivate: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }) }) : null] }), tracks.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks), renderRows(tracks, true, "list", watchId)] }) : null, unavailableNote(t, detail.data) ? SP_JSX.jsx("div", { className: "npYtmUnavailableNote", style: { padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: u(13) }, children: unavailableNote(t, detail.data) }) : null, albums.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.albumsAndSingles), renderRows(albums)] }) : null, !tracks.length && !albums.length ? empty() : null] });
     };
-    const searchNow = () => { if (query.trim().length >= 2)
-        void run(() => youtubeMusicSearch(query), setSearchResults); };
+    const [recentSearches, setRecentSearches] = SP_REACT.useState(() => recallRecentSearches(storage$1()));
+    const searchFor = (text) => {
+        const wanted = String(text ?? "").trim();
+        if (wanted.length < 2)
+            return;
+        setQuery(wanted);
+        setRecentSearches(rememberSearch(storage$1(), wanted));
+        void run(() => youtubeMusicSearch(wanted), setSearchResults);
+    };
+    const searchNow = () => searchFor(query);
+    // Before anything is typed: Recent music (the songs played here, newest first) and the
+    // recent searches, so Search is useful the moment it opens.
+    const recentTracks = view === "search" && !searchResults && !query.trim() ? recallRecentTracks(storage$1(), "youtubeMusic").map((record) => record.track) : [];
     const renderSearch = () => SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { width: "100%" }, children: [SP_JSX.jsx(DFL.TextField, { value: query, label: t.searchYouTubeMusic, onChange: (value) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? "")), onKeyDown: (event) => { if (event?.key === "Enter")
-                            searchNow(); } }), SP_JSX.jsx("div", { style: { height: u(8) } }), SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiSearch, {}), label: t.search, chevron: false, onActivate: searchNow })] }), SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? SP_JSX.jsxs("div", { children: [label(String(t[key])), renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")] }, key) : null; }), searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? SP_JSX.jsx("div", { style: { padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }, children: t.noResults }) : null] });
+                            searchNow(); } }), SP_JSX.jsx("div", { style: { height: u(8) } }), SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiSearch, {}), label: t.search, chevron: false, onActivate: searchNow })] }), !searchResults && !query.trim() ? SP_JSX.jsxs("div", { className: "npYtmRecentMusic", children: [label(q.recentMusic), recentTracks.length ? renderRows(recentTracks, true, "song") : SP_JSX.jsx("div", { style: { padding: `${u(6)} ${u(4)}`, color: CORE.hint, fontSize: u(14) }, children: q.recentMusicEmpty }), recentSearches.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.recentSearches), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: recentSearches.map((entry) => SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiClock, {}), label: entry, onActivate: () => searchFor(entry) }, entry)) })] }) : null] }) : null, SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? SP_JSX.jsxs("div", { children: [label(String(t[key])), renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")] }, key) : null; }), searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? SP_JSX.jsx("div", { style: { padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }, children: t.noResults }) : null] });
     const renderLibrary = (sections) => {
         const items = libraryItems(library, librarySection);
         return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: u(8), width: "100%" }, children: sections.map((section) => (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amRow amButton amChoice${librarySection === section ? " amSelected" : ""}`, noFocusRing: true, role: "button", "aria-pressed": librarySection === section, onActivate: () => loadLibrary(section), style: { minHeight: u(44), fontSize: u(15), justifyContent: "center" }, children: SP_JSX.jsx("span", { style: { textTransform: "capitalize" }, children: String(t[section]) }) }, section))) }), label(String(t[librarySection])), isTrackListSection(librarySection) && items.length ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: u(8), marginBottom: u(8) }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(items) }) }), SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiShuffle, {}), label: t.shuffle, chevron: false, onActivate: () => void playItems(shuffledCopy(items)) }) })] })) : null, renderRows(items, isTrackListSection(librarySection)), !items.length ? empty() : null] });
@@ -8908,31 +9089,34 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture 
     const back = () => { if (detail) {
         setDetail(null);
         return true;
-    } onBack(); return true; };
-    return (SP_JSX.jsxs(DFL.Focusable, { className: "npYtmBrowser", "flow-children": "vertical", onCancel: back, onCancelButton: back, style: { width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" }, children: [SP_JSX.jsx("style", { children: `.npYtmBrowser .npMediaResultButton{scroll-margin-top:${u(60)}}` }), SP_JSX.jsx(CoreRow, { className: "amButton", icon: SP_JSX.jsx(FiArrowLeft, {}), label: SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("span", { style: { color: CORE.hint }, children: [t.back, " \u00B7 "] }), detail ? String(detail.data?.item?.name ?? detail.title) : titleOf[view]] }), chevron: false, onActivate: () => void back() }), loading ? SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px", fontSize: u(14), color: CORE.hint }, children: [SP_JSX.jsx(FaSyncAlt, { className: "npYtmSpin" }), t.loadingYouTubeMusic] }) : null, SP_JSX.jsx("div", { style: { height: u(10) } }), body()] }));
+    } if (embedded)
+        return false; onBack(); return true; };
+    const showBack = Boolean(detail) || !embedded;
+    return (SP_JSX.jsxs(DFL.Focusable, { className: "npYtmBrowser", "flow-children": "vertical", onCancel: back, onCancelButton: back, style: { width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" }, children: [SP_JSX.jsx("style", { children: `.npYtmBrowser .npMediaResultButton{scroll-margin-top:${u(60)}}` }), showBack ? SP_JSX.jsx(CoreRow, { className: "amButton", icon: SP_JSX.jsx(FiArrowLeft, {}), label: SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("span", { style: { color: CORE.hint }, children: [t.back, " \u00B7 "] }), detail ? String(detail.data?.item?.name ?? detail.title) : titleOf[view]] }), chevron: false, onActivate: () => void back() }) : null, loading ? SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px", fontSize: u(14), color: CORE.hint }, children: [SP_JSX.jsx(FaSyncAlt, { className: "npYtmSpin" }), t.loadingYouTubeMusic] }) : null, SP_JSX.jsx("div", { style: { height: u(10) } }), body()] }));
 }
 const YouTubeMusicQamView = SP_REACT.memo(YouTubeMusicQamViewContent);
-// The full view in Core's look: square tabs (only the current one gunmetal with the
-// crimson underline; a focused tab is lifted on raised gunmetal, never underlined), square
-// cards whose focus lifts the art with a crimson bar, no rings.
+// The full view in Core's look: cards whose cover art (10 px corners) lifts on focus with a
+// crimson bar under it, track rows with 9 px corners, no rings.
 const FULL_VIEW_CSS = [
-    `.npYtmTvRoot .npYtmTab{position:relative;height:${u(46)};padding:0 ${u(20)};display:inline-flex;align-items:center;gap:${u(10)};font-size:${u(18)};font-weight:500;color:${CORE.steel}!important;background:transparent!important;border:0!important;box-shadow:none!important}`,
-    `.npYtmTvRoot .npYtmTab:focus,.npYtmTvRoot .npYtmTab.gpfocus{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.6)!important}`,
-    `.npYtmTvRoot .npYtmTabActive{background:${CORE.gunmetal}!important;color:${CORE.white}!important;font-weight:600}`,
-    `.npYtmTvRoot .npYtmTab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:${u(3)};background:transparent}`,
-    `.npYtmTvRoot .npYtmTabActive::after{background:${CORE.crimson}}`,
     `.npYtmTvRoot .npMediaTvCard{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important}`,
-    `.npYtmTvRoot .npMediaTvArt{border-radius:0!important;box-shadow:none!important;transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
-    `.npYtmTvRoot .npMediaTvArt::after{content:"";position:absolute;left:0;right:0;bottom:0;height:${u(4)};background:transparent}`,
+    `.npYtmTvRoot .npMediaTvArt{border-radius:10px!important;overflow:hidden!important;box-shadow:none!important;transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
+    `.npYtmTvRoot .npMediaTvArt::after{content:"";position:absolute;left:30%;right:30%;bottom:${u(6)};height:3px;border-radius:2px;background:transparent}`,
     `.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus{transform:none!important;background:transparent!important;box-shadow:none!important}`,
     `.npYtmTvRoot .npMediaTvCard:focus .npMediaTvArt,.npYtmTvRoot .npMediaTvCard.gpfocus .npMediaTvArt{transform:translateY(-6px);box-shadow:0 10px 22px rgba(0,0,0,.6)!important;filter:brightness(1.15)}`,
     `.npYtmTvRoot .npMediaTvCard:focus .npMediaTvArt::after,.npYtmTvRoot .npMediaTvCard.gpfocus .npMediaTvArt::after{background:${CORE.crimson}}`,
-    `.npYtmTvRoot .npMediaTvCard strong{margin-top:${u(8)}!important;font-size:${u(14)}!important;font-weight:500!important;color:${CORE.steel}}`,
+    `.npYtmTvRoot .npMediaTvCard strong{margin-top:${u(8)}!important;font-size:${u(15)}!important;font-weight:500!important;color:${CORE.steel}}`,
     `.npYtmTvRoot .npMediaTvCard strong+span{font-size:${u(13)}!important;color:${CORE.hint};opacity:1!important}`,
     `.npYtmTvRoot .npMediaTvCard:focus strong,.npYtmTvRoot .npMediaTvCard.gpfocus strong{color:${CORE.white}}`,
-    `.npYtmTvRoot .npMediaTvTrack{border-radius:0!important}`,
+    `.npYtmTvRoot .npMediaTvTrack{border-radius:9px!important}`,
 ].join("\n");
-function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, homeTop }) {
+/**
+ * The full-screen page (Core 3.4.8): Now Playing is a hero card on the left (the same card as
+ * Quick Access, Music volume synced with it); on the right the five peer tabs (Speed Dial,
+ * Search, Library, Podcasts, Settings; L1 / R1 cycle them) and their content. Settings is a
+ * tab here too (`renderSettings`), not a separate page. A on the cover opens the visualizer,
+ * Y the album.
+ */
+function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, speedDial, renderSettings }) {
     const authState = useYtmAuthState();
     const signedOut = needsSignIn(authState);
     const visible = ytmVisibility(authState);
@@ -8944,7 +9128,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
     usePodcastProgressVersion();
     const coreT = SP_REACT.useMemo(() => getTranslations("core"), []);
     const audio = useLocalAudioState();
-    const [tab, setTab] = SP_REACT.useState("home");
+    const [tab, setTab] = SP_REACT.useState("speedDial");
     const [home, setHome] = SP_REACT.useState(null);
     const [searchResults, setSearchResults] = SP_REACT.useState(null);
     const [query, setQuery] = SP_REACT.useState("");
@@ -8963,7 +9147,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
     const volumeRef = SP_REACT.useRef(volume);
     const volumeTimer = SP_REACT.useRef(0);
     const scrollRef = SP_REACT.useRef(null);
-    const homeTabRef = SP_REACT.useRef(null);
+    const tabRefs = SP_REACT.useRef({});
     SP_REACT.useEffect(() => {
         setLibraryTrackVisibleCount(120);
     }, [librarySection, library]);
@@ -9022,7 +9206,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
     SP_REACT.useEffect(() => {
         let tries = 0;
         const focusHome = () => {
-            const element = homeTabRef.current;
+            const element = tabRefs.current.speedDial ?? null;
             if (element && typeof element.focus === "function") {
                 try {
                     element.focus();
@@ -9081,15 +9265,23 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         volumeTimer.current = window.setTimeout(() => localAudioPlayer.setVolume(volumeRef.current), 24);
     };
     const switchTab = (next) => {
+        if (next === "settings" && !renderSettings) {
+            onOpenSettings?.();
+            return;
+        }
         requestSerial.current += 1;
         setLoading(false);
         setDetail(null);
         setBackgroundSettingsOpen(false);
         setTab(next);
         scrollRef.current?.scrollTo?.({ top: 0 });
-        if (next === "home" && !home)
+        if (next === "speedDial" && !home)
             loadHome();
-        if (next === "library" && !library)
+        if (next === "library" && (!library || librarySection === "podcasts" || librarySection === "episodes"))
+            loadLibrary("tracks");
+        if (next === "podcasts" && librarySection !== "podcasts" && librarySection !== "episodes")
+            loadLibrary("podcasts");
+        else if (next === "podcasts" && !library)
             loadLibrary(librarySection);
     };
     const openDetail = (item) => {
@@ -9126,14 +9318,40 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         void localAudioPlayer.command("play_pause");
     else
         resume(); };
-    const hero = () => SP_JSX.jsxs(DFL.Focusable, { className: "npYtmHero", "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: `${u(386)} minmax(0,1fr) ${u(238)}`, columnGap: u(44), alignItems: "stretch", height: u(450), padding: u(32), background: CORE.gunmetal }, children: [SP_JSX.jsx(DFL.Focusable, { className: "amFocus amIcon npYtmCoverButton", noFocusRing: true, role: "button", onActivate: () => { if (hasCurrent && currentAlbum?.id)
-                    openDetail({ ...currentAlbum, type: "album" });
-                else if (!hasCurrent)
-                    resume(); }, style: { position: "relative", display: "block", padding: 0, width: u(386), height: u(386), overflow: "hidden", background: "linear-gradient(135deg,#3A4A5A 0%,#101418 100%)" }, children: heroCover ? SP_JSX.jsx("img", { src: heroCover, referrerPolicy: "no-referrer", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : SP_JSX.jsx("span", { style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(201,209,217,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(64) } }) }) }), SP_JSX.jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", paddingTop: u(26) }, children: [SP_JSX.jsx("span", { style: { fontSize: u(14), fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: CORE.crimsonText }, children: hasCurrent ? t.nowPlaying : lastPlayed ? q.resume : "\u00a0" }), SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(10), fontSize: u(46), fontWeight: 700, lineHeight: 1.1, color: CORE.steel }, children: heroTitle }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(10), fontSize: u(22), color: CORE.hint }, children: heroSub || "\u00a0" }), SP_JSX.jsxs("div", { style: { marginTop: "auto" }, children: [SP_JSX.jsx(ThinProgress, { position: hasCurrent ? audio.position : resumeTimes.position, length: hasCurrent ? Number(audio.length || current?.duration_ms || 0) : resumeTimes.length, playing: audio.status === "Playing", sampledAt: Date.now(), rate: audio.playbackRate }), SP_JSX.jsx("div", { style: { height: u(14) } }), SP_JSX.jsx(ControlRow, { playing: hasCurrent && audio.status === "Playing", shuffleActive: audio.shuffleActive, repeatMode: audio.repeatMode, canPrevious: hasCurrent && audio.canPrevious, canNext: hasCurrent && audio.canNext, canPlay: hasCurrent || Boolean(lastPlayed), canShuffle: hasCurrent, canRepeat: hasCurrent, onShuffle: () => void localAudioPlayer.command("shuffle"), onPrevious: () => void localAudioPlayer.command("previous"), onPlayPause: playPause, onNext: () => void localAudioPlayer.command("next"), onRepeat: () => void localAudioPlayer.command("repeat"), playSize: 72, iconSize: 26, padding: 30, labels: { shuffle: t.shuffle, previous: q.previous, playPause: q.playPause, next: q.next, repeat: t.repeat } })] })] }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: u(30) }, children: [SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amWide", noFocusRing: true, role: "button", onActivate: onOpenVisualizer, children: [SP_JSX.jsx(FaExpandArrowsAlt, { size: "1em", style: { fontSize: u(20) } }), t.fullscreen] }), SP_JSX.jsx(SlimVolume, { value: volume, label: t.volume, onStep: (direction) => changeVolume(steppedVolume(volumeRef.current, direction)), onSet: changeVolume })] })] });
+    const openAlbum = hasCurrent && currentAlbum?.id ? () => openDetail({ ...currentAlbum, type: "album" }) : undefined;
+    const trackLength = hasCurrent ? Number(audio.length || current?.duration_ms || 0) : resumeTimes.length;
+    const hero = () => (SP_JSX.jsx(NowPlayingHero, { cover: heroCover, label: hasCurrent ? t.nowPlaying : lastPlayed ? q.resume : "\u00a0", title: heroTitle, subtitle: heroSub, playing: hasCurrent && audio.status === "Playing", artWidth: "min(100%, 44vh)", minHeight: "100%", titleSize: 30, padding: 30, onCover: hasCurrent ? onOpenVisualizer : lastPlayed ? resume : onOpenVisualizer, coverActionLabel: hasCurrent || !lastPlayed ? t.fullscreen : q.resume, onCoverSecondary: openAlbum, coverSecondaryLabel: q.openAlbum, progress: {
+            position: hasCurrent ? audio.position : resumeTimes.position,
+            length: trackLength,
+            playing: audio.status === "Playing",
+            sampledAt: Date.now(),
+            rate: audio.playbackRate,
+            onSeek: hasCurrent ? (direction) => localAudioPlayer.seekBy(direction * 10000) : undefined,
+            onSeekTo: hasCurrent ? (ratio) => localAudioPlayer.seek(ratio * trackLength) : undefined,
+            label: t.nowPlaying,
+        }, controls: {
+            playing: hasCurrent && audio.status === "Playing",
+            shuffleActive: audio.shuffleActive,
+            repeatMode: audio.repeatMode,
+            canPrevious: hasCurrent && audio.canPrevious,
+            canNext: hasCurrent && audio.canNext,
+            canPlay: hasCurrent || Boolean(lastPlayed),
+            canShuffle: hasCurrent,
+            canRepeat: hasCurrent,
+            onShuffle: () => void localAudioPlayer.command("shuffle"),
+            onPrevious: () => void localAudioPlayer.command("previous"),
+            onPlayPause: playPause,
+            onNext: () => void localAudioPlayer.command("next"),
+            onRepeat: () => void localAudioPlayer.command("repeat"),
+            playSize: 76,
+            iconSize: 24,
+            padding: 14,
+            labels: { shuffle: t.shuffle, previous: q.previous, playPause: q.playPause, next: q.next, repeat: t.repeat },
+        }, volume: { value: volume, label: q.musicVolume, onStep: (direction) => changeVolume(steppedVolume(volumeRef.current, direction)), onSet: changeVolume } }));
     const statusProps = (track) => { const status = episodeStatus(t, track); return status ? { status: status.label, progress: status.fraction } : {}; };
     const continueItems = continueListeningEpisodes();
     const startSignIn = async () => { setSigningIn(await startYouTubeMusicSignIn()); onOpenSettings?.(); };
-    const renderHome = () => SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "grid", gridTemplateColumns: `minmax(0,1fr) ${u(420)}`, gap: u(32), alignItems: "stretch" }, children: [hero(), SP_JSX.jsx("div", { style: { minWidth: 0, height: u(450) }, children: homeTop ? homeTop(signedOut) : null })] }), signedOut ? SP_JSX.jsx("div", { style: { marginTop: u(24), maxWidth: u(760) }, children: SP_JSX.jsx(SignInNotice, { state: authState, expiredText: q.signInExpired, signedOutText: q.signedOut, buttonText: q.signIn, busy: signingIn, busyText: q.signingIn, onSignIn: () => void startSignIn() }) }) : null, cardRow(t.continueListening, continueItems, false, (item) => { const status = episodeStatus(t, item); return status ? { subtitle: status.label, progress: status.fraction } : {}; }, (index) => void playItems(continueItems, index)) , visible.playlists ? cardRow(t.yourPlaylists, home?.playlists?.items ?? []) : null, cardRow(t.newReleases, home?.newReleases?.items ?? home?.newForYou?.items ?? []), visible.newEpisodes ? cardRow(t.newPodcastEpisodes, newEpisodes ?? [], false, undefined, (index) => void playItems(newEpisodes ?? [], index)) : null] });
+    const renderSpeedDial = () => SP_JSX.jsxs(SP_JSX.Fragment, { children: [signedOut ? SP_JSX.jsx("div", { style: { marginBottom: u(24), maxWidth: u(760) }, children: SP_JSX.jsx(SignInNotice, { state: authState, expiredText: q.signInExpired, signedOutText: q.signedOut, buttonText: q.signIn, busy: signingIn, busyText: q.signingIn, onSignIn: () => void startSignIn() }) }) : null, speedDial ? speedDial(signedOut) : null, cardRow(t.continueListening, continueItems, false, (item) => { const status = episodeStatus(t, item); return status ? { subtitle: status.label, progress: status.fraction } : {}; }, (index) => void playItems(continueItems, index)) , visible.playlists ? cardRow(t.yourPlaylists, home?.playlists?.items ?? []) : null, cardRow(t.newReleases, home?.newReleases?.items ?? home?.newForYou?.items ?? []), visible.newEpisodes ? cardRow(t.newPodcastEpisodes, newEpisodes ?? [], false, undefined, (index) => void playItems(newEpisodes ?? [], index)) : null] });
     // Search: Core's field and button; before a search, a short hint and the recent searches
     // (kept on this PC, newest first) to run again with A.
     const searchFor = (text) => {
@@ -9144,20 +9362,21 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         setRecentSearches(rememberSearch(storage$1(), wanted));
         void run(() => youtubeMusicSearch(wanted), setSearchResults);
     };
+    const recentTracks = tab === "search" && !searchResults ? recallRecentTracks(storage$1(), "youtubeMusic").map((record) => record.track) : [];
     const renderSearch = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { className: "npYtmSearchField", style: { maxWidth: u(1100) }, children: SP_JSX.jsx(DFL.TextField, { label: t.searchYouTubeMusic, value: query, style: { width: "100%", minWidth: "100%" }, onChange: (value) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? "")), onKeyDown: (event) => { if (event?.key === "Enter")
-                        searchFor(query); } }) }), SP_JSX.jsx(DFL.DialogButton, { style: { width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }, disabled: query.trim().length < 2 || loading, onClick: () => searchFor(query), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaSearch, {}), t.search] }) }), !searchResults ? SP_JSX.jsxs("div", { style: { marginTop: u(28), maxWidth: u(1100) }, children: [SP_JSX.jsx("div", { style: { fontSize: u(16), color: CORE.hint }, children: t.searchHint }), recentSearches.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { className: "amLabel", style: { margin: `${u(28)} 0 ${u(10)}` }, children: t.recentSearches }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: recentSearches.map((entry) => SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiClock, {}), label: entry, onActivate: () => searchFor(entry) }, entry)) })] }) : null] }) : null, cardRow(t.artists, artists, true), cardRow(t.albums, albums), tracks.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => prefetchTrack(track), onActivate: () => void playItems(tracks, index, "song") }, `${track?.id}-${index}`)) })] }) : null, cardRow(t.playlists, playlists), cardRow(t.podcasts, podcasts), episodes.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.episodes }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: episodes.map((episode, index) => SP_JSX.jsx(MediaTvTrack, { track: episode, index: index, ...statusProps(episode), onFocus: () => prefetchTrack(episode), onActivate: () => void playItems(episodes, index) }, `${episode?.id}-${index}`)) })] }) : null, searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? SP_JSX.jsx("div", { style: { marginTop: "38px", fontSize: "19px", opacity: .55 }, children: t.noResults }) : null] }); };
-    const renderLibrary = () => {
+                        searchFor(query); } }) }), SP_JSX.jsx(DFL.DialogButton, { style: { width: "180px", minWidth: "180px", height: "46px", marginTop: "10px" }, disabled: query.trim().length < 2 || loading, onClick: () => searchFor(query), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaSearch, {}), t.search] }) }), !searchResults ? SP_JSX.jsxs("div", { style: { marginTop: u(28), maxWidth: u(1100) }, children: [SP_JSX.jsx("div", { className: "amLabel", style: { margin: `0 0 ${u(10)}` }, children: q.recentMusic }), recentTracks.length ? SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: recentTracks.map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => prefetchTrack(track), onActivate: () => void playItems(recentTracks, index, "song") }, `${track?.id}-${index}`)) }) : SP_JSX.jsx("div", { style: { fontSize: u(16), color: CORE.hint }, children: q.recentMusicEmpty }), SP_JSX.jsx("div", { style: { marginTop: u(22), fontSize: u(15), color: CORE.hint }, children: t.searchHint }), recentSearches.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { className: "amLabel", style: { margin: `${u(28)} 0 ${u(10)}` }, children: t.recentSearches }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: recentSearches.map((entry) => SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiClock, {}), label: entry, onActivate: () => searchFor(entry) }, entry)) })] }) : null] }) : null, cardRow(t.artists, artists, true), cardRow(t.albums, albums), tracks.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => prefetchTrack(track), onActivate: () => void playItems(tracks, index, "song") }, `${track?.id}-${index}`)) })] }) : null, cardRow(t.playlists, playlists), cardRow(t.podcasts, podcasts), episodes.length ? SP_JSX.jsxs("section", { style: { marginTop: "28px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "25px", fontWeight: 650 }, children: t.episodes }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: episodes.map((episode, index) => SP_JSX.jsx(MediaTvTrack, { track: episode, index: index, ...statusProps(episode), onFocus: () => prefetchTrack(episode), onActivate: () => void playItems(episodes, index) }, `${episode?.id}-${index}`)) })] }) : null, searchResults && !tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? SP_JSX.jsx("div", { style: { marginTop: "38px", fontSize: "19px", opacity: .55 }, children: t.noResults }) : null] }); };
+    const renderLibrary = (sections = LIBRARY_SECTIONS.filter((section) => section !== "podcasts" && section !== "episodes")) => {
         const items = libraryItems(library, librarySection);
         const visibleItems = isTrackListSection(librarySection) ? items.slice(0, libraryTrackVisibleCount) : items;
         const loadSection = (section) => {
             loadLibrary(section);
         };
-        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: "9px", marginTop: "4px" }, children: LIBRARY_SECTIONS.map((section) => (SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${librarySection === section ? " amSelected" : ""}`, onClick: () => loadSection(section), style: { width: "166px", minWidth: "166px", height: "44px", borderRadius: 0, opacity: librarySection === section ? 1 : .58 }, children: SP_JSX.jsx("span", { style: { fontWeight: librarySection === section ? 650 : 500 }, children: String(t[section]) }) }, section))) }), SP_JSX.jsx("h2", { style: { margin: "26px 0 13px", fontSize: "27px", fontWeight: 650 }, children: String(t[librarySection]) }), isTrackListSection(librarySection) ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: "10px", marginBottom: "16px" }, children: [SP_JSX.jsx(DFL.DialogButton, { style: { width: "190px", minWidth: "190px", height: "46px" }, disabled: !items.length, onClick: () => void playItems(items), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaPlay, {}), t.play] }) }), SP_JSX.jsx(DFL.DialogButton, { style: { width: "190px", minWidth: "190px", height: "46px" }, disabled: !items.length, onClick: () => void playItems(shuffledCopy(items)), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaRandom, {}), t.shuffle] }) })] }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: visibleItems.map((track, index) => (SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => {
+        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: "9px", marginTop: "4px" }, children: sections.map((section) => (SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${librarySection === section ? " amSelected" : ""}`, onClick: () => loadSection(section), style: { width: "166px", minWidth: "166px", height: "44px", borderRadius: "9px", opacity: librarySection === section ? 1 : .58 }, children: SP_JSX.jsx("span", { style: { fontWeight: librarySection === section ? 650 : 500 }, children: String(t[section]) }) }, section))) }), SP_JSX.jsx("h2", { style: { margin: "26px 0 13px", fontSize: "27px", fontWeight: 650 }, children: String(t[librarySection]) }), isTrackListSection(librarySection) ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: "10px", marginBottom: "16px" }, children: [SP_JSX.jsx(DFL.DialogButton, { style: { width: "190px", minWidth: "190px", height: "46px" }, disabled: !items.length, onClick: () => void playItems(items), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaPlay, {}), t.play] }) }), SP_JSX.jsx(DFL.DialogButton, { style: { width: "190px", minWidth: "190px", height: "46px" }, disabled: !items.length, onClick: () => void playItems(shuffledCopy(items)), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 550 }, children: [SP_JSX.jsx(FaRandom, {}), t.shuffle] }) })] }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: visibleItems.map((track, index) => (SP_JSX.jsx(MediaTvTrack, { track: track, index: index, onFocus: () => {
                                     prefetchTrack(track);
                                     if (index >= visibleItems.length - 18 && visibleItems.length < items.length) {
                                         setLibraryTrackVisibleCount((current) => Math.min(items.length, current + 120));
                                     }
-                                }, onActivate: () => void playItems(items, index) }, `${track?.id}-${index}`))) })] }) : (SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: "14px", alignItems: "start" }, children: visibleItems.map((item, index) => SP_JSX.jsx(MediaTvCard, { item: item, round: librarySection === "artists", onActivate: () => openDetail(item) }, `${item?.id}-${index}`)) })), !items.length && !loading ? SP_JSX.jsx("div", { style: { fontSize: "19px", opacity: .55 }, children: t.nothingHere }) : null] });
+                                }, onActivate: () => void playItems(items, index) }, `${track?.id}-${index}`))) })] }) : (SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: "18px", alignItems: "start" }, children: visibleItems.map((item, index) => SP_JSX.jsx(MediaTvCard, { item: item, round: librarySection === "artists", onActivate: () => openDetail(item) }, `${item?.id}-${index}`)) })), !items.length && !loading ? SP_JSX.jsx("div", { style: { fontSize: "19px", opacity: .55 }, children: t.nothingHere }) : null] });
     };
     const backButton = (overlay = false) => (SP_JSX.jsx(DFL.DialogButton, { className: "npYtmBackButton npYtmMinimalButton", onClick: () => setDetail(null), style: { position: overlay ? "absolute" : "relative", top: overlay ? "20px" : undefined, left: overlay ? "28px" : undefined, zIndex: 5, width: "108px", minWidth: "108px", height: "34px", minHeight: "34px", padding: 0, border: "1px solid var(--mix-line, rgba(255,255,255,0.075))", background: "var(--mix-surface, rgba(255,255,255,0.035))" }, children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", fontSize: "0.72em", fontWeight: 430, color: "#fff" }, children: [SP_JSX.jsx(FaArrowLeft, { size: 11 }), " ", t.back] }) }));
     const renderDetail = () => {
@@ -9174,25 +9393,26 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         if (backgroundSettingsOpen && isArtist) {
             return SP_JSX.jsx(ArtistBackgroundPicker, { provider: "youtubeMusic", artistId: String(item?.id ?? detail?.id ?? ""), artistName: String(item?.name ?? detail?.title ?? ""), onBack: () => setBackgroundSettingsOpen(false), onApplied: (url) => setArtistHero(url) });
         }
-        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [isArtist ? SP_JSX.jsxs("section", { style: { position: "relative", width: "100vw", height: "min(56.25vw,720px)", minHeight: "430px", margin: "-18px -56px 0", overflow: "hidden", background: "var(--mix-bg, #090909)" }, children: [(artistHero || imageUrl(item)) ? SP_JSX.jsx("img", { src: artistHero || imageUrl(item), style: { position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" } }) : null, SP_JSX.jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" } }), backButton(true), SP_JSX.jsxs("div", { style: { position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }, children: [SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }, onClick: () => void playItems(tracks, 0, "list", watchId), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaPlay, {}), t.play] }) }) : null] })] }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [backButton(), SP_JSX.jsxs("div", { style: { display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }, children: [SP_JSX.jsx("div", { style: { width: "250px", height: "250px", borderRadius: "16px", overflow: "hidden", boxShadow: "0 30px 86px rgba(0,0,0,.48)", background: "var(--mix-surface, rgba(255,255,255,.08))" }, children: imageUrl(item) ? SP_JSX.jsx("img", { src: imageUrl(item), style: { width: "100%", height: "100%", objectFit: "cover" } }) : SP_JSX.jsx(FaMusic, { size: 68, style: { margin: "91px", opacity: .4 } }) }), SP_JSX.jsxs("div", { style: { minWidth: 0, paddingBottom: "8px" }, children: [SP_JSX.jsx("div", { style: { textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, opacity: .58 }, children: String(item?.isPodcast ? t.podcast : t[detail.kind]) }), SP_JSX.jsx("h1", { style: { margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("div", { style: { marginTop: "15px", fontSize: "17px", opacity: .64 }, children: artistText(item) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }, children: [tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => void playItems(tracks, 0, "list", watchId), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }, children: [SP_JSX.jsx(FaPlay, {}), " ", t.play] }) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }, children: [SP_JSX.jsx(FaUser, {}), " ", t.artist] }) }) : null] })] })] })] }), SP_JSX.jsxs("section", { style: { marginTop: "30px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "27px", fontWeight: 650 }, children: isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.slice(0, detailTrackVisibleCount).map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, showArtwork: detail.kind !== "album", ...statusProps(track), onFocus: () => { prefetchTrack(track); const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length)
+        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [isArtist ? SP_JSX.jsxs("section", { style: { position: "relative", width: "100%", height: u(520), overflow: "hidden", borderRadius: "10px", background: "var(--mix-bg, #090909)" }, children: [(artistHero || imageUrl(item)) ? SP_JSX.jsx("img", { src: artistHero || imageUrl(item), style: { position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" } }) : null, SP_JSX.jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" } }), backButton(true), SP_JSX.jsxs("div", { style: { position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }, children: [SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }, onClick: () => void playItems(tracks, 0, "list", watchId), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaPlay, {}), t.play] }) }) : null] })] }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [backButton(), SP_JSX.jsxs("div", { style: { display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }, children: [SP_JSX.jsx("div", { style: { width: "250px", height: "250px", borderRadius: "10px", overflow: "hidden", boxShadow: "0 30px 86px rgba(0,0,0,.48)", background: "var(--mix-surface, rgba(255,255,255,.08))" }, children: imageUrl(item) ? SP_JSX.jsx("img", { src: imageUrl(item), style: { width: "100%", height: "100%", objectFit: "cover" } }) : SP_JSX.jsx(FaMusic, { size: 68, style: { margin: "91px", opacity: .4 } }) }), SP_JSX.jsxs("div", { style: { minWidth: 0, paddingBottom: "8px" }, children: [SP_JSX.jsx("div", { style: { textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, opacity: .58 }, children: String(item?.isPodcast ? t.podcast : t[detail.kind]) }), SP_JSX.jsx("h1", { style: { margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }, children: String(item?.name ?? detail.title) }), SP_JSX.jsx("div", { style: { marginTop: "15px", fontSize: "17px", opacity: .64 }, children: artistText(item) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }, children: [tracks.length ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => void playItems(tracks, 0, "list", watchId), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }, children: [SP_JSX.jsx(FaPlay, {}), " ", t.play] }) }) : null, detail.kind === "album" && primaryArtist ? SP_JSX.jsx(DFL.DialogButton, { style: { width: "156px", minWidth: "156px", height: "48px" }, onClick: () => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" }), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }, children: [SP_JSX.jsx(FaUser, {}), " ", t.artist] }) }) : null] })] })] })] }), SP_JSX.jsxs("section", { style: { marginTop: "30px" }, children: [SP_JSX.jsx("h2", { style: { margin: "0 0 13px", fontSize: "27px", fontWeight: 650 }, children: isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", children: tracks.slice(0, detailTrackVisibleCount).map((track, index) => SP_JSX.jsx(MediaTvTrack, { track: track, index: index, showArtwork: detail.kind !== "album", ...statusProps(track), onFocus: () => { prefetchTrack(track); const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length)
                                     setDetailTrackVisibleCount((current) => Math.min(tracks.length, current + 120)); }, onActivate: () => void playItems(tracks, index, "list", watchId) }, `${track?.id}-${index}`)) }), !tracks.length && !loading ? SP_JSX.jsx("div", { style: { fontSize: "19px", opacity: .55 }, children: t.noTracks }) : null, unavailableNote(t, detail.data) ? SP_JSX.jsx("div", { className: "npYtmUnavailableNote", style: { marginTop: "14px", fontSize: "16px", opacity: .5 }, children: unavailableNote(t, detail.data) }) : null] }), cardRow(t.albumsAndSingles, albums), isArtist ? SP_JSX.jsx(DFL.DialogButton, { className: "npYtmMinimalButton", style: { width: 250, minWidth: 250, height: 48, marginTop: 26, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }, onClick: () => setBackgroundSettingsOpen(true), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }, children: [SP_JSX.jsx(FaCog, {}), " ", coreT.artistBackgroundSettings] }) }) : null] });
     };
     const handleRootButtonDown = SP_REACT.useCallback((event) => {
         const button = event?.detail?.button;
         if (button !== DFL.GamepadButton.BUMPER_LEFT && button !== DFL.GamepadButton.BUMPER_RIGHT)
             return;
-        const tabs = ["home", "search", "library", "settings"];
+        const tabs = PAGE_TABS;
         const currentIndex = backgroundSettingsOpen ? -1 : Math.max(0, tabs.indexOf(tab));
         const delta = button === DFL.GamepadButton.BUMPER_RIGHT ? 1 : -1;
         const next = tabs[(currentIndex + delta + tabs.length) % tabs.length];
         event?.preventDefault?.();
         event?.stopPropagation?.();
         setBackgroundSettingsOpen(false);
-        if (next === "settings")
-            onOpenSettings?.();
-        else
-            switchTab(next);
-    }, [tab, backgroundSettingsOpen, onOpenSettings]);
+        switchTab(next);
+        window.setTimeout(() => { try {
+            tabRefs.current[next]?.focus?.();
+        }
+        catch { /* keep focus */ } }, 0);
+    }, [tab, backgroundSettingsOpen, onOpenSettings, renderSettings, home, library, librarySection]);
     const handleRootCancel = () => {
         if (backgroundSettingsOpen) {
             setBackgroundSettingsOpen(false);
@@ -9205,11 +9425,18 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, home
         onExit();
         return true;
     };
+    const pageTabs = [
+        { key: "speedDial", icon: SP_JSX.jsx(FiGrid, {}), label: getTranslations("speedDial").title },
+        { key: "search", icon: SP_JSX.jsx(FiSearch, {}), label: t.search },
+        { key: "library", icon: SP_JSX.jsx(FiBookOpen, {}), label: t.library },
+        { key: "podcasts", icon: SP_JSX.jsx(FiRadio, {}), label: t.podcasts },
+        { key: "settings", icon: SP_JSX.jsx(FiSettings, {}), label: t.settings },
+    ];
     const backgroundImage = detail?.kind === "artist" ? (artistHero || imageUrl(detail?.data?.item)) : (imageUrl(detail?.data?.item) || currentCover);
-    return SP_JSX.jsxs(DFL.Focusable, { className: `npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`, "flow-children": "vertical", onButtonDown: handleRootButtonDown, onCancel: handleRootCancel, onCancelButton: handleRootCancel, onCancelActionDescription: q.back, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu"]: "calc(100vw / 1920)" }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULL_VIEW_CSS }), SP_JSX.jsx("style", { children: coreChipCss(".npYtmPadHint") }), SP_JSX.jsx("style", { children: TRACK_ROW_CSS }), SP_JSX.jsx("style", { children: `.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}.awesome-mix-core-page.npYtmTvHome[data-core-ui-host="1"]>.npYtmBackdrop{display:none!important}` }), SP_JSX.jsx("style", { children: `.npYtmTvRoot,.npYtmTvRoot *{box-sizing:border-box}.npYtmTvRoot button{transition:background 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}.npYtmTvRoot button:focus,.npYtmTvRoot button.gpfocus{transform:none!important;z-index:12}.npYtmTvRoot .npYtmCoverButton:focus,.npYtmTvRoot .npYtmCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(255,0,51,.48),0 24px 70px rgba(0,0,0,.42))!important}.npYtmTabs{z-index:200!important;isolation:isolate}.npYtmTvScroll{z-index:10!important;position:absolute!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}.npYtmTvScroll::-webkit-scrollbar{width:7px}.npYtmTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}.npYtmTvRow::-webkit-scrollbar{display:none}.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus,.npYtmTvRoot .npMediaTvTrack:focus,.npYtmTvRoot .npMediaTvTrack.gpfocus{transform:none!important}.npYtmTab,.npYtmTab *,.npYtmMinimalButton,.npYtmMinimalButton *{color:#fff!important}.npYtmTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}.npYtmTab:hover,.npYtmTab:focus,.npYtmTab.gpfocus,.npYtmMinimalButton:hover,.npYtmMinimalButton:focus,.npYtmMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))!important}.npYtmTabActive{background:var(--mix-surface-2, rgba(255,0,51,.18))!important;border-color:var(--mix-accent, rgba(255,0,51,.46))!important}.npYtmPlayerGlow{animation:npYtmGlow 5.6s ease-in-out infinite alternate}.npYtmActiveDot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:999px;background:${YOUTUBE_RED};box-shadow:var(--mix-shadow, 0 0 8px ${YOUTUBE_RED})}.npYtmAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--mix-line, rgba(255,255,255,.075));background:var(--mix-surface, rgba(255,255,255,.025));font-size:15px;overflow:hidden}.npYtmAppVolumeFocused,.npYtmAppVolume:focus-visible{border-color:var(--mix-line, rgba(255,255,255,.25));background:var(--mix-focus-bg, rgba(255,255,255,.13));box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))}.npYtmAppVolume input{min-width:0;width:100%;accent-color:${YOUTUBE_RED}}.npYtmAppVolume strong{text-align:right}@keyframes npYtmGlow{from{transform:scale(1.02);opacity:.28}to{transform:scale(1.12);opacity:.42}}` }), backgroundImage ? SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: "-34% -22% -30% -10%", background: `url(${backgroundImage}) center/cover no-repeat`, filter: "blur(138px) saturate(1.58)", opacity: .52, transform: "scale(1.34)", pointerEvents: "none", zIndex: 0 } }) : null, SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: 0, zIndex: 0, background: detail?.kind === "artist" ? "#000" : "linear-gradient(90deg,rgba(7,7,7,.66),rgba(7,7,7,.26) 46%,rgba(7,7,7,.2)),linear-gradient(180deg,rgba(7,7,7,.03),rgba(7,7,7,.5) 76%,#070707)", pointerEvents: "none" } }), !detail ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.Focusable, { className: "npYtmTabs", "flow-children": "horizontal", onButtonDown: (event) => { if (event?.detail?.button === DFL.GamepadButton.DIR_UP) {
-                            event?.preventDefault?.();
-                            event?.stopPropagation?.();
-                        } }, style: { position: "absolute", top: u(68), left: u(64), zIndex: 200, display: "flex", alignItems: "center", gap: u(6) }, children: [SP_JSX.jsx("span", { className: "npYtmPadHint", onClick: () => handleRootButtonDown({ detail: { button: DFL.GamepadButton.BUMPER_LEFT } }), children: "L1" }), [["home", t.home, FiHome], ["search", t.search, FiSearch], ["library", t.library, FiBookOpen], ["settings", t.settings, FiSettings]].map(([id, label, Icon]) => SP_JSX.jsxs(DFL.Focusable, { ref: id === "home" ? homeTabRef : undefined, noFocusRing: true, role: "button", className: `amFocus npYtmTab${id !== "settings" && tab === id ? " npYtmTabActive" : ""}`, onActivate: () => id === "settings" ? onOpenSettings?.() : switchTab(id), children: [SP_JSX.jsx(Icon, { size: "1em", style: { fontSize: u(20) } }), label] }, id)), SP_JSX.jsx("span", { className: "npYtmPadHint", onClick: () => handleRootButtonDown({ detail: { button: DFL.GamepadButton.BUMPER_RIGHT } }), children: "R1" })] }), SP_JSX.jsx("main", { ref: scrollRef, className: "npYtmTvScroll", style: { padding: `${u(136)} ${u(64)} ${u(240)}`, scrollPaddingTop: u(136), scrollPaddingBottom: u(200) }, children: SP_JSX.jsx("div", { style: { position: "relative", zIndex: 1, width: "100%" }, children: tab === "home" ? renderHome() : tab === "search" ? renderSearch() : renderLibrary() }) })] }) : SP_JSX.jsx("main", { ref: scrollRef, className: "npYtmTvScroll", style: { padding: "18px 56px 300px", scrollPaddingBottom: 250 }, children: SP_JSX.jsx("div", { style: { position: "relative", zIndex: 1, width: "100%" }, children: renderDetail() }) })] });
+    return SP_JSX.jsxs(DFL.Focusable, { className: `npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`, "flow-children": "vertical", onButtonDown: handleRootButtonDown, onCancel: handleRootCancel, onCancelButton: handleRootCancel, onCancelActionDescription: q.back, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu"]: "calc(100vw / 1920)" }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULL_VIEW_CSS }), SP_JSX.jsx("style", { children: coreChipCss(".npYtmPadHint") }), SP_JSX.jsx("style", { children: TRACK_ROW_CSS }), SP_JSX.jsx("style", { children: `.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}.awesome-mix-core-page.npYtmTvHome[data-core-ui-host="1"]>.npYtmBackdrop{display:none!important}` }), SP_JSX.jsx("style", { children: `.npYtmTvRoot,.npYtmTvRoot *{box-sizing:border-box}.npYtmTvRoot button{transition:background 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}.npYtmTvRoot button:focus,.npYtmTvRoot button.gpfocus{transform:none!important;z-index:12}.npYtmTvRoot .npYtmCoverButton:focus,.npYtmTvRoot .npYtmCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(255,0,51,.48),0 24px 70px rgba(0,0,0,.42))!important}.npYtmTabs{z-index:200!important;isolation:isolate}.npYtmTvScroll{z-index:10!important;position:absolute!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}.npYtmTvScroll::-webkit-scrollbar{width:7px}.npYtmTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}.npYtmTvRow::-webkit-scrollbar{display:none}.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus,.npYtmTvRoot .npMediaTvTrack:focus,.npYtmTvRoot .npMediaTvTrack.gpfocus{transform:none!important}.npYtmTab,.npYtmTab *,.npYtmMinimalButton,.npYtmMinimalButton *{color:#fff!important}.npYtmTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}.npYtmTab:hover,.npYtmTab:focus,.npYtmTab.gpfocus,.npYtmMinimalButton:hover,.npYtmMinimalButton:focus,.npYtmMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))!important}.npYtmTabActive{background:var(--mix-surface-2, rgba(255,0,51,.18))!important;border-color:var(--mix-accent, rgba(255,0,51,.46))!important}.npYtmPlayerGlow{animation:npYtmGlow 5.6s ease-in-out infinite alternate}.npYtmActiveDot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:999px;background:${YOUTUBE_RED};box-shadow:var(--mix-shadow, 0 0 8px ${YOUTUBE_RED})}.npYtmAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--mix-line, rgba(255,255,255,.075));background:var(--mix-surface, rgba(255,255,255,.025));font-size:15px;overflow:hidden}.npYtmAppVolumeFocused,.npYtmAppVolume:focus-visible{border-color:var(--mix-line, rgba(255,255,255,.25));background:var(--mix-focus-bg, rgba(255,255,255,.13));box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))}.npYtmAppVolume input{min-width:0;width:100%;accent-color:${YOUTUBE_RED}}.npYtmAppVolume strong{text-align:right}@keyframes npYtmGlow{from{transform:scale(1.02);opacity:.28}to{transform:scale(1.12);opacity:.42}}` }), backgroundImage ? SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: "-34% -22% -30% -10%", background: `url(${backgroundImage}) center/cover no-repeat`, filter: "blur(138px) saturate(1.58)", opacity: .52, transform: "scale(1.34)", pointerEvents: "none", zIndex: 0 } }) : null, SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: 0, zIndex: 0, background: detail?.kind === "artist" ? "#000" : "linear-gradient(90deg,rgba(7,7,7,.66),rgba(7,7,7,.26) 46%,rgba(7,7,7,.2)),linear-gradient(180deg,rgba(7,7,7,.03),rgba(7,7,7,.5) 76%,#070707)", pointerEvents: "none" } }), SP_JSX.jsxs(DFL.Focusable, { className: "npYtmPage", "flow-children": "horizontal", style: { position: "absolute", inset: 0, zIndex: 10 }, children: [SP_JSX.jsx("aside", { className: "npYtmHeroColumn", style: { position: "absolute", left: u(56), top: u(56), bottom: u(56), width: u(540), zIndex: 20, display: "flex", flexDirection: "column" }, children: hero() }), SP_JSX.jsxs(DFL.Focusable, { className: "npYtmContent", "flow-children": "vertical", style: { position: "absolute", left: u(636), right: 0, top: 0, bottom: 0 }, children: [!detail ? SP_JSX.jsxs(DFL.Focusable, { className: "npYtmTabs", "flow-children": "horizontal", onButtonDown: (event) => { if (event?.detail?.button === DFL.GamepadButton.DIR_UP) {
+                                    event?.preventDefault?.();
+                                    event?.stopPropagation?.();
+                                } }, style: { position: "absolute", top: u(56), left: 0, right: u(56), zIndex: 200, display: "flex", alignItems: "center", gap: u(12) }, children: [SP_JSX.jsx("span", { className: "npYtmPadHint", onClick: () => handleRootButtonDown({ detail: { button: DFL.GamepadButton.BUMPER_LEFT } }), children: "L1" }), SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(PeerTabs, { tabs: pageTabs, current: tab, onSelect: (key) => switchTab(key), tabRef: (key, element) => { tabRefs.current[key] = element; } }) }), SP_JSX.jsx("span", { className: "npYtmPadHint", onClick: () => handleRootButtonDown({ detail: { button: DFL.GamepadButton.BUMPER_RIGHT } }), children: "R1" })] }) : null, SP_JSX.jsx("main", { ref: scrollRef, className: "npYtmTvScroll", style: { padding: detail ? `${u(56)} ${u(56)} ${u(240)} 0` : `${u(170)} ${u(56)} ${u(240)} 0`, scrollPaddingTop: detail ? u(40) : u(170), scrollPaddingBottom: u(200) }, children: SP_JSX.jsx("div", { style: { position: "relative", zIndex: 1, width: "100%" }, children: detail ? renderDetail() : tab === "speedDial" ? renderSpeedDial() : tab === "search" ? renderSearch() : tab === "library" ? renderLibrary() : tab === "podcasts" ? renderLibrary(["podcasts", "episodes"]) : (renderSettings ? renderSettings() : null) }) })] })] })] });
 }
 
 // "Play this game's soundtrack": which game is running, and which soundtrack the user
@@ -9517,13 +9744,14 @@ function startGameSoundtrack(options) {
 // YouTube Music's "Speed dial" in Awesome Mix: the shapes the backend answers with and
 // how one press plays a tile. Self-contained (no Decky imports) so the tests can load it
 // alone; the grid lives in src/speedDialPanel.tsx and the shelf parsing in mix_speed_dial.py.
-// Quick Access and the full view both show the dial as an app-style 3 x 3 grid of
-// square tiles, paged (L1 / R1 in Quick Access, page dots in the full view), up to 3 pages.
+// Speed dial is secondary to Now Playing (Core 3.4.8): Quick Access shows a 3 x 2 grid of
+// square tiles under the player, paged with L1 / R1; the full-screen page shows roomy 5 x 2
+// pages (page dots). Up to 3 pages in both.
 const COMPACT_COLUMNS = 3;
-const COMPACT_ROWS = 3;
+const COMPACT_ROWS = 2;
 const COMPACT_PAGES = 3;
-const FULL_COLUMNS = 3;
-const FULL_ROWS = 3;
+const FULL_COLUMNS = 5;
+const FULL_ROWS = 2;
 const FULL_PAGES = 3;
 // Window event: the grid in Quick Access and the one in the full view stay in step.
 const SPEED_DIAL_EVENT = "nowPlaying:speedDialChanged";
@@ -9965,18 +10193,20 @@ async function playSpeedDialItem(item) {
 // App-style tiles: square art (artists too), the name over a dark gradient at the
 // bottom (up to two lines), focus lifts the tile with a crimson bar, no ring.
 const TILE_CSS = [
-    `.npSpeedDialTile{position:relative;outline:none;cursor:pointer;min-width:0;aspect-ratio:1/1;overflow:hidden;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
+    `.npSpeedDialTile{position:relative;outline:none;cursor:pointer;min-width:0;aspect-ratio:1/1;overflow:hidden;border-radius:${CORE_RADII.art}px;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
     ".npSpeedDialTile img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}",
     ".npSpeedDialShade{position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.82) 100%);pointer-events:none}",
     `.npSpeedDialName{position:absolute;left:${u(10)};right:${u(8)};bottom:${u(9)};font-size:${u(15)};line-height:1.25;font-weight:600;color:${CORE.steel};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(0,0,0,.6)}`,
-    `.npSpeedDialBar{position:absolute;left:0;right:0;bottom:0;height:${u(4)};background:transparent}`,
+    `.npSpeedDialBar{position:absolute;left:30%;right:30%;bottom:${u(5)};height:3px;border-radius:2px;background:transparent}`,
     ".npSpeedDialTile:focus,.npSpeedDialTile.gpfocus{transform:translateY(-6%);box-shadow:0 10px 22px rgba(0,0,0,.6);filter:brightness(1.15);z-index:2}",
     `.npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialTile.gpfocus .npSpeedDialName{color:${CORE.white};font-weight:700;bottom:${u(12)}}`,
     `.npSpeedDialTile:focus .npSpeedDialBar,.npSpeedDialTile.gpfocus .npSpeedDialBar{background:${CORE.crimson}}`,
     ".npSpeedDialBusy{opacity:.5}",
-    // The full view's tiles are smaller (board: 13 units, 8 / 6 insets).
-    `.npSpeedDialFull .npSpeedDialName{font-size:${u(13)};left:${u(8)};right:${u(6)};bottom:${u(8)}}`,
-    `.npSpeedDialFull .npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialFull .npSpeedDialTile.gpfocus .npSpeedDialName{bottom:${u(11)}}`,
+    // The full-screen page's roomy cards: larger names.
+    `.npSpeedDialFull .npSpeedDialName{font-size:${u(18)};left:${u(14)};right:${u(12)};bottom:${u(14)}}`,
+    `.npSpeedDialFull .npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialFull .npSpeedDialTile.gpfocus .npSpeedDialName{bottom:${u(17)}}`,
+    // The Quick Access grid is secondary to the player: smaller names.
+    `.npSpeedDialCompact .npSpeedDialName{font-size:${u(13)};left:${u(8)};right:${u(6)};bottom:${u(8)}}`,
 ].join("\n");
 function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButtonDown }) {
     const t = getTranslations("speedDial");
@@ -10003,10 +10233,11 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
                 return;
             }
             onPlay();
-        }, onOKActionDescription: t.play, onSecondaryButton: onMore ? (event) => onMore(event?.currentTarget ?? event?.target ?? undefined) : undefined, onSecondaryActionDescription: onMore ? t.more : undefined, onButtonDown: onButtonDown, onFocus: (event) => { onFocused(); event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); }, onPointerDown: startHold, onPointerUp: cancelHold, onPointerLeave: cancelHold, onPointerCancel: cancelHold, onContextMenu: (event) => { event?.preventDefault?.(); cancelHold(); onMore?.(event?.currentTarget ?? undefined); }, children: [item.thumbnail ? SP_JSX.jsx("img", { src: item.thumbnail, alt: "", loading: "lazy", referrerPolicy: "no-referrer", draggable: false }) : null, SP_JSX.jsx("div", { className: "npSpeedDialShade" }), item.pinned ? (SP_JSX.jsx("span", { "aria-label": t.pinned, style: { position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), background: CORE.gunmetal, color: CORE.steel }, children: SP_JSX.jsx(FaThumbtack, { size: "1em", style: { fontSize: u(11) } }) })) : null, SP_JSX.jsx("div", { className: "npSpeedDialName", children: item.title }), SP_JSX.jsx("span", { className: "npSpeedDialBar" })] }));
+        }, onOKActionDescription: t.play, onSecondaryButton: onMore ? (event) => onMore(event?.currentTarget ?? event?.target ?? undefined) : undefined, onSecondaryActionDescription: onMore ? t.more : undefined, onButtonDown: onButtonDown, onFocus: (event) => { onFocused(); event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); }, onPointerDown: startHold, onPointerUp: cancelHold, onPointerLeave: cancelHold, onPointerCancel: cancelHold, onContextMenu: (event) => { event?.preventDefault?.(); cancelHold(); onMore?.(event?.currentTarget ?? undefined); }, children: [item.thumbnail ? SP_JSX.jsx("img", { src: item.thumbnail, alt: "", loading: "lazy", referrerPolicy: "no-referrer", draggable: false }) : null, SP_JSX.jsx("div", { className: "npSpeedDialShade" }), item.pinned ? (SP_JSX.jsx("span", { "aria-label": t.pinned, style: { position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), borderRadius: "6px", background: CORE.gunmetal, color: CORE.steel }, children: SP_JSX.jsx(FaThumbtack, { size: "1em", style: { fontSize: u(11) } }) })) : null, SP_JSX.jsx("div", { className: "npSpeedDialName", children: item.title }), SP_JSX.jsx("span", { className: "npSpeedDialBar" })] }));
 }
 /**
- * The Speed dial: an app-style 3 x 3 grid of square tiles in a gunmetal section, paged.
+ * The Speed dial: an app-style grid of square tiles (10 px corners) in a gunmetal card, paged
+ * (3 x 2 in Quick Access, 5 x 2 on the full-screen page).
  * `qam` pages with L1 / R1 and shows "L1 1 / 3 R1"; `full` (the full view, where L1 / R1
  * switch tabs) pages when right is pressed on the right-hand column (left on the left-hand
  * column goes back) and shows page dots. Tiles are keyed by their slot, so the focused tile
@@ -10024,9 +10255,11 @@ function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }) {
     const full = variant === "full";
     const merged = visibleTiles(pinned, result, signedOut);
     const items = full ? fullItems(merged) : compactItems(merged);
-    const pages = dialPageCount(items.length);
+    const columns = full ? FULL_COLUMNS : COMPACT_COLUMNS;
+    const pageSize = columns * (full ? FULL_ROWS : COMPACT_ROWS);
+    const pages = dialPageCount(items.length, pageSize);
     const current = clampPage(page, pages);
-    const shown = dialPage(items, current);
+    const shown = dialPage(items, current, pageSize);
     // Once per session and view, after the backend's first answer: shown or why hidden.
     SP_REACT.useEffect(() => {
         if (answered)
@@ -10052,7 +10285,7 @@ function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }) {
             return false;
         const next = stepPage(current, delta, pages);
         setPage(next);
-        const slot = focusSlotAfterPaging(focusedSlot.current, dialPage(items, next).length);
+        const slot = focusSlotAfterPaging(focusedSlot.current, dialPage(items, next, pageSize).length);
         if (focusedSlot.current >= 0 && slot >= 0) {
             window.setTimeout(() => { try {
                 tileRefs.current[slot]?.focus?.();
@@ -10105,8 +10338,8 @@ function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }) {
         if (!full || pages <= 1)
             return;
         const button = event?.detail?.button;
-        const column = slot % COMPACT_COLUMNS;
-        const forward = button === DFL.GamepadButton.DIR_RIGHT && (column === COMPACT_COLUMNS - 1 || slot === shown.length - 1) && current < pages - 1;
+        const column = slot % columns;
+        const forward = button === DFL.GamepadButton.DIR_RIGHT && (column === columns - 1 || slot === shown.length - 1) && current < pages - 1;
         const back = button === DFL.GamepadButton.DIR_LEFT && column === 0 && current > 0;
         if (!forward && !back)
             return;
@@ -10121,8 +10354,8 @@ function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }) {
         const hintKey = result ? sourceHintKey(result.source) : "";
         hint = hintKey && !signedOut ? t[hintKey] : "";
     }
-    const header = (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(8), height: u(34) }, children: [SP_JSX.jsx("span", { style: { fontSize: u(13), fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: CORE.hint, whiteSpace: "nowrap" }, children: t.title }), hint ? SP_JSX.jsx("span", { className: "npSpeedDialHint", style: { fontSize: u(12), color: CORE.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }, children: hint }) : null, pages > 1 ? (full ? (SP_JSX.jsx("span", { style: { marginLeft: "auto", display: "flex", gap: u(6), alignItems: "center" }, "aria-label": label, children: Array.from({ length: pages }, (_, index) => SP_JSX.jsx("span", { onClick: () => setPage(index), style: { width: index === current ? u(18) : u(6), height: u(6), background: index === current ? CORE.crimson : CORE.gunmetalRaised, cursor: "pointer" } }, index)) })) : (SP_JSX.jsxs("span", { style: { marginLeft: "auto", display: "flex", alignItems: "center", gap: u(8), fontSize: u(13), color: CORE.hint }, children: [SP_JSX.jsx("span", { className: "npSpeedDialPadHint", onClick: () => turn(-1), children: "L1" }), SP_JSX.jsx("span", { style: { color: CORE.steel, fontWeight: 600, fontVariantNumeric: "tabular-nums" }, children: label }), SP_JSX.jsx("span", { className: "npSpeedDialPadHint", onClick: () => turn(1), children: "R1" })] }))) : null] }));
-    return (SP_JSX.jsxs("div", { className: `npSpeedDial ${full ? "npSpeedDialFull" : "npSpeedDialCompact"}`, style: { width: "100%", boxSizing: "border-box", background: CORE.gunmetal, padding: full ? `${u(10)} ${u(16)} ${u(16)}` : `${u(10)} ${u(18)} ${u(18)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }, children: [SP_JSX.jsx("style", { children: TILE_CSS }), SP_JSX.jsx("style", { children: coreChipCss(".npSpeedDialPadHint") }), header, SP_JSX.jsx(DFL.Focusable, { ref: gridRef, "flow-children": "grid", onButtonDown: gridButtons, style: { display: "grid", gridTemplateColumns: `repeat(${COMPACT_COLUMNS}, minmax(0, 1fr))`, gap: full ? u(10) : u(12), width: "100%" }, children: shown.map((item, slot) => (SP_JSX.jsx(SpeedDialTile, { item: item, busy: busyKey === `${item.type}:${item.id}`, tileRef: (element) => { tileRefs.current[slot] = element; }, onFocused: () => { focusedSlot.current = slot; }, onButtonDown: edgeButtons(slot), onPlay: () => void play(item), onMore: (anchor) => more(item, anchor) }, `slot-${slot}`))) })] }));
+    const header = (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(8), height: u(34) }, children: [SP_JSX.jsx("span", { style: { fontSize: u(13), fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: CORE.hint, whiteSpace: "nowrap" }, children: t.title }), hint ? SP_JSX.jsx("span", { className: "npSpeedDialHint", style: { fontSize: u(12), color: CORE.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }, children: hint }) : null, pages > 1 ? (full ? (SP_JSX.jsx("span", { style: { marginLeft: "auto", display: "flex", gap: u(6), alignItems: "center" }, "aria-label": label, children: Array.from({ length: pages }, (_, index) => SP_JSX.jsx("span", { onClick: () => setPage(index), style: { width: index === current ? u(18) : u(6), height: u(6), borderRadius: "999px", background: index === current ? CORE.crimson : CORE.gunmetalRaised, cursor: "pointer" } }, index)) })) : (SP_JSX.jsxs("span", { style: { marginLeft: "auto", display: "flex", alignItems: "center", gap: u(8), fontSize: u(13), color: CORE.hint }, children: [SP_JSX.jsx("span", { className: "npSpeedDialPadHint", onClick: () => turn(-1), children: "L1" }), SP_JSX.jsx("span", { style: { color: CORE.steel, fontWeight: 600, fontVariantNumeric: "tabular-nums" }, children: label }), SP_JSX.jsx("span", { className: "npSpeedDialPadHint", onClick: () => turn(1), children: "R1" })] }))) : null] }));
+    return (SP_JSX.jsxs("div", { className: `npSpeedDial ${full ? "npSpeedDialFull" : "npSpeedDialCompact"}`, style: { width: "100%", boxSizing: "border-box", borderRadius: `${CORE_RADII.card}px`, background: CORE.gunmetal, padding: full ? `${u(14)} ${u(20)} ${u(20)}` : `${u(8)} ${u(14)} ${u(14)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }, children: [SP_JSX.jsx("style", { children: TILE_CSS }), SP_JSX.jsx("style", { children: coreChipCss(".npSpeedDialPadHint") }), header, SP_JSX.jsx(DFL.Focusable, { ref: gridRef, "flow-children": "grid", onButtonDown: gridButtons, style: { display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: full ? u(18) : u(10), width: "100%" }, children: shown.map((item, slot) => (SP_JSX.jsx(SpeedDialTile, { item: item, busy: busyKey === `${item.type}:${item.id}`, tileRef: (element) => { tileRefs.current[slot] = element; }, onFocused: () => { focusedSlot.current = slot; }, onButtonDown: edgeButtons(slot), onPlay: () => void play(item), onMore: (anchor) => more(item, anchor) }, `slot-${slot}`))) })] }));
 }
 
 /**
@@ -43285,7 +43518,7 @@ function FullscreenRoute() {
           min-width: 588px;
           min-height: 588px;
           border-radius: 999px;
-          background: radial-gradient(circle, color-mix(in srgb, var(--mix-glow-warm, #D7263D) 36%, transparent) 0%, color-mix(in srgb, var(--mix-glow-warm, #D7263D) 16%, transparent) 28%, transparent 67%);
+          background: radial-gradient(circle, color-mix(in srgb, var(--mix-glow-warm, #E0314A) 36%, transparent) 0%, color-mix(in srgb, var(--mix-glow-warm, #E0314A) 16%, transparent) 28%, transparent 67%);
           filter: blur(40px);
           opacity: 0.94;
           animation:
@@ -43357,7 +43590,7 @@ function FullscreenRoute() {
           mix-blend-mode: screen;
           background-image:
             radial-gradient(circle, rgba(255,255,255,0.2) 0, rgba(255,255,255,0.2) 0.11px, transparent 0.23px),
-            radial-gradient(circle, rgba(201,209,217,0.12) 0, rgba(201,209,217,0.12) 0.1px, transparent 0.22px),
+            radial-gradient(circle, rgba(214,220,228,0.12) 0, rgba(214,220,228,0.12) 0.1px, transparent 0.22px),
             radial-gradient(circle, rgba(65,159,244,0.1) 0, rgba(65,159,244,0.1) 0.1px, transparent 0.22px);
           background-position: 0 0, 0.45px 0.65px, 0.9px 0.25px;
           background-size: 1px 1px, 1.25px 1.25px, 1.55px 1.55px;
@@ -43476,7 +43709,7 @@ function FullscreenRoute() {
             min-height: 448px;
           }
         }
-      ` }), SP_JSX.jsxs("div", { className: `npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`, style: { ["--amu"]: "calc(100vw / 1920)", ["--np-cover"]: coverMode === "small" ? u(320) : u(500) }, children: [SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULLSCREEN_CORE_CSS }), SP_JSX.jsx(EffectLayerBoundary, { children: SP_JSX.jsx(FullscreenEffectLayer, { effect: fullscreenEffect, coverUrl: coverUrl, isPlaying: isPlaying, useLocalAudio: localMusicFullscreen }) }, fullscreenEffect), fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (SP_JSX.jsx("div", { className: "npFullscreenBackdrop", "aria-hidden": "true", children: SP_JSX.jsx("img", { src: artistBackdrop || coverUrl, alt: "", referrerPolicy: "no-referrer", style: artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" } }) })) : null, fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (SP_JSX.jsx("div", { className: "npFullscreenNoise", "aria-hidden": "true" })) : null, SP_JSX.jsxs("div", { className: "npFullscreenStatus", children: [fullscreenWeather ? SP_JSX.jsxs("span", { className: "npFullscreenStatusWeather", children: [fullscreenWeather, " \u00B7 "] }) : null, SP_JSX.jsx("span", { children: fullscreenTime })] }), SP_JSX.jsx("div", { className: `npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`, "aria-hidden": "true", children: effectToastLabel }), SP_JSX.jsx("div", { className: "npFullscreenCover", children: coverUrl && coverUrl.trim() ? (SP_JSX.jsx("img", { src: coverUrl, alt: "", style: { width: "100%", height: "100%", display: "block", objectFit: "cover" } })) : (SP_JSX.jsx("div", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(201,209,217,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(80) } }) })) }), SP_JSX.jsxs("div", { className: "npFullscreenMain", children: [SP_JSX.jsxs("div", { className: "npFullscreenMeta", children: [SP_JSX.jsx("div", { className: "npFullscreenLabel", children: current ? qT.nowPlaying : " " }), SP_JSX.jsx("h1", { className: "npFullscreenTitle amTwoLines", children: title }), SP_JSX.jsx("p", { className: "npFullscreenText amOneLine", children: artist }), SP_JSX.jsx("p", { className: "npFullscreenText npFullscreenAlbum amOneLine", children: album })] }), SP_JSX.jsxs("div", { className: "npFullscreenControls", children: [SP_JSX.jsx(ThinProgress, { position: Number(current?.position || 0), length: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1 }), SP_JSX.jsxs(DFL.Focusable, { className: "npFullscreenControlChain", "flow-children": "horizontal", onButtonDown: (event) => {
+      ` }), SP_JSX.jsxs("div", { className: `npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`, style: { ["--amu"]: "calc(100vw / 1920)", ["--np-cover"]: coverMode === "small" ? u(320) : u(500) }, children: [SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULLSCREEN_CORE_CSS }), SP_JSX.jsx(EffectLayerBoundary, { children: SP_JSX.jsx(FullscreenEffectLayer, { effect: fullscreenEffect, coverUrl: coverUrl, isPlaying: isPlaying, useLocalAudio: localMusicFullscreen }) }, fullscreenEffect), fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (SP_JSX.jsx("div", { className: "npFullscreenBackdrop", "aria-hidden": "true", children: SP_JSX.jsx("img", { src: artistBackdrop || coverUrl, alt: "", referrerPolicy: "no-referrer", style: artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" } }) })) : null, fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (SP_JSX.jsx("div", { className: "npFullscreenNoise", "aria-hidden": "true" })) : null, SP_JSX.jsxs("div", { className: "npFullscreenStatus", children: [fullscreenWeather ? SP_JSX.jsxs("span", { className: "npFullscreenStatusWeather", children: [fullscreenWeather, " \u00B7 "] }) : null, SP_JSX.jsx("span", { children: fullscreenTime })] }), SP_JSX.jsx("div", { className: `npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`, "aria-hidden": "true", children: effectToastLabel }), SP_JSX.jsx("div", { className: "npFullscreenCover", children: coverUrl && coverUrl.trim() ? (SP_JSX.jsx("img", { src: coverUrl, alt: "", style: { width: "100%", height: "100%", display: "block", objectFit: "cover" } })) : (SP_JSX.jsx("div", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(80) } }) })) }), SP_JSX.jsxs("div", { className: "npFullscreenMain", children: [SP_JSX.jsxs("div", { className: "npFullscreenMeta", children: [SP_JSX.jsx("div", { className: "npFullscreenLabel", children: current ? qT.nowPlaying : " " }), SP_JSX.jsx("h1", { className: "npFullscreenTitle amTwoLines", children: title }), SP_JSX.jsx("p", { className: "npFullscreenText amOneLine", children: artist }), SP_JSX.jsx("p", { className: "npFullscreenText npFullscreenAlbum amOneLine", children: album })] }), SP_JSX.jsxs("div", { className: "npFullscreenControls", children: [SP_JSX.jsx(ThinProgress, { position: Number(current?.position || 0), length: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1 }), SP_JSX.jsxs(DFL.Focusable, { className: "npFullscreenControlChain", "flow-children": "horizontal", onButtonDown: (event) => {
                                             // Up and down rotate the 3D effect; focus never leaves this row for
                                             // elements hidden behind the full-screen page.
                                             const button = event?.detail?.button;
@@ -43499,14 +43732,15 @@ function YouTubeMusicBigPictureRoute() {
         retainFullscreenChromeSuppression();
         return () => releaseFullscreenChromeSuppression();
     }, []);
-    return SP_JSX.jsx(YouTubeMusicBigPicture, { onExit: navigateBackFromBigPicture, onOpenVisualizer: navigateToFullscreen, onOpenSettings: navigateToFullscreenSettings, homeTop: (signedOut) => SP_JSX.jsx(SpeedDialGrid, { variant: "full", signedOut: signedOut, style: { height: "100%" } }) });
+    return SP_JSX.jsx(YouTubeMusicBigPicture, { onExit: navigateBackFromBigPicture, onOpenVisualizer: navigateToFullscreen, onOpenSettings: navigateToFullscreenSettings, speedDial: (signedOut) => SP_JSX.jsx(SpeedDialGrid, { variant: "full", signedOut: signedOut }), renderSettings: () => SP_JSX.jsx(FullscreenSettingsBody, { inline: true, onSourceChanged: navigateBackToQamFromSettings }) });
 }
 // Plain stacked option buttons (one under another) with a check on the active
 // one. We deliberately avoid a Steam modal/dropdown: in the QAM it could pop the
 // route back to the plugin start and in Big Picture the reopened modal was
 // invisible. A simple focusable list is reliable everywhere and gamepad-friendly.
 function SettingsChoiceButton(props) {
-    return (SP_JSX.jsx(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: props.options.map((option) => (SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, opacity: props.current === option.key ? 1 : 0.58 }, onClick: () => props.onSelect(option.key), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: option.label }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: props.current === option.key ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, option.key))) }));
+    const core = Boolean(useCoreRoot().coreClass);
+    return (SP_JSX.jsx(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: props.options.map((option) => (SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${props.current === option.key ? " amSelected" : ""}`, style: { ...wideButtonStyle, opacity: props.current === option.key ? 1 : 0.58 }, onClick: () => props.onSelect(option.key), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: option.label }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: props.current === option.key && !core ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, option.key))) }));
 }
 function ParticleResolutionSelector() {
     const t = useTranslations();
@@ -43558,13 +43792,20 @@ function FullscreenControlsLegend() {
             [["←", "→"], t.fsLegendWake],
         ].map(([buttons, label], index) => (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "8px", padding: "4px 0", borderTop: index === 0 ? undefined : "1px solid var(--mix-line, rgba(255,255,255,0.06))" }, children: [SP_JSX.jsx("span", { style: { display: "flex", gap: "4px", flexWrap: "wrap", minWidth: "92px" }, children: buttons.map((b) => SP_JSX.jsx("span", { style: legendChipStyle, children: b }, b)) }), SP_JSX.jsx("span", { style: { flex: 1, opacity: 0.86 }, children: label })] }, index))) }));
 }
-// An on/off setting's state: Core's toggle in the Core look, a check mark otherwise.
-function SettingMark({ on, core }) {
-    if (!core)
-        return on ? SP_JSX.jsx(FaCheck, {}) : null;
+// An on/off setting's state: Core's crimson pill toggle, in every theme (Core 3.4.8: no
+// homemade check marks for on/off settings).
+function SettingMark({ on }) {
     return SP_JSX.jsx("span", { className: `amToggleRail${on ? " amToggleOn" : ""}`, "aria-hidden": "true", children: SP_JSX.jsx("span", {}) });
 }
 function FullscreenSettingsRoute() {
+    return SP_JSX.jsx(FullscreenSettingsBody, {});
+}
+/**
+ * Awesome Mix's settings on a full screen. As its own page (the Settings route) it has a Back
+ * button and B leaves; `inline` draws only the cards, as the Settings peer tab of the
+ * full-screen page (Core 3.4.8), and a source change hands back to Quick Access.
+ */
+function FullscreenSettingsBody({ inline = false, onSourceChanged }) {
     const t = useTranslations();
     const { coreVars, coreClass } = useCoreRoot();
     const core = Boolean(coreClass);
@@ -43592,9 +43833,11 @@ function FullscreenSettingsRoute() {
             navigateBackFromFullscreen();
     }, []);
     SP_REACT.useLayoutEffect(() => {
+        if (inline)
+            return;
         retainFullscreenChromeSuppression();
         return () => releaseFullscreenChromeSuppression();
-    }, []);
+    }, [inline]);
     SP_REACT.useEffect(() => {
         void getCoverSource().then((source) => setCoverSourceState(source === "windows" ? "windows" : "online")).catch(() => { });
         void getTopbarEnabled().then((value) => setTopbar(Boolean(value))).catch(() => { });
@@ -43602,6 +43845,8 @@ function FullscreenSettingsRoute() {
         void getSourceBehaviorSettings().then(setSourceBehavior).catch(() => { });
     }, []);
     SP_REACT.useEffect(() => {
+        if (inline)
+            return;
         const onKey = (event) => {
             if (event.key !== "Escape")
                 return;
@@ -43611,7 +43856,7 @@ function FullscreenSettingsRoute() {
         };
         document.addEventListener("keydown", onKey, true);
         return () => document.removeEventListener("keydown", onKey, true);
-    }, [leaveSettings]);
+    }, [leaveSettings, inline]);
     const toggleApp = (key) => {
         if (key === "localMusic" || key === "youtubeMusic") {
             const playingSource = String(localAudioPlayer.getSnapshot().track?.sourceKey ?? "localMusic");
@@ -43629,6 +43874,8 @@ function FullscreenSettingsRoute() {
         void setActiveService(key).catch((error) => {
             void reportDiagnosticEvent("settings", "source_select_failed", { source: key, error: String(error?.message ?? error) }).catch(() => { });
         });
+        if (inline && sourceChangedRef.current)
+            onSourceChanged?.();
     };
     const selectCover = (source) => {
         setCoverSourceState(source);
@@ -43697,7 +43944,7 @@ function FullscreenSettingsRoute() {
         width: "100%",
         minWidth: 0,
         boxSizing: "border-box",
-        borderRadius: "18px",
+        borderRadius: "10px",
         border: "1px solid var(--mix-line, rgba(255,255,255,.10))",
         background: "var(--mix-surface, linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.035)))",
         backdropFilter: "var(--mix-backdrop, blur(24px))",
@@ -43708,7 +43955,9 @@ function FullscreenSettingsRoute() {
     const heading = { margin: "0 0 14px", fontSize: "20px", fontWeight: 650 };
     const optionButton = { width: "100%", minWidth: "100%", height: "46px", minHeight: "46px", marginBottom: "8px", padding: 0 };
     const optionContent = { width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "0 12px", boxSizing: "border-box", textAlign: "left" };
-    return (SP_JSX.jsxs(DFL.Focusable, { className: `npFullscreenRoot npFullscreenSettings${coreClass}`, "flow-children": "vertical", onCancel: leaveSettings, onCancelButton: leaveSettings, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(215,38,61,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: `
+    return (SP_JSX.jsxs(DFL.Focusable, { className: `${inline ? "" : "npFullscreenRoot "}npFullscreenSettings${inline ? " npFullscreenSettingsInline" : ""}${coreClass}`, "flow-children": "vertical", onCancel: inline ? undefined : leaveSettings, onCancelButton: inline ? undefined : leaveSettings, style: inline
+            ? { width: "100%", color: "#fff", ...coreVars }
+            : { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(224,49,74,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: `
         .npFullscreenSettings,.npFullscreenSettings *{box-sizing:border-box}
         .npFullscreenSettings button{transition:background 120ms ease,border-color 120ms ease,box-shadow 120ms ease!important}
         .npFullscreenSettings button:focus,.npFullscreenSettings button.gpfocus{transform:none!important;background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.26))!important;box-shadow:var(--mix-focus, 0 0 0 2px rgba(255,255,255,.72),0 0 22px rgba(255,255,255,.12))!important}
@@ -43720,19 +43969,20 @@ function FullscreenSettingsRoute() {
         .npFullscreenSettings .npSettingsCard button>span{width:100%!important;box-sizing:border-box!important;justify-content:flex-start!important;text-align:left!important;font-size:1em!important;padding-left:12px!important;padding-right:12px!important}
         .npFullscreenSettings button.npLocalRemoveFolderButton>span{justify-content:center!important;padding:0!important}
         @media(max-width:1180px){.npFullscreenSettings .npSettingsGrid{grid-template-columns:1fr}}
-      ` }), SP_JSX.jsxs("div", { className: "npSettingsShell", children: [SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", style: { width: "112px", minWidth: "112px", height: "38px", marginBottom: "18px" }, onClick: leaveSettings, children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: [SP_JSX.jsx(FaArrowLeft, { size: 12 }), " ", backLabel] }) }), SP_JSX.jsxs("div", { style: { marginBottom: "26px" }, children: [SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "42px", letterSpacing: "-.035em" }, children: settingsLabel }), SP_JSX.jsxs("div", { style: core ? { marginTop: 4, color: CORE.hint } : { marginTop: 4, opacity: .52 }, children: [PLUGIN_DISPLAY_NAME, " \u00B7 ", PLUGIN_VOLUME] }), SP_JSX.jsx("div", { style: core ? { marginTop: 2, color: CORE.hint, fontSize: "14px" } : { marginTop: 2, opacity: .42, fontSize: "14px" }, children: PLUGIN_CREDITS })] }), SP_JSX.jsxs(DFL.Focusable, { className: "npSettingsGrid", "flow-children": "grid", children: [SP_JSX.jsxs(DFL.Focusable, { className: "npSettingsColumn", "flow-children": "vertical", children: [SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsApps }), musicApps.map((app) => {
+      ` }), SP_JSX.jsxs("div", { className: "npSettingsShell", children: [inline ? null : SP_JSX.jsx(DFL.DialogButton, { className: "npLocalMinimalButton", style: { width: "112px", minWidth: "112px", height: "38px", marginBottom: "18px" }, onClick: leaveSettings, children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: [SP_JSX.jsx(FaArrowLeft, { size: 12 }), " ", backLabel] }) }), SP_JSX.jsxs("div", { style: { marginBottom: inline ? "18px" : "26px" }, children: [inline ? null : SP_JSX.jsx("h1", { style: { margin: 0, fontSize: "42px", letterSpacing: "-.035em" }, children: settingsLabel }), SP_JSX.jsxs("div", { style: core ? { marginTop: 4, color: CORE.hint } : { marginTop: 4, opacity: .52 }, children: [PLUGIN_DISPLAY_NAME, " \u00B7 ", PLUGIN_VOLUME] }), SP_JSX.jsx("div", { style: core ? { marginTop: 2, color: CORE.hint, fontSize: "14px" } : { marginTop: 2, opacity: .42, fontSize: "14px" }, children: PLUGIN_CREDITS })] }), SP_JSX.jsxs(DFL.Focusable, { className: "npSettingsGrid", "flow-children": "grid", children: [SP_JSX.jsxs(DFL.Focusable, { className: "npSettingsColumn", "flow-children": "vertical", children: [SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsApps }), musicApps.map((app) => {
                                                 const Icon = app.Icon;
                                                 const active = enabledAppKeys[0] === app.key;
                                                 return SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${active ? " amSelected" : ""}`, style: { ...optionButton, opacity: active ? 1 : .58 }, onClick: () => toggleApp(app.key), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx(Icon, {}), SP_JSX.jsx("span", { children: appDisplayLabel(app, t) }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: active && !core ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, app.key);
-                                            }), SP_JSX.jsx("div", { style: { marginTop: "14px" }, children: SP_JSX.jsx(SurroundUpmixControls, {}) }), SP_JSX.jsx("div", { style: { margin: "14px 2px 7px", opacity: .62, lineHeight: 1.4 }, children: t.autoLaunchSourcesDescription }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: sourceBehavior.autoLaunch ? 1 : .58 }, onClick: () => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch }), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: t.autoLaunchSources }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: sourceBehavior.autoLaunch, core: core }) })] }) }), SP_JSX.jsx("div", { style: { margin: "8px 2px 7px", opacity: .62, lineHeight: 1.4 }, children: t.closeSourcesOnSwitchDescription }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: sourceBehavior.closeOnSwitch ? 1 : .58 }, onClick: () => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch }), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: t.closeSourcesOnSwitch }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: sourceBehavior.closeOnSwitch, core: core }) })] }) })] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsCoverSource }), ["online", "windows"].map((source) => {
+                                            }), SP_JSX.jsx("div", { style: { marginTop: "14px" }, children: SP_JSX.jsx(SurroundUpmixControls, {}) }), SP_JSX.jsx("div", { style: { margin: "14px 2px 7px", opacity: .62, lineHeight: 1.4 }, children: t.autoLaunchSourcesDescription }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: optionButton, onClick: () => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch }), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: t.autoLaunchSources }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: sourceBehavior.autoLaunch, core: core }) })] }) }), SP_JSX.jsx("div", { style: { margin: "8px 2px 7px", opacity: .62, lineHeight: 1.4 }, children: t.closeSourcesOnSwitchDescription }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: optionButton, onClick: () => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch }), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: t.closeSourcesOnSwitch }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: sourceBehavior.closeOnSwitch, core: core }) })] }) })] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsCoverSource }), ["online", "windows"].map((source) => {
                                                 const active = coverSource === source;
                                                 const label = source === "online" ? (t.coverSourceOnline) : (t.coverSourceWindows);
                                                 return SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${active ? " amSelected" : ""}`, style: { ...optionButton, opacity: active ? 1 : .58 }, onClick: () => selectCover(source), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: label }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: active && !core ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, source);
-                                            })] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsFullscreenEffect }), SP_JSX.jsx(FullscreenEffectDropdown, { value: fullscreenEffect, onChange: selectEffect }), SP_JSX.jsx(ParticleResolutionSelector, {})] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsFullscreenControls }), SP_JSX.jsx(FullscreenControlsLegend, {})] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.gamesSection }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: duckGames ? 1 : .58 }, onClick: () => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: t.duckForGames }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: duckGames, core: core }) })] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: offerSoundtrack ? 1 : .58 }, onClick: () => { const next = !offerSoundtrack; setOfferSoundtrack(next); setOfferEnabled(soundtrackStorage(), next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: soundtrackText.offerSetting }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: offerSoundtrack, core: core }) })] }) }), SP_JSX.jsx("div", { style: { margin: "4px 0 8px", opacity: .58, lineHeight: 1.4 }, children: soundtrackText.offerSettingDescription })] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.topbarSection }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: topbar ? 1 : .58 }, onClick: () => { const next = !topbar; setTopbar(next); void setTopbarEnabled(next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: topbarTrackLabel }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: topbar, core: core }) })] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: topbar && topbarLeft ? 1 : .58 }, disabled: !topbar, onClick: () => { const next = !topbarLeft; setTopbarLeft$1(next); void setTopbarLeft(next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: topbarLeftLabel }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: topbar && topbarLeft, core: core }) })] }) }), SP_JSX.jsx("div", { style: { margin: "12px 0 8px", opacity: .58, lineHeight: 1.4 }, children: t.restartServicesDescription }), SP_JSX.jsx(DFL.DialogButton, { style: optionButton, disabled: restartingServices, onClick: () => void restartServices(), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx(FaSyncAlt, { className: restartingServices ? "npRestartSpin" : undefined }), " ", t.restartServices] }) }), SP_JSX.jsx("div", { style: { margin: "14px 0 8px", opacity: .58, lineHeight: 1.4 }, children: t.diagnosticLogDescription }), SP_JSX.jsx(DFL.DialogButton, { style: optionButton, disabled: exportingDiagnostics, onClick: () => void exportDiagnostics(), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx(FaFileAlt, {}), " ", t.exportDiagnosticLog] }) })] }), SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(UpdateSettingsPanel, { titleStyle: heading, buttonStyle: optionButton, contentStyle: optionContent }) })] }), SP_JSX.jsxs(DFL.Focusable, { className: "npSettingsColumn", "flow-children": "vertical", children: [SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(LocalMusicSettingsPanel, { selectedService: enabledAppKeys[0] ?? "localMusic" }) }), SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(YouTubeMusicSettingsPanel, { selectedService: enabledAppKeys[0] ?? "localMusic" }) }), SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(FanartSettingsPanel, {}) })] })] })] })] }));
+                                            })] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsFullscreenEffect }), SP_JSX.jsx(FullscreenEffectDropdown, { value: fullscreenEffect, onChange: selectEffect }), SP_JSX.jsx(ParticleResolutionSelector, {})] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.settingsFullscreenControls }), SP_JSX.jsx(FullscreenControlsLegend, {})] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.gamesSection }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: optionButton, onClick: () => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: t.duckForGames }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: duckGames, core: core }) })] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: optionButton, onClick: () => { const next = !offerSoundtrack; setOfferSoundtrack(next); setOfferEnabled(soundtrackStorage(), next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: soundtrackText.offerSetting }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: offerSoundtrack, core: core }) })] }) }), SP_JSX.jsx("div", { style: { margin: "4px 0 8px", opacity: .58, lineHeight: 1.4 }, children: soundtrackText.offerSettingDescription })] }), SP_JSX.jsxs("section", { className: "npSettingsCard", style: card, children: [SP_JSX.jsx("h2", { style: heading, children: t.topbarSection }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: optionButton, onClick: () => { const next = !topbar; setTopbar(next); void setTopbarEnabled(next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: topbarTrackLabel }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: topbar, core: core }) })] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...optionButton, opacity: topbar ? 1 : .58 }, disabled: !topbar, onClick: () => { const next = !topbarLeft; setTopbarLeft$1(next); void setTopbarLeft(next); }, children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx("span", { children: topbarLeftLabel }), SP_JSX.jsx("span", { style: { marginLeft: "auto" }, children: SP_JSX.jsx(SettingMark, { on: topbar && topbarLeft, core: core }) })] }) }), SP_JSX.jsx("div", { style: { margin: "12px 0 8px", opacity: .58, lineHeight: 1.4 }, children: t.restartServicesDescription }), SP_JSX.jsx(DFL.DialogButton, { style: optionButton, disabled: restartingServices, onClick: () => void restartServices(), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx(FaSyncAlt, { className: restartingServices ? "npRestartSpin" : undefined }), " ", t.restartServices] }) }), SP_JSX.jsx("div", { style: { margin: "14px 0 8px", opacity: .58, lineHeight: 1.4 }, children: t.diagnosticLogDescription }), SP_JSX.jsx(DFL.DialogButton, { style: optionButton, disabled: exportingDiagnostics, onClick: () => void exportDiagnostics(), children: SP_JSX.jsxs("span", { style: optionContent, children: [SP_JSX.jsx(FaFileAlt, {}), " ", t.exportDiagnosticLog] }) })] }), SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(UpdateSettingsPanel, { titleStyle: heading, buttonStyle: optionButton, contentStyle: optionContent }) })] }), SP_JSX.jsxs(DFL.Focusable, { className: "npSettingsColumn", "flow-children": "vertical", children: [SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(LocalMusicSettingsPanel, { selectedService: enabledAppKeys[0] ?? "localMusic" }) }), SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(YouTubeMusicSettingsPanel, { selectedService: enabledAppKeys[0] ?? "localMusic" }) }), SP_JSX.jsx("section", { className: "npSettingsCard", style: card, children: SP_JSX.jsx(FanartSettingsPanel, {}) })] })] })] })] }));
 }
 function SettingsView(props) {
     const theme = useMixTheme();
     const { coreVars, coreClass } = useCoreRoot();
+    const core = Boolean(coreClass);
     const t = useTranslations();
     const enabled = new Set(props.enabledAppKeys);
     const [topbar, setTopbar] = SP_REACT.useState(false);
@@ -43751,6 +44001,8 @@ function SettingsView(props) {
         return () => { ok = false; };
     }, []);
     SP_REACT.useEffect(() => {
+        if (props.embedded)
+            return;
         const handleEscape = (event) => {
             if (event.key !== "Escape")
                 return;
@@ -43760,7 +44012,7 @@ function SettingsView(props) {
         };
         document.addEventListener("keydown", handleEscape, true);
         return () => document.removeEventListener("keydown", handleEscape, true);
-    }, [props.onBack]);
+    }, [props.onBack, props.embedded]);
     async function updateSourceBehavior(next) {
         setSourceBehavior(next);
         try {
@@ -43816,44 +44068,51 @@ function SettingsView(props) {
             setExportingDiagnostics(false);
         }
     }
-    return (SP_JSX.jsxs(DFL.Focusable, { className: `npSettingsViewRoot${coreClass}`, "flow-children": "vertical", onCancel: props.onBack, onCancelButton: props.onBack, style: { width: "100%", ...coreVars }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: `
+    return (SP_JSX.jsxs(DFL.Focusable, { className: `npSettingsViewRoot${coreClass}`, "flow-children": "vertical", onCancel: props.embedded ? undefined : props.onBack, onCancelButton: props.embedded ? undefined : props.onBack, style: { width: "100%", ...coreVars }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: `
         .npSettingsViewRoot button,.npSettingsViewRoot button *{color:#fff!important;text-align:left!important}
         .npSettingsViewRoot button{font-size:.82em!important}
         .npSettingsViewRoot button>span{width:100%!important;box-sizing:border-box!important;justify-content:flex-start!important;font-size:1em!important;padding-left:10px!important;padding-right:10px!important}
         .npSettingsViewRoot button.npSettingsBackButton>span{justify-content:center!important;padding:0!important}
         .npSettingsViewRoot button:hover,.npSettingsViewRoot button:focus,.npSettingsViewRoot button.gpfocus{color:#fff!important;background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,255,255,.22),0 0 18px rgba(255,255,255,.10))!important}
-      ` }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: qamCenterRowStyle, children: SP_JSX.jsxs("div", { style: { ...centeredColumnStyle, overflow: "visible" }, children: [SP_JSX.jsx(DFL.DialogButton, { className: "npSettingsBackButton", style: { ...wideButtonStyle, marginBottom: "10px" }, onClick: props.onBack, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaArrowLeft, {}), " ", t.back] }) }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsApps }), SP_JSX.jsx(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: musicApps.map((app) => {
-                                        const Icon = app.Icon;
-                                        const isEnabled = enabled.has(app.key);
-                                        return (SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, opacity: isEnabled ? 1 : 0.58 }, onClick: () => props.onToggleApp(app.key), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx(Icon, {}), SP_JSX.jsx("span", { children: appDisplayLabel(app, t) }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: isEnabled ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, app.key));
-                                    }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsCoverSource }), SP_JSX.jsx(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: ["online", "windows"].map((source) => {
-                                        const isSelected = props.coverSource === source;
-                                        const label = source === "online"
-                                            ? (t.coverSourceOnline)
-                                            : (t.coverSourceWindows);
-                                        return (SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, opacity: isSelected ? 1 : 0.58 }, onClick: () => props.onSelectCoverSource(source), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: label }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: isSelected ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, source));
-                                    }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsFullscreenEffect }), SP_JSX.jsx(FullscreenEffectDropdown, { value: props.fullscreenEffect, onChange: props.onSelectFullscreenEffect }), SP_JSX.jsx(ParticleResolutionSelector, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsFullscreenControls }), SP_JSX.jsx(FullscreenControlsLegend, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.appearanceSection }), SP_JSX.jsx(SettingsChoiceButton, { options: [
-                                        { key: "core", label: t.themeCore },
-                                        { key: "steam", label: t.matchSteamTheme },
-                                        { key: "service", label: t.themeServiceColours },
-                                    ], current: theme, onSelect: (key) => setMixTheme(key) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.topbarSection }), SP_JSX.jsxs(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: [SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, opacity: topbar ? 1 : 0.58 }, onClick: () => { const nv = !topbar; setTopbar(nv); void setTopbarEnabled(nv); }, children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: t.topbarTrack }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: topbar ? SP_JSX.jsx(FaCheck, {}) : null })] }) }), SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, opacity: topbar && topbarLeft ? 1 : 0.58 }, disabled: !topbar, onClick: () => {
-                                                const nv = !topbarLeft;
-                                                setTopbarLeft$1(nv);
-                                                void setTopbarLeft(nv);
-                                            }, children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: t.topbarLeft }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: topbar && topbarLeft ? SP_JSX.jsx(FaCheck, {}) : null })] }) })] }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx(SurroundUpmixControls, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { margin: "12px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }, children: t.autoLaunchSourcesDescription }), SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25, opacity: sourceBehavior.autoLaunch ? 1 : .58 }, onClick: () => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch }), children: SP_JSX.jsxs("span", { style: { ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }, children: [SP_JSX.jsx("span", { children: t.autoLaunchSources }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: sourceBehavior.autoLaunch ? SP_JSX.jsx(FaCheck, {}) : null })] }) }), SP_JSX.jsx("div", { style: { margin: "8px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }, children: t.closeSourcesOnSwitchDescription }), SP_JSX.jsx(DFL.DialogButton, { style: { ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25, opacity: sourceBehavior.closeOnSwitch ? 1 : .58 }, onClick: () => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch }), children: SP_JSX.jsxs("span", { style: { ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }, children: [SP_JSX.jsx("span", { children: t.closeSourcesOnSwitch }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: sourceBehavior.closeOnSwitch ? SP_JSX.jsx(FaCheck, {}) : null })] }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx(LocalMusicSettingsPanel, { selectedService: props.enabledAppKeys[0] ?? "localMusic" }), SP_JSX.jsx(YouTubeMusicSettingsPanel, { selectedService: props.enabledAppKeys[0] ?? "localMusic" }), SP_JSX.jsx(FanartSettingsPanel, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsRecovery }), SP_JSX.jsx("div", { style: {
-                                        width: "100%",
-                                        marginBottom: "6px",
-                                        color: "var(--mix-hint, rgba(255,255,255,0.62))",
-                                        fontSize: "0.82em",
-                                        lineHeight: 1.35,
-                                    }, children: t.restartServicesDescription }), SP_JSX.jsx(DFL.DialogButton, { style: wideButtonStyle, disabled: restartingServices, onClick: () => void restartPluginServices$1(), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx(FaSyncAlt, { className: restartingServices ? "npRestartSpin" : undefined }), SP_JSX.jsx("span", { children: restartingServices ? t.restartServicesInProgress : t.restartServices })] }) }), SP_JSX.jsx("div", { style: { width: "100%", margin: "12px 0 6px", color: "var(--mix-hint, rgba(255,255,255,0.62))", fontSize: "0.82em", lineHeight: 1.35 }, children: t.diagnosticLogDescription }), SP_JSX.jsx(DFL.DialogButton, { style: wideButtonStyle, disabled: exportingDiagnostics, onClick: () => void exportDiagnostics(), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx(FaFileAlt, {}), SP_JSX.jsx("span", { children: t.exportDiagnosticLog })] }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx(UpdateSettingsPanel, { titleStyle: { ...settingsGroupLabelStyle, marginBottom: "6px" }, buttonStyle: { ...wideButtonStyle, marginBottom: "6px" }, contentStyle: settingsButtonContentStyle }), SP_JSX.jsxs("div", { style: { width: "100%", margin: "14px 0 0", color: "var(--mix-hint, rgba(255,255,255,0.52))", fontSize: "0.78em", lineHeight: 1.35, textAlign: "center" }, children: [PLUGIN_DISPLAY_NAME, " \u00B7 ", PLUGIN_VOLUME, SP_JSX.jsx("br", {}), PLUGIN_CREDITS] }), SP_JSX.jsx("style", { children: `
+      ` }), SP_JSX.jsxs(SettingsShell, { embedded: Boolean(props.embedded), children: [props.embedded ? null : (SP_JSX.jsx(DFL.DialogButton, { className: "npSettingsBackButton", style: { ...wideButtonStyle, marginBottom: "10px" }, onClick: props.onBack, children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }, children: [SP_JSX.jsx(FaArrowLeft, {}), " ", t.back] }) })), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsApps }), SP_JSX.jsx(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: musicApps.map((app) => {
+                            const Icon = app.Icon;
+                            const isEnabled = enabled.has(app.key);
+                            return (SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${isEnabled ? " amSelected" : ""}`, style: { ...wideButtonStyle, opacity: isEnabled ? 1 : 0.58 }, onClick: () => props.onToggleApp(app.key), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx(Icon, {}), SP_JSX.jsx("span", { children: appDisplayLabel(app, t) }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: isEnabled && !core ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, app.key));
+                        }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsCoverSource }), SP_JSX.jsx(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: ["online", "windows"].map((source) => {
+                            const isSelected = props.coverSource === source;
+                            const label = source === "online"
+                                ? (t.coverSourceOnline)
+                                : (t.coverSourceWindows);
+                            return (SP_JSX.jsx(DFL.DialogButton, { className: `amChoice${isSelected ? " amSelected" : ""}`, style: { ...wideButtonStyle, opacity: isSelected ? 1 : 0.58 }, onClick: () => props.onSelectCoverSource(source), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: label }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: isSelected && !core ? SP_JSX.jsx(FaCheck, {}) : null })] }) }, source));
+                        }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsFullscreenEffect }), SP_JSX.jsx(FullscreenEffectDropdown, { value: props.fullscreenEffect, onChange: props.onSelectFullscreenEffect }), SP_JSX.jsx(ParticleResolutionSelector, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsFullscreenControls }), SP_JSX.jsx(FullscreenControlsLegend, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.appearanceSection }), SP_JSX.jsx(SettingsChoiceButton, { options: [
+                            { key: "core", label: t.themeCore },
+                            { key: "steam", label: t.matchSteamTheme },
+                            { key: "service", label: t.themeServiceColours },
+                        ], current: theme, onSelect: (key) => setMixTheme(key) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.topbarSection }), SP_JSX.jsxs(DFL.Focusable, { style: { ...centeredColumnStyle, gap: "6px" }, "flow-children": "vertical", children: [SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: wideButtonStyle, onClick: () => { const nv = !topbar; setTopbar(nv); void setTopbarEnabled(nv); }, children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: t.topbarTrack }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: SP_JSX.jsx(SettingMark, { on: topbar }) })] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...wideButtonStyle, opacity: topbar ? 1 : 0.58 }, disabled: !topbar, onClick: () => {
+                                    const nv = !topbarLeft;
+                                    setTopbarLeft$1(nv);
+                                    void setTopbarLeft(nv);
+                                }, children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx("span", { children: t.topbarLeft }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: SP_JSX.jsx(SettingMark, { on: topbar && topbarLeft }) })] }) })] }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx(SurroundUpmixControls, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { margin: "12px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }, children: t.autoLaunchSourcesDescription }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }, onClick: () => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch }), children: SP_JSX.jsxs("span", { style: { ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }, children: [SP_JSX.jsx("span", { children: t.autoLaunchSources }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: SP_JSX.jsx(SettingMark, { on: sourceBehavior.autoLaunch }) })] }) }), SP_JSX.jsx("div", { style: { margin: "8px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }, children: t.closeSourcesOnSwitchDescription }), SP_JSX.jsx(DFL.DialogButton, { className: "amToggle", style: { ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }, onClick: () => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch }), children: SP_JSX.jsxs("span", { style: { ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }, children: [SP_JSX.jsx("span", { children: t.closeSourcesOnSwitch }), SP_JSX.jsx("span", { style: settingsCheckStyle, children: SP_JSX.jsx(SettingMark, { on: sourceBehavior.closeOnSwitch }) })] }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx(LocalMusicSettingsPanel, { selectedService: props.enabledAppKeys[0] ?? "localMusic" }), SP_JSX.jsx(YouTubeMusicSettingsPanel, { selectedService: props.enabledAppKeys[0] ?? "localMusic" }), SP_JSX.jsx(FanartSettingsPanel, {}), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx("div", { style: { ...settingsGroupLabelStyle, marginBottom: "6px" }, children: t.settingsRecovery }), SP_JSX.jsx("div", { style: {
+                            width: "100%",
+                            marginBottom: "6px",
+                            color: "var(--mix-hint, rgba(255,255,255,0.62))",
+                            fontSize: "0.82em",
+                            lineHeight: 1.35,
+                        }, children: t.restartServicesDescription }), SP_JSX.jsx(DFL.DialogButton, { style: wideButtonStyle, disabled: restartingServices, onClick: () => void restartPluginServices$1(), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx(FaSyncAlt, { className: restartingServices ? "npRestartSpin" : undefined }), SP_JSX.jsx("span", { children: restartingServices ? t.restartServicesInProgress : t.restartServices })] }) }), SP_JSX.jsx("div", { style: { width: "100%", margin: "12px 0 6px", color: "var(--mix-hint, rgba(255,255,255,0.62))", fontSize: "0.82em", lineHeight: 1.35 }, children: t.diagnosticLogDescription }), SP_JSX.jsx(DFL.DialogButton, { style: wideButtonStyle, disabled: exportingDiagnostics, onClick: () => void exportDiagnostics(), children: SP_JSX.jsxs("span", { style: settingsButtonContentStyle, children: [SP_JSX.jsx(FaFileAlt, {}), SP_JSX.jsx("span", { children: t.exportDiagnosticLog })] }) }), SP_JSX.jsx("div", { style: { height: "12px" } }), SP_JSX.jsx(UpdateSettingsPanel, { titleStyle: { ...settingsGroupLabelStyle, marginBottom: "6px" }, buttonStyle: { ...wideButtonStyle, marginBottom: "6px" }, contentStyle: settingsButtonContentStyle }), SP_JSX.jsxs("div", { style: { width: "100%", margin: "14px 0 0", color: "var(--mix-hint, rgba(255,255,255,0.52))", fontSize: "0.78em", lineHeight: 1.35, textAlign: "center" }, children: [PLUGIN_DISPLAY_NAME, " \u00B7 ", PLUGIN_VOLUME, SP_JSX.jsx("br", {}), PLUGIN_CREDITS] }), SP_JSX.jsx("style", { children: `
               @keyframes npRestartSpin { to { transform: rotate(360deg); } }
               .npRestartSpin { animation: npRestartSpin .8s linear infinite; }
-            ` })] }) }) }) })] }));
+            ` })] })] }));
+}
+// The settings column: inside its own panel section as a page, or plainly as a peer tab.
+function SettingsShell({ embedded, children }) {
+    const column = SP_JSX.jsx("div", { style: { ...centeredColumnStyle, overflow: "visible" }, children: children });
+    if (embedded)
+        return column;
+    return (SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: qamCenterRowStyle, children: column }) }) }));
 }
 function Content() {
     const t = useTranslations();
-    const [showSettings, setShowSettings] = SP_REACT.useState(false);
+    const [tab, setTab] = SP_REACT.useState("speedDial");
     const [localAlbumRequest, setLocalAlbumRequest] = SP_REACT.useState(null);
     const [enabledAppKeys, setEnabledAppKeys] = SP_REACT.useState(loadEnabledAppKeys);
     const [activeServiceReady, setActiveServiceReady] = SP_REACT.useState(false);
@@ -44104,7 +44363,6 @@ function Content() {
     }, [activeServiceKey, activeServiceReady]);
     const mediaKey = `${current?.id ?? ""}|${current?.title ?? ""}|${current?.artist ?? ""}|${current?.album ?? ""}`;
     const stableMediaKey = mediaKey;
-    const localCoverActive = (activeServiceKey === "localMusic" || activeServiceKey === "youtubeMusic") && Boolean(current?.title);
     async function refresh() {
         if (refreshingRef.current)
             return;
@@ -44531,15 +44789,6 @@ function Content() {
                 window.clearTimeout(volumeCommitTimerRef.current);
         };
     }, []);
-    function handleSettingsBack() {
-        setShowSettings(false);
-        setLoading(true);
-        setMediaVisible(false);
-        window.setTimeout(() => {
-            void refresh();
-            setMediaVisible(true);
-        }, 0);
-    }
     SP_REACT.useEffect(() => {
         // Keep the current media fully visible while the next artwork is preloaded.
         // Toggling opacity here caused repeated flashes as metadata and cover
@@ -44726,21 +44975,63 @@ function Content() {
     };
     const signIn = async () => {
         await startYouTubeMusicSignIn();
-        setShowSettings(true);
+        setTab("settings");
     };
-    if (showSettings) {
-        return (SP_JSX.jsx(SettingsView, { enabledAppKeys: enabledAppKeys, coverSource: coverSource, fullscreenEffect: fullscreenEffect, onBack: handleSettingsBack, onSelectCoverSource: selectCoverSource, onSelectFullscreenEffect: selectFullscreenEffect, onToggleApp: toggleEnabledApp }));
-    }
-    const actions = [
-        ...(ytmActive ? [
-            { key: "search", icon: SP_JSX.jsx(FiSearch, {}), label: ytT.search, onActivate: () => openYtView("search") },
-            ...(visible.library ? [{ key: "library", icon: SP_JSX.jsx(FiBookOpen, {}), label: ytT.library, onActivate: () => openYtView("library") }] : []),
-            ...(visible.podcasts ? [{ key: "podcasts", icon: SP_JSX.jsx(FiRadio, {}), label: ytT.podcasts, onActivate: () => openYtView("podcasts") }] : []),
-        ] : []),
-        { key: "fullscreen", icon: SP_JSX.jsx(FiMaximize2, {}), label: ytT.fullscreen, onActivate: navigateToFullscreen },
-        { key: "settings", icon: SP_JSX.jsx(FiSettings, {}), label: ytT.settings, onActivate: () => setShowSettings(true) },
-    ];
     const externalApps = enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic");
+    // The peer tab bar (Core 3.4.8): every view switches in place, Settings included.
+    const tabs = ytmActive ? [
+        { key: "speedDial", icon: SP_JSX.jsx(FiGrid, {}), label: getTranslations("speedDial").title },
+        { key: "search", icon: SP_JSX.jsx(FiSearch, {}), label: ytT.search },
+        { key: "library", icon: SP_JSX.jsx(FiBookOpen, {}), label: ytT.library },
+        { key: "podcasts", icon: SP_JSX.jsx(FiRadio, {}), label: ytT.podcasts },
+        { key: "settings", icon: SP_JSX.jsx(FiSettings, {}), label: ytT.settings },
+    ] : activeServiceKey === "localMusic" ? [
+        { key: "library", icon: SP_JSX.jsx(FiBookOpen, {}), label: ytT.library },
+        { key: "settings", icon: SP_JSX.jsx(FiSettings, {}), label: ytT.settings },
+    ] : [
+        ...externalApps.map((app) => { const Icon = app.Icon; return { key: "app", icon: SP_JSX.jsx(Icon, {}), label: appProgramLabel(app) }; }),
+        { key: "settings", icon: SP_JSX.jsx(FiSettings, {}), label: ytT.settings },
+    ];
+    const shownTab = tabs.some((entry) => entry.key === tab) ? tab : tabs[0]?.key ?? "settings";
+    const selectTab = (key) => {
+        setYtView(null);
+        setTab(key);
+    };
+    // The cover: YouTube Music opens the full-screen page; Your Music its album (Y: the
+    // full-screen page); with nothing playing it resumes the last song.
+    const coverAction = ytmActive
+        ? { onCover: navigateToYouTubeMusicBigPicture, label: qT.fullScreen }
+        : activeServiceKey === "localMusic"
+            ? hasTrack
+                ? { onCover: () => void openCurrentLocalAlbum(), label: qT.openAlbum, onSecondary: navigateToLocalMusicBigPicture, secondaryLabel: qT.fullScreen }
+                : { onCover: lastPlayed ? resumeLast : navigateToLocalMusicBigPicture, label: lastPlayed ? qT.resume : qT.fullScreen, onSecondary: navigateToLocalMusicBigPicture, secondaryLabel: qT.fullScreen }
+            : lastPlayed && !hasTrack ? { onCover: resumeLast, label: qT.resume } : null;
+    const canSeek = hasTrack && isLocalMusicActive;
+    const trackLength = hasTrack ? Number(current?.length || 0) : resumeTimes.length;
+    const tabBody = () => {
+        if (shownTab === "settings") {
+            return (SP_JSX.jsx(SettingsView, { embedded: true, enabledAppKeys: enabledAppKeys, coverSource: coverSource, fullscreenEffect: fullscreenEffect, onBack: () => selectTab(tabs[0]?.key ?? "settings"), onSelectCoverSource: selectCoverSource, onSelectFullscreenEffect: selectFullscreenEffect, onToggleApp: toggleEnabledApp }));
+        }
+        if (shownTab === "app") {
+            return (SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: externalApps.map((app) => {
+                    const Icon = app.Icon;
+                    return (SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(Icon, {}), chevron: false, label: formatOpenAppLabel(activeAppRunning ? t.closeApp : t.openApp, appProgramLabel(app)), onActivate: () => { if (!busy)
+                            void (activeAppRunning ? closeMusicApp$1(app) : openMusicApp(app)); } }, app.key));
+                }) }));
+        }
+        if (activeServiceKey === "localMusic") {
+            return SP_JSX.jsx(LocalMusicBrowser, { openAlbumRequest: localAlbumRequest, onOpenBigPicture: navigateToLocalMusicBigPicture });
+        }
+        if (!ytmActive)
+            return null;
+        const notice = signedOut ? (SP_JSX.jsx("div", { style: { marginBottom: u(12) }, children: SP_JSX.jsx(SignInNotice, { state: authState, expiredText: qT.signInExpired, signedOutText: qT.signedOut, buttonText: qT.signIn, onSignIn: () => void signIn() }) })) : null;
+        if (shownTab === "speedDial") {
+            return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [notice, ytView ? (SP_JSX.jsx(YouTubeMusicQamView, { view: ytView, onBack: closeYtView, signedOut: signedOut })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(SpeedDialGrid, { variant: "qam", signedOut: signedOut, onOpenFull: navigateToYouTubeMusicBigPicture }), SP_JSX.jsx(CoreLabel, { style: { margin: `${u(20)} 0 ${u(8)}` }, children: qT.browse }), SP_JSX.jsx(YouTubeMusicQamRows, { onOpen: openYtView, signedOut: signedOut })] }))] }));
+        }
+        const view = shownTab;
+        const needsAccount = view === "library" ? !visible.library : view === "podcasts" ? !visible.podcasts : false;
+        return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [notice, needsAccount ? null : SP_JSX.jsx(YouTubeMusicQamView, { view: view, embedded: true, onBack: () => selectTab("speedDial"), signedOut: signedOut }, view)] }));
+    };
     return (SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: `
         @keyframes npQamHaloSpin {
           from { transform: translate3d(-50%, -50%, 0) rotate(0deg); }
@@ -44754,18 +45045,48 @@ function Content() {
         .npQamGlowVeilTop { position: fixed; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(180deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.88) 42%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0) 100%); }
         .npQamGlowVeilBottom { position: absolute; left: -32px; right: -32px; bottom: -220px; min-height: 420px; background: linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0.48) 62px, rgba(0,0,0,0.9) 132px, #000 210px, #000 100%); }
         .npQamRoot { --amu: 0.62px; }
-      ` }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { ref: qamRootRef, className: `npQamRoot${coreClass}`, style: { position: "relative", width: "100%", boxSizing: "border-box", ...coreVars, ["--np-accent"]: qamThemed ? THEME_ACCENT : accentForKey(enabledAppKeys[0]) }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), coreClass ? null : SP_JSX.jsx(QamGlowLayer, { artUrl: coverUrl || coverUrlRef.current, playing: isPlaying, bottomFadeTop: bottomGlowFadeTop }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }, children: [SP_JSX.jsxs("div", { style: { ...mediaTransitionStyle, display: "flex", flexDirection: "column", gap: u(18) }, children: [SP_JSX.jsx(NowPlayingBlock, { cover: hasTrack ? (coverUrl || (coverResolving ? "" : coverUrlRef.current)) : (lastPlayed?.image || ""), label: hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : "\u00a0", title: hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed), artist: hasTrack ? (current?.artist?.trim() ? current.artist : "") : (lastPlayed?.artist || ""), album: hasTrack ? (current?.album?.trim() ? current.album : "") : (lastPlayed?.album || ""), onCover: hasTrack ? (localCoverActive && activeServiceKey === "localMusic" ? () => void openCurrentLocalAlbum() : undefined) : (lastPlayed ? resumeLast : undefined) }), SP_JSX.jsx(ThinProgress, { position: hasTrack ? Number(current?.position || 0) : resumeTimes.position, length: hasTrack ? Number(current?.length || 0) : resumeTimes.length, playing: hasTrack && isPlaying, sampledAt: snapshotAt, rate: hasTrack && isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1 }), SP_JSX.jsx(ControlRow, { playing: hasTrack && isPlaying, shuffleActive: hasTrack && isShuffleActive, repeatMode: hasTrack ? repeatMode : "None", canPrevious: hasTrack && !controlsDisabled && Boolean(current?.canPrevious), canNext: hasTrack && !controlsDisabled && Boolean(current?.canNext), canPlay: hasTrack ? !controlsDisabled && Boolean(current) : Boolean(lastPlayed), canShuffle: hasTrack && !controlsDisabled && Boolean(current?.canShuffle), canRepeat: hasTrack && !controlsDisabled && Boolean(current?.canRepeat), onShuffle: () => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive }))), onPrevious: () => void runAction(() => previousAction()), onPlayPause: () => {
+      ` }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { ref: qamRootRef, className: `npQamRoot${coreClass}`, style: { position: "relative", width: "100%", boxSizing: "border-box", ...coreVars, ["--np-accent"]: qamThemed ? THEME_ACCENT : accentForKey(enabledAppKeys[0]) }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), coreClass ? null : SP_JSX.jsx(QamGlowLayer, { artUrl: coverUrl || coverUrlRef.current, playing: isPlaying, bottomFadeTop: bottomGlowFadeTop }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }, children: [SP_JSX.jsx("div", { style: mediaTransitionStyle, children: SP_JSX.jsx(NowPlayingHero, { cover: hasTrack ? (coverUrl || (coverResolving ? "" : coverUrlRef.current)) : (lastPlayed?.image || ""), label: hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : " ", title: hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed), subtitle: (hasTrack ? [current?.artist, current?.album] : [lastPlayed?.artist, lastPlayed?.album]).filter((part) => part && String(part).trim()).join(" · "), playing: hasTrack && isPlaying, artWidth: "min(74%, 34vh)", minHeight: "55vh", titleSize: 23, padding: 20, onCover: coverAction?.onCover, coverActionLabel: coverAction?.label, onCoverSecondary: coverAction?.onSecondary, coverSecondaryLabel: coverAction?.secondaryLabel, progress: {
+                                            position: hasTrack ? Number(current?.position || 0) : resumeTimes.position,
+                                            length: trackLength,
+                                            playing: hasTrack && isPlaying,
+                                            sampledAt: snapshotAt,
+                                            rate: hasTrack && isLocalMusicActive ? localAudioPlayer.getSnapshot().playbackRate : 1,
+                                            onSeek: canSeek ? (direction) => localAudioPlayer.seekBy(direction * 10000) : undefined,
+                                            onSeekTo: canSeek ? (ratio) => localAudioPlayer.seek(ratio * trackLength) : undefined,
+                                            label: qT.nowPlaying,
+                                        }, controls: {
+                                            playing: hasTrack && isPlaying,
+                                            shuffleActive: hasTrack && isShuffleActive,
+                                            repeatMode: hasTrack ? repeatMode : "None",
+                                            canPrevious: hasTrack && !controlsDisabled && Boolean(current?.canPrevious),
+                                            canNext: hasTrack && !controlsDisabled && Boolean(current?.canNext),
+                                            canPlay: hasTrack ? !controlsDisabled && Boolean(current) : Boolean(lastPlayed),
+                                            canShuffle: hasTrack && !controlsDisabled && Boolean(current?.canShuffle),
+                                            canRepeat: hasTrack && !controlsDisabled && Boolean(current?.canRepeat),
+                                            onShuffle: () => void runAction(() => shuffleAction(), () => patchCurrentPlayer((player) => ({ ...player, shuffleActive: !player.shuffleActive }))),
+                                            onPrevious: () => void runAction(() => previousAction()),
+                                            onPlayPause: () => {
                                                 if (!hasTrack) {
                                                     resumeLast();
                                                     return;
                                                 }
                                                 void runAction(() => playPauseAction(), () => patchCurrentPlayer((player) => ({ ...player, status: player.status === "Playing" ? "Paused" : "Playing" })));
-                                            }, onNext: () => void runAction(() => nextAction()), onRepeat: () => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" }))), labels: { shuffle: ytT.shuffle, previous: qT.previous, playPause: hasTrack ? qT.playPause : qT.resume, next: qT.next, repeat: ytT.repeat } }), SP_JSX.jsx(SlimVolume, { wrapperRef: volumeWrapperRef, value: appVolume, enabled: Boolean(current) && volumeReady, label: t.volume, onStep: (direction) => nudgeAppVolume(direction), onSet: changeAppVolume })] }), snapshot.players.length > 1 ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(6), marginTop: u(14) }, children: [SP_JSX.jsx(CoreLabel, { children: qT.players }), snapshot.players.map((player) => (SP_JSX.jsx(CoreRow, { chevron: false, label: player.name, right: player.id === snapshot.selectedPlayer ? SP_JSX.jsx("span", { style: { color: CORE.crimsonText }, children: "●" }) : undefined, onActivate: () => { if (!busy)
-                                                void runAction(async () => { await setMediaPlayer(player.id); }); } }, player.id)))] })) : null, SP_JSX.jsx("div", { style: { marginTop: u(6) }, children: SP_JSX.jsx(ActionRow, { items: actions }) }), ytmActive ? (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%", marginTop: u(10) }, children: [signedOut ? (SP_JSX.jsx("div", { style: { marginBottom: u(12) }, children: SP_JSX.jsx(SignInNotice, { state: authState, expiredText: qT.signInExpired, signedOutText: qT.signedOut, buttonText: qT.signIn, onSignIn: () => void signIn() }) })) : null, ytView ? (SP_JSX.jsx(YouTubeMusicQamView, { view: ytView, onBack: closeYtView, signedOut: signedOut })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(SpeedDialGrid, { variant: "qam", signedOut: signedOut, onOpenFull: navigateToYouTubeMusicBigPicture }), SP_JSX.jsx(CoreLabel, { style: { margin: `${u(24)} 0 ${u(8)}` }, children: "YouTube Music" }), SP_JSX.jsx(YouTubeMusicQamRows, { onOpen: openYtView, signedOut: signedOut }), SP_JSX.jsx("div", { style: { height: u(8) } }), SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiTv, {}), label: ytT.bigPicture, right: qT.fullView, onActivate: navigateToYouTubeMusicBigPicture })] }))] })) : null, activeServiceKey === "localMusic" ? (SP_JSX.jsx("div", { style: { marginTop: u(14) }, children: SP_JSX.jsx(LocalMusicBrowser, { openAlbumRequest: localAlbumRequest, onOpenBigPicture: navigateToLocalMusicBigPicture }) })) : null, externalApps.length > 0 ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8), marginTop: u(16) }, children: [SP_JSX.jsx(CoreLabel, { children: qT.otherSources }), externalApps.map((app) => {
-                                            const Icon = app.Icon;
-                                            return (SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(Icon, {}), chevron: false, label: formatOpenAppLabel(activeAppRunning ? t.closeApp : t.openApp, appProgramLabel(app)), onActivate: () => { if (!busy)
-                                                    void (activeAppRunning ? closeMusicApp$1(app) : openMusicApp(app)); } }, app.key));
-                                        })] })) : null] })] }) })] }));
+                                            },
+                                            onNext: () => void runAction(() => nextAction()),
+                                            onRepeat: () => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" }))),
+                                            playSize: 62,
+                                            iconSize: 22,
+                                            padding: 12,
+                                            labels: { shuffle: ytT.shuffle, previous: qT.previous, playPause: hasTrack ? qT.playPause : qT.resume, next: qT.next, repeat: ytT.repeat },
+                                        }, volume: {
+                                            wrapperRef: volumeWrapperRef,
+                                            value: appVolume,
+                                            enabled: Boolean(current) && volumeReady,
+                                            label: qT.musicVolume,
+                                            onStep: (direction) => nudgeAppVolume(direction),
+                                            onSet: changeAppVolume,
+                                        } }) }), snapshot.players.length > 1 ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(6), marginTop: u(14) }, children: [SP_JSX.jsx(CoreLabel, { children: qT.players }), snapshot.players.map((player) => (SP_JSX.jsx(CoreRow, { chevron: false, label: player.name, right: player.id === snapshot.selectedPlayer ? SP_JSX.jsx("span", { style: { color: CORE.crimsonText }, children: "●" }) : undefined, onActivate: () => { if (!busy)
+                                                void runAction(async () => { await setMediaPlayer(player.id); }); } }, player.id)))] })) : null, SP_JSX.jsx("div", { style: { marginTop: u(14) }, children: SP_JSX.jsx(PeerTabs, { tabs: tabs, current: shownTab, onSelect: selectTab }) }), SP_JSX.jsx("div", { style: { marginTop: u(12) }, children: tabBody() })] })] }) })] }));
 }
 function NowPlayingTitle() {
     const [key, setKey] = SP_REACT.useState(loadEnabledAppKeys()[0]);
@@ -44870,6 +45191,8 @@ function startLastPlayedTracking() {
                 return;
             lastKey = key;
             rememberLastPlayed(safeStorage(), { ...state.track, duration_ms: length });
+            // Search's Recent music (newest first, per source).
+            rememberRecentTrack(safeStorage(), { ...state.track, duration_ms: length });
         }
         catch { /* storage unavailable */ }
     });

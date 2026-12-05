@@ -12,7 +12,7 @@ const SPEAKER_LABELS = ["FL", "FR", "C", "LFE", "SL", "SR", "BL", "BR"];
 // Single shared "Upmix surround" card (used once in the settings, not per source).
 // Expands to a 5.1 / 7.1 selector and per-speaker volumes. Applies to the
 // in-browser player (Your Music + YouTube Music).
-export function SurroundUpmixControls({ accent = "var(--np-accent, var(--mix-accent, #D7263D))", cardStyle }: { accent?: string; cardStyle?: CSSProperties }) {
+export function SurroundUpmixControls({ accent = "var(--np-accent, var(--mix-accent, #E0314A))", cardStyle }: { accent?: string; cardStyle?: CSSProperties }) {
   const t = useMemo(() => getTranslations("core"), []);
   const [mode, setMode] = useState<"off" | "5.1" | "7.1">(() => localAudioPlayer.getSurroundMode());
   const [expanded, setExpanded] = useState(false);

@@ -22,12 +22,12 @@ test("the window event keeps the nowPlaying prefix", () => {
   assert.match(SPEED_DIAL_EVENT, /^nowPlaying:/);
 });
 
-test("grids: 3 by 3 pages, up to 3 pages, in Quick Access and in the full view", () => {
-  assert.deepEqual([COMPACT_COLUMNS, COMPACT_ROWS, COMPACT_PAGES], [3, 3, 3]);
-  assert.deepEqual([FULL_COLUMNS, FULL_ROWS, FULL_PAGES], [3, 3, 3]);
-  const items = Array.from({ length: 30 }, (_, index) => tile("album", `MPRE${index}`));
-  assert.equal(compactItems(items).length, 27);
-  assert.equal(fullItems(items).length, 27);
+test("grids: Speed dial stays secondary: 3 by 2 in Quick Access, roomy 5 by 2 on the full-screen page, up to 3 pages", () => {
+  assert.deepEqual([COMPACT_COLUMNS, COMPACT_ROWS, COMPACT_PAGES], [3, 2, 3]);
+  assert.deepEqual([FULL_COLUMNS, FULL_ROWS, FULL_PAGES], [5, 2, 3]);
+  const items = Array.from({ length: 40 }, (_, index) => tile("album", `MPRE${index}`));
+  assert.equal(compactItems(items).length, 18);
+  assert.equal(fullItems(items).length, 30);
   assert.equal(compactItems(items.slice(0, 3)).length, 3);
 });
 
@@ -81,10 +81,10 @@ test("the grid shows only for YouTube Music, uses the Core palette and never gol
   const panel = readFileSync(new URL("../src/speedDialPanel.tsx", import.meta.url), "utf8");
   const index = readFileSync(new URL("../src/index.tsx", import.meta.url), "utf8");
   assert.match(index, /const ytmActive = activeServiceKey === "youtubeMusic";/);
-  assert.match(index, /\{ytmActive \? \([\s\S]*?<SpeedDialGrid variant="qam" signedOut=\{signedOut\}/);
-  assert.match(index, /homeTop=\{\(signedOut\) => <SpeedDialGrid variant="full" signedOut=\{signedOut\}/);
-  // Tiles: square, name over a dark gradient in two lines, focus a lift with a crimson bar, no ring.
-  assert.match(panel, /aspect-ratio:1\/1/);
+  assert.match(index, /if \(!ytmActive\) return null;[\s\S]*?<SpeedDialGrid variant="qam" signedOut=\{signedOut\}/);
+  assert.match(index, /speedDial=\{\(signedOut\) => <SpeedDialGrid variant="full" signedOut=\{signedOut\}/);
+  // Tiles: square with 10 px corners, name over a dark gradient in two lines, focus a lift with a crimson bar, no ring.
+  assert.match(panel, /aspect-ratio:1\/1;overflow:hidden;border-radius:\$\{CORE_RADII\.art\}px/);
   assert.match(panel, /-webkit-line-clamp:2/);
   assert.doesNotMatch(panel, /box-shadow:0 0 0 2px/);
   assert.match(panel, /CORE\.crimson\b/);

@@ -270,3 +270,36 @@ export function rememberSearch(storage: StorageLike | undefined, query: string):
   try { storage?.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
   return next;
 }
+
+// ---- Recent music (Search shows it before anything is typed) ----
+// The songs the in-plugin player started, newest first, per source, under the nowPlaying
+// prefix. Kept on this PC only; never the queue.
+
+export const RECENT_TRACKS_PREFIX = "nowPlaying.recentTracks.";
+export const RECENT_TRACKS_MAX = 12;
+
+export function recallRecentTracks(storage: StorageLike | undefined, sourceKey: string): LastPlayed[] {
+  if (!storage) return [];
+  try {
+    const raw = JSON.parse(String(storage.getItem(RECENT_TRACKS_PREFIX + sourceKey) || "[]"));
+    if (!Array.isArray(raw)) return [];
+    const out: LastPlayed[] = [];
+    for (const entry of raw) {
+      const record = entry && typeof entry === "object" ? lastPlayedFrom(entry.track) : null;
+      if (record && record.sourceKey === sourceKey && !out.some((seen) => seen.id === record.id)) out.push(record);
+      if (out.length >= RECENT_TRACKS_MAX) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function rememberRecentTrack(storage: StorageLike | undefined, track: any): LastPlayed[] {
+  const record = lastPlayedFrom(track);
+  if (!record) return [];
+  const before = recallRecentTracks(storage, record.sourceKey);
+  const next = [record, ...before.filter((entry) => entry.id !== record.id)].slice(0, RECENT_TRACKS_MAX);
+  try { storage?.setItem(RECENT_TRACKS_PREFIX + record.sourceKey, JSON.stringify(next)); } catch { /* storage full or gone */ }
+  return next;
+}

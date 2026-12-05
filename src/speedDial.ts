@@ -29,13 +29,14 @@ export type SpeedDialSource = "" | "speed_dial" | "history" | "cached";
 // expired: YouTube answered as nobody although a sign-in is stored.
 export type SpeedDialResult = { items: SpeedDialItem[]; reason: SpeedDialReason; title: string; source: SpeedDialSource; fetchedAt: number; expired: boolean };
 
-// Quick Access and the full view both show the dial as an app-style 3 x 3 grid of
-// square tiles, paged (L1 / R1 in Quick Access, page dots in the full view), up to 3 pages.
+// Speed dial is secondary to Now Playing (Core 3.4.8): Quick Access shows a 3 x 2 grid of
+// square tiles under the player, paged with L1 / R1; the full-screen page shows roomy 5 x 2
+// pages (page dots). Up to 3 pages in both.
 export const COMPACT_COLUMNS = 3;
-export const COMPACT_ROWS = 3;
+export const COMPACT_ROWS = 2;
 export const COMPACT_PAGES = 3;
-export const FULL_COLUMNS = 3;
-export const FULL_ROWS = 3;
+export const FULL_COLUMNS = 5;
+export const FULL_ROWS = 2;
 export const FULL_PAGES = 3;
 
 // Window event: the grid in Quick Access and the one in the full view stay in step.

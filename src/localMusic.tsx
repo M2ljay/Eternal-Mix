@@ -48,7 +48,7 @@ function keyboardOnTopSelectors(): string {
 }
 
 // Your Music has no brand colour: Core's crimson in every theme (gold is retired).
-const LOCAL_ACCENT = "var(--mix-accent, #D7263D)";
+const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
 const COVER_CACHE = new Map<string, string>();
 const ARTIST_PROFILE_CACHE = new Map<string, string>();
 
@@ -282,8 +282,8 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }: {
         .npLocalPicker button.npLocalPickerGo{position:relative!important;width:84px!important;min-width:84px!important;max-width:84px!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo>span{position:static!important;width:100%!important;height:100%!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo span.npLocalPickerGoLabel{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;pointer-events:none!important}
-        .npLocalPicker button.npLocalPickerConfirm{color:#fff!important;background:#D7263D!important;border:1px solid #D7263D!important;box-shadow:none!important}
-        .npLocalPicker button.npLocalPickerConfirm:hover,.npLocalPicker button.npLocalPickerConfirm:focus,.npLocalPicker button.npLocalPickerConfirm.gpfocus{background:#D7263D!important;border-color:#FFFFFF!important;box-shadow:0 0 0 2px #FFFFFF!important}
+        .npLocalPicker button.npLocalPickerConfirm{color:#fff!important;background:#E0314A!important;border:1px solid #E0314A!important;box-shadow:none!important}
+        .npLocalPicker button.npLocalPickerConfirm:hover,.npLocalPicker button.npLocalPickerConfirm:focus,.npLocalPicker button.npLocalPickerConfirm.gpfocus{background:#E0314A!important;border-color:#FFFFFF!important;box-shadow:0 0 0 2px #FFFFFF!important}
       `}</style>
       <style>{CORE_ROOT_CSS}</style>
       <Focusable className={`npLocalPicker${coreClass}`} flow-children="vertical" style={{ ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }}>
@@ -598,10 +598,10 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
         .npLocalSettingsPanel button>span{justify-content:flex-start!important;font-size:1em!important}
         .npLocalSettingsPanel button.npLocalRemoveFolderButton>span{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
         .npLocalSettingsPanel button.npLocalRemoveFolderButton svg{margin:0!important}
-        ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.28),0 0 18px rgba(215,38,61,.15))!important}`}
+        ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.28),0 0 18px rgba(224,49,74,.15))!important}`}
       `}</style>
       <div style={{ marginTop: 14, padding: "0 4px", fontSize: ".72em", fontWeight: 700, opacity: .64 }}>{t.yourMusic}</div>
-      <div style={{ marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(215,38,61,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(215,38,61,.13), rgba(0,0,0,.22)))" }}>
+      <div style={{ marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }}>
         <p style={{ margin: "0 0 8px", fontSize: ".72em", lineHeight: 1.42, opacity: .74 }}>{t.settingsDescription}</p>
         <p style={{ margin: "0 0 10px", fontSize: ".66em", lineHeight: 1.38, opacity: .54 }}>{t.formats}</p>
         <DialogButton className="npLocalSettingsButton" style={{ width: "100%", minWidth: "100%", height: 38, padding: 0 }} disabled={busy} onClick={() => void chooseFolder()}>
@@ -691,7 +691,7 @@ function LocalItemRow({ item, onActivate }: { item: any; onActivate: () => void 
   );
 }
 
-export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequest, onOpenBigPicture }: { openAlbumRequest?: LocalAlbumRequest | null; onOpenBigPicture: () => void }) {
+export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequest }: { openAlbumRequest?: LocalAlbumRequest | null; onOpenBigPicture?: () => void }) {
   const t = useLocalTranslations();
   const themed = useQamThemeMatch();
   const [tab, setTab] = useState<BrowserTab>("home");
@@ -792,7 +792,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
     return <>
       <DialogButton className="npLocalMinimalButton" style={{ ...qamButton, marginTop: 18 }} onClick={goBack}><span style={{ display: "flex", gap: 7, alignItems: "center", justifyContent: "center", fontSize: ".8em" }}><FaArrowLeft /> {t.back}</span></DialogButton>
       <div style={{ height: 8 }} />
-      <div style={{ display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(215,38,61,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(215,38,61,.20))" }}><LocalArtwork item={item} size={70} round={detail?.kind === "artist"} /><div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}><strong>{item?.name}</strong><span style={{ marginTop: 4, fontSize: ".7em", opacity: .58 }}>{artistText(item)}</span></div></div>
+      <div style={{ display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(224,49,74,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.20))" }}><LocalArtwork item={item} size={70} round={detail?.kind === "artist"} /><div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}><strong>{item?.name}</strong><span style={{ marginTop: 4, fontSize: ".7em", opacity: .58 }}>{artistText(item)}</span></div></div>
       {detail?.kind === "album" && albumArtist?.id ? <><div style={{ height: 7 }} /><DialogButton style={qamButton} onClick={() => void openDetail({ ...albumArtist, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaUser /> {t.artist}</span></DialogButton></> : null}
       {detail?.kind === "artist" && albums.length ? <><div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.albums}</div>{albums.map((album: any) => <LocalItemRow key={album.id} item={album} onActivate={() => void openDetail(album)} />)}</> : null}
       <div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.tracks}</div>
@@ -870,12 +870,11 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
     <style>{`
       .npLocalSpin{animation:npLocalSpin 1s linear infinite}@keyframes npLocalSpin{to{transform:rotate(360deg)}}
       ${themed ? "" : `.npLocalMinimalButton,.npLocalMinimalButton *{color:#fff!important}`}
-      ${themed ? "" : `.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.11))!important;border-color:var(--mix-line, rgba(255,255,255,.19))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.24),0 0 18px rgba(215,38,61,.14))!important}`}
+      ${themed ? "" : `.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.11))!important;border-color:var(--mix-line, rgba(255,255,255,.19))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.24),0 0 18px rgba(224,49,74,.14))!important}`}
       .npLocalSettingsButton,.npLocalSettingsButton *{text-align:left!important}
     `}</style>
-    <div aria-hidden="true" style={{ height: 2, margin: "2px 4px 4px", borderRadius: 999, background: themed ? THEME_DIVIDER : "var(--mix-divider, linear-gradient(90deg,transparent,rgba(215,38,61,.68),transparent))", boxShadow: themed ? "none" : "var(--mix-shadow, 0 0 14px rgba(215,38,61,.24))" }} />
-    <DialogButton className="npLocalMinimalButton" style={{ ...qamButton, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }} onClick={onOpenBigPicture}><span style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "center", fontSize: ".76em", fontWeight: 430 }}><FaExpandArrowsAlt size={12} /> {t.bigPicture}</span></DialogButton>
-    <div style={{ height: 7 }} />
+    <div aria-hidden="true" style={{ height: 2, margin: "2px 4px 4px", borderRadius: 999, background: themed ? THEME_DIVIDER : "var(--mix-divider, linear-gradient(90deg,transparent,rgba(224,49,74,.68),transparent))", boxShadow: themed ? "none" : "var(--mix-shadow, 0 0 14px rgba(224,49,74,.24))" }} />
+    {/* Core 3.4.8: no Big Picture button in the panel; the player's cover opens the full-screen page. */}
     <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 6 }}>
       {(["home", "library", "search", "queue"] as BrowserTab[]).map((key) => <DialogButton key={key} style={{ width: "100%", minWidth: 0, height: 32, minHeight: 32, padding: 0, opacity: tab === key && !detail ? 1 : .58 }} onClick={() => {
         setDetail(null); setDetailData(null); setHistory([]);
@@ -1199,7 +1198,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings 
 
             <DialogButton className="npLocalMinimalButton" aria-label={t.fullscreen} onClick={onOpenVisualizer} style={{ width: "100%", minWidth: 0, height: 46, minHeight: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }}><FaExpandArrowsAlt size={13} /> {t.fullscreen}</span></DialogButton>
 
-            <DialogButton className="npLocalMinimalButton" onClick={() => setQueueExpanded((value) => !value)} style={{ gridColumn: "1 / -1", width: "100%", minWidth: 0, height: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: queueExpanded ? "var(--mix-surface-2, rgba(215,38,61,.16))" : "var(--mix-surface, rgba(255,255,255,.025))", borderColor: queueExpanded ? "var(--mix-accent, rgba(255,255,255,.075))" : undefined }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }}><FaListOl size={12} /> {t.queue}</span></DialogButton>
+            <DialogButton className="npLocalMinimalButton" onClick={() => setQueueExpanded((value) => !value)} style={{ gridColumn: "1 / -1", width: "100%", minWidth: 0, height: 46, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: queueExpanded ? "var(--mix-surface-2, rgba(224,49,74,.16))" : "var(--mix-surface, rgba(255,255,255,.025))", borderColor: queueExpanded ? "var(--mix-accent, rgba(255,255,255,.075))" : undefined }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }}><FaListOl size={12} /> {t.queue}</span></DialogButton>
             <Focusable className="npLocalAppVolume" focusClassName="npLocalAppVolumeFocused" noFocusRing onActivate={() => undefined} onButtonDown={volumeButton} onKeyDown={volumeKey} role="slider" tabIndex={0} {...({ focusable: true } as any)} aria-label={t.volume} aria-valuemin={0} aria-valuemax={100} aria-valuenow={volume} style={{ gridColumn: "1 / -1", marginTop: 0 }}>
               <span>{t.volume}</span><input type="range" min={0} max={100} step={5} value={volume} tabIndex={-1} onChange={(event) => changeVolume(Number(event.currentTarget.value))} /><strong>{volume}%</strong>
             </Focusable>
@@ -1360,11 +1359,11 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings 
         ${keyboardOnTopSelectors()}{z-index:2147483647!important}
         .npLocalTvCard:focus,.npLocalTvCard.gpfocus,.npLocalTvTrack:focus,.npLocalTvTrack.gpfocus{transform:none!important}
         .npLocalTvCard{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important}
-        .npLocalCoverButton:focus,.npLocalCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(215,38,61,.58),0 24px 70px rgba(0,0,0,.42))!important}
+        .npLocalCoverButton:focus,.npLocalCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(224,49,74,.58),0 24px 70px rgba(0,0,0,.42))!important}
         .npLocalMinimalButton,.npLocalMinimalButton *{color:#fff!important}
-        .npLocalMinimalButton:hover,.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.34),0 0 20px rgba(215,38,61,.20))!important}
+        .npLocalMinimalButton:hover,.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.34),0 0 20px rgba(224,49,74,.20))!important}
         .npLocalAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;margin-top:14px;padding:8px 10px;border-radius:7px;border:1px solid transparent;background:var(--mix-surface, rgba(255,255,255,.045));outline:none;overflow:hidden}
-        .npLocalAppVolumeFocused,.npLocalAppVolume:focus-visible{border-color:var(--mix-line, rgba(215,38,61,.66));background:var(--mix-focus-bg, rgba(255,255,255,.045));box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.22),0 0 18px rgba(215,38,61,.18))}
+        .npLocalAppVolumeFocused,.npLocalAppVolume:focus-visible{border-color:var(--mix-line, rgba(224,49,74,.66));background:var(--mix-focus-bg, rgba(255,255,255,.045));box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.22),0 0 18px rgba(224,49,74,.18))}
         .npLocalAppVolume input[type=range]{min-width:0;width:100%;height:18px;margin:0;padding:0;accent-color:${LOCAL_ACCENT}}
         .npLocalAppVolume input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--mix-track, rgba(255,255,255,.18))}
         .npLocalAppVolume input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-4px;border-radius:999px}
@@ -1374,8 +1373,8 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings 
         .npLocalTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}
         .npLocalCustomTab,.npLocalCustomTab *{color:#fff!important}
         .npLocalCustomTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}
-        .npLocalCustomTab:hover,.npLocalCustomTab:focus,.npLocalCustomTab.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(215,38,61,.34),0 0 20px rgba(215,38,61,.20))!important}
-        .npLocalCustomTabActive{background:var(--mix-surface-2, rgba(215,38,61,.18))!important;border-color:var(--mix-accent, rgba(215,38,61,.48))!important}
+        .npLocalCustomTab:hover,.npLocalCustomTab:focus,.npLocalCustomTab.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.34),0 0 20px rgba(224,49,74,.20))!important}
+        .npLocalCustomTabActive{background:var(--mix-surface-2, rgba(224,49,74,.18))!important;border-color:var(--mix-accent, rgba(224,49,74,.48))!important}
         .npLocalTvScroll{position:absolute!important;inset:0!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
         .npLocalArtistHero{position:absolute;top:-18px;left:-56px;width:100vw;aspect-ratio:16/9;background-position:center top;background-size:cover;background-repeat:no-repeat;pointer-events:none;z-index:-1}
         .npLocalArtistHero>div{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 68%,rgba(0,0,0,.14)),linear-gradient(180deg,rgba(0,0,0,.02) 42%,rgba(0,0,0,.18) 62%,rgba(0,0,0,.78) 82%,#000 100%)}

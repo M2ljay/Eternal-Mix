@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { FaThumbtack } from "react-icons/fa";
 import * as python from "./python";
-import { CORE } from "./corePalette";
+import { CORE, CORE_RADII } from "./corePalette";
 import { coreChipCss, u } from "./coreParts";
 import { clampPage, dialPage, dialPageCount, focusSlotAfterPaging, pageLabel, stepPage } from "./qamModel";
 import { noteSpeedDialAnswer, SIGNED_IN_EVENT } from "./ytmAuth";
@@ -16,6 +16,9 @@ import { localAudioPlayer, podcastProgress } from "./localAudio";
 import { playYouTubeMusicCollection, playYouTubeMusicTracks } from "./youtubeMusic";
 import {
   COMPACT_COLUMNS,
+  COMPACT_ROWS,
+  FULL_COLUMNS,
+  FULL_ROWS,
   LISTEN_DEBOUNCE_MS,
   LISTEN_IDLE,
   LISTEN_MAX_AGE_S,
@@ -252,18 +255,20 @@ export async function playSpeedDialItem(item: SpeedDialItem): Promise<boolean> {
 // App-style tiles: square art (artists too), the name over a dark gradient at the
 // bottom (up to two lines), focus lifts the tile with a crimson bar, no ring.
 const TILE_CSS = [
-  `.npSpeedDialTile{position:relative;outline:none;cursor:pointer;min-width:0;aspect-ratio:1/1;overflow:hidden;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
+  `.npSpeedDialTile{position:relative;outline:none;cursor:pointer;min-width:0;aspect-ratio:1/1;overflow:hidden;border-radius:${CORE_RADII.art}px;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
   ".npSpeedDialTile img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}",
   ".npSpeedDialShade{position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.82) 100%);pointer-events:none}",
   `.npSpeedDialName{position:absolute;left:${u(10)};right:${u(8)};bottom:${u(9)};font-size:${u(15)};line-height:1.25;font-weight:600;color:${CORE.steel};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(0,0,0,.6)}`,
-  `.npSpeedDialBar{position:absolute;left:0;right:0;bottom:0;height:${u(4)};background:transparent}`,
+  `.npSpeedDialBar{position:absolute;left:30%;right:30%;bottom:${u(5)};height:3px;border-radius:2px;background:transparent}`,
   ".npSpeedDialTile:focus,.npSpeedDialTile.gpfocus{transform:translateY(-6%);box-shadow:0 10px 22px rgba(0,0,0,.6);filter:brightness(1.15);z-index:2}",
   `.npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialTile.gpfocus .npSpeedDialName{color:${CORE.white};font-weight:700;bottom:${u(12)}}`,
   `.npSpeedDialTile:focus .npSpeedDialBar,.npSpeedDialTile.gpfocus .npSpeedDialBar{background:${CORE.crimson}}`,
   ".npSpeedDialBusy{opacity:.5}",
-  // The full view's tiles are smaller (board: 13 units, 8 / 6 insets).
-  `.npSpeedDialFull .npSpeedDialName{font-size:${u(13)};left:${u(8)};right:${u(6)};bottom:${u(8)}}`,
-  `.npSpeedDialFull .npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialFull .npSpeedDialTile.gpfocus .npSpeedDialName{bottom:${u(11)}}`,
+  // The full-screen page's roomy cards: larger names.
+  `.npSpeedDialFull .npSpeedDialName{font-size:${u(18)};left:${u(14)};right:${u(12)};bottom:${u(14)}}`,
+  `.npSpeedDialFull .npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialFull .npSpeedDialTile.gpfocus .npSpeedDialName{bottom:${u(17)}}`,
+  // The Quick Access grid is secondary to the player: smaller names.
+  `.npSpeedDialCompact .npSpeedDialName{font-size:${u(13)};left:${u(8)};right:${u(6)};bottom:${u(8)}}`,
 ].join("\n");
 
 function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButtonDown }: {
@@ -316,7 +321,7 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
       {item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} /> : null}
       <div className="npSpeedDialShade" />
       {item.pinned ? (
-        <span aria-label={t.pinned} style={{ position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), background: CORE.gunmetal, color: CORE.steel }}>
+        <span aria-label={t.pinned} style={{ position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), borderRadius: "6px", background: CORE.gunmetal, color: CORE.steel }}>
           <FaThumbtack size="1em" style={{ fontSize: u(11) }} />
         </span>
       ) : null}
@@ -327,7 +332,8 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
 }
 
 /**
- * The Speed dial: an app-style 3 x 3 grid of square tiles in a gunmetal section, paged.
+ * The Speed dial: an app-style grid of square tiles (10 px corners) in a gunmetal card, paged
+ * (3 x 2 in Quick Access, 5 x 2 on the full-screen page).
  * `qam` pages with L1 / R1 and shows "L1 1 / 3 R1"; `full` (the full view, where L1 / R1
  * switch tabs) pages when right is pressed on the right-hand column (left on the left-hand
  * column goes back) and shows page dots. Tiles are keyed by their slot, so the focused tile
@@ -345,9 +351,11 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
   const full = variant === "full";
   const merged = visibleTiles(pinned, result, signedOut);
   const items = full ? fullItems(merged) : compactItems(merged);
-  const pages = dialPageCount(items.length);
+  const columns = full ? FULL_COLUMNS : COMPACT_COLUMNS;
+  const pageSize = columns * (full ? FULL_ROWS : COMPACT_ROWS);
+  const pages = dialPageCount(items.length, pageSize);
   const current = clampPage(page, pages);
-  const shown = dialPage(items, current);
+  const shown = dialPage(items, current, pageSize);
 
   // Once per session and view, after the backend's first answer: shown or why hidden.
   useEffect(() => {
@@ -370,7 +378,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
     if (pages <= 1) return false;
     const next = stepPage(current, delta, pages);
     setPage(next);
-    const slot = focusSlotAfterPaging(focusedSlot.current, dialPage(items, next).length);
+    const slot = focusSlotAfterPaging(focusedSlot.current, dialPage(items, next, pageSize).length);
     if (focusedSlot.current >= 0 && slot >= 0) {
       window.setTimeout(() => { try { tileRefs.current[slot]?.focus?.(); } catch { /* keep focus */ } }, 0);
     }
@@ -419,8 +427,8 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
   const edgeButtons = (slot: number) => (event: any) => {
     if (!full || pages <= 1) return;
     const button = event?.detail?.button;
-    const column = slot % COMPACT_COLUMNS;
-    const forward = button === GamepadButton.DIR_RIGHT && (column === COMPACT_COLUMNS - 1 || slot === shown.length - 1) && current < pages - 1;
+    const column = slot % columns;
+    const forward = button === GamepadButton.DIR_RIGHT && (column === columns - 1 || slot === shown.length - 1) && current < pages - 1;
     const back = button === GamepadButton.DIR_LEFT && column === 0 && current > 0;
     if (!forward && !back) return;
     event?.preventDefault?.();
@@ -441,7 +449,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
       {hint ? <span className="npSpeedDialHint" style={{ fontSize: u(12), color: CORE.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{hint}</span> : null}
       {pages > 1 ? (full ? (
         <span style={{ marginLeft: "auto", display: "flex", gap: u(6), alignItems: "center" }} aria-label={label}>
-          {Array.from({ length: pages }, (_, index) => <span key={index} onClick={() => setPage(index)} style={{ width: index === current ? u(18) : u(6), height: u(6), background: index === current ? CORE.crimson : CORE.gunmetalRaised, cursor: "pointer" }} />)}
+          {Array.from({ length: pages }, (_, index) => <span key={index} onClick={() => setPage(index)} style={{ width: index === current ? u(18) : u(6), height: u(6), borderRadius: "999px", background: index === current ? CORE.crimson : CORE.gunmetalRaised, cursor: "pointer" }} />)}
         </span>
       ) : (
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: u(8), fontSize: u(13), color: CORE.hint }}>
@@ -456,7 +464,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
   return (
     <div
       className={`npSpeedDial ${full ? "npSpeedDialFull" : "npSpeedDialCompact"}`}
-      style={{ width: "100%", boxSizing: "border-box", background: CORE.gunmetal, padding: full ? `${u(10)} ${u(16)} ${u(16)}` : `${u(10)} ${u(18)} ${u(18)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }}
+      style={{ width: "100%", boxSizing: "border-box", borderRadius: `${CORE_RADII.card}px`, background: CORE.gunmetal, padding: full ? `${u(14)} ${u(20)} ${u(20)}` : `${u(8)} ${u(14)} ${u(14)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }}
     >
       <style>{TILE_CSS}</style>
       <style>{coreChipCss(".npSpeedDialPadHint")}</style>
@@ -465,7 +473,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
         ref={gridRef}
         flow-children="grid"
         onButtonDown={gridButtons}
-        style={{ display: "grid", gridTemplateColumns: `repeat(${COMPACT_COLUMNS}, minmax(0, 1fr))`, gap: full ? u(10) : u(12), width: "100%" }}
+        style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: full ? u(18) : u(10), width: "100%" }}
       >
         {shown.map((item, slot) => (
           <SpeedDialTile

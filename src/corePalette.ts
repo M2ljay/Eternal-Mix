@@ -8,17 +8,24 @@ export const CORE = {
   black: "#000000",
   gunmetal: "#1A1D21",
   gunmetalRaised: "#2A2F36",
-  steel: "#C9D1D9",
+  // Mark IV: platinum (#D6DCE4) replaced the old steel for secondary text, marks and knobs.
+  steel: "#D6DCE4",
+  platinum: "#D6DCE4",
   hint: "#9AA4AE",
   white: "#FFFFFF",
   text: "#E6EAEE",
-  crimson: "#D7263D",
-  // Crimson words: #D7263D as text on black/gunmetal is under 4.5:1. Keep
+  // Core crimson (Mark IV, was #E0314A).
+  crimson: "#E0314A",
+  // Crimson words: #E0314A as text on gunmetal is under 4.5:1. Keep
   // `crimson` for fills, bars, dots and rings.
   crimsonText: "#EA5A68",
   green: "#6FA37F",
   amber: "#C98B4A",
 } as const;
+
+// Core's "middle ground" corners (Core 3.4.6+, px): cards and panels 10, buttons, rows and
+// tabs 9, cover art 10; toggles are pills.
+export const CORE_RADII = { card: 10, control: 9, art: 10 } as const;
 
 export const CORE_VARS = {
   "--mix-accent": CORE.crimson,
@@ -64,13 +71,13 @@ const ROOT = `.${CORE_ROOT_CLASS}${BOOST}`;
 const FOCUS = ":is(:hover,:focus,.gpfocus)";
 const LIFT = "transform:translateY(-2px)!important";
 
-// Steam's DialogButtons inside a Core view: raised gunmetal, steel text, square, no
+// Steam's DialogButtons inside a Core view: raised gunmetal, platinum text, 9 px corners, no
 // border; focused, a small lift and a crimson bar on the left
 // (never an outline ring). List rows (npMediaResultButton) are gunmetal like Core's rows.
 // A selected choice (amSelected) keeps the crimson bar on its raised fill. Cover-art
 // glows and blurred backdrops (`npCoreNoGlow`) are left out: Core has no glow backgrounds.
 export const CORE_ROOT_CSS = [
-  `${ROOT} .DialogButton{background:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}`,
+  `${ROOT} .DialogButton{background:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}`,
   `${ROOT} .DialogButton${FOCUS}{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5)!important;${LIFT}}`,
   `${ROOT} .DialogButton.amSelected{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;box-shadow:inset 3px 0 0 ${CORE.crimson}!important;opacity:1!important}`,
   `${ROOT} .DialogButton.amSelected${FOCUS}{box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5)!important;${LIFT}}`,
@@ -78,24 +85,26 @@ export const CORE_ROOT_CSS = [
   `${ROOT} .DialogButton.amChoice:not(.amSelected):not(:hover):not(:focus):not(.gpfocus){color:${CORE.hint}!important}`,
   `${ROOT} .DialogButton.npMediaResultButton{background:${CORE.gunmetal}!important}`,
   `${ROOT} .DialogButton.npMediaResultButton${FOCUS}{background:${CORE.gunmetalRaised}!important}`,
-  // Text fields: a square gunmetal field, steel text, a hint-grey line under it that turns
+  // Text fields: a rounded gunmetal field, platinum text, a hint-grey line under it that turns
   // into a 2px crimson line when focused.
-  `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]){background:${CORE.gunmetal}!important;color:${CORE.steel}!important;border:0!important;border-radius:0!important;box-shadow:inset 0 -1px 0 ${CORE.hint}!important;caret-color:${CORE.crimson}}`,
+  `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]){background:${CORE.gunmetal}!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:inset 0 -1px 0 ${CORE.hint}!important;caret-color:${CORE.crimson}}`,
   `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]):focus{background:${CORE.gunmetalRaised}!important;box-shadow:inset 0 -2px 0 ${CORE.crimson}!important;outline:none!important}`,
   `${ROOT} input::placeholder{color:${CORE.hint}!important}`,
-  // Settings pages: square gunmetal panels with no border, shadow or blur, and nothing
-  // nested in a second bordered or rounded box (Surround upmix included).
-  `${ROOT} .npSettingsCard{background:${CORE.gunmetal}!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}`,
-  `${ROOT} .npSettingsCard [style*="border-radius"]{border-radius:0!important}`,
+  // Settings pages: gunmetal cards (10 px corners) with no border, shadow or blur, and
+  // nothing nested in a second bordered box (Surround upmix included).
+  `${ROOT} .npSettingsCard{background:${CORE.gunmetal}!important;border:0!important;border-radius:${CORE_RADII.card}px!important;box-shadow:none!important;backdrop-filter:none!important}`,
   `${ROOT} .npSettingsCard [style*="border: 1px"]{border:0!important}`,
   `${ROOT} .npSurroundBox{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}`,
-  // Core's toggle on an on/off row: a square rail, gunmetal with a steel knob at the left
-  // when off, crimson with a white knob at the right when on.
+  // Core's toggle on an on/off row: a pill rail, raised gunmetal with a platinum knob at the
+  // left when off, Core crimson with a white knob at the right when on (Steam's toggles as
+  // Core skins them).
   `${ROOT} .DialogButton.amToggle:not(:disabled){opacity:1!important}`,
-  `.amToggleRail{position:relative;flex:none;display:inline-block;width:40px;height:20px;background:${CORE.gunmetal};box-shadow:inset 0 0 0 1px ${CORE.hint}}`,
-  `.amToggleRail>span{position:absolute;top:4px;left:4px;width:12px;height:12px;background:${CORE.steel};transition:left 120ms ease}`,
+  `.amToggleRail{position:relative;flex:none;display:inline-block;width:44px;height:24px;border-radius:999px;background:${CORE.gunmetalRaised};box-shadow:inset 0 0 0 1px rgba(214,220,228,.18);transition:background 140ms ease}`,
+  `.amToggleRail>span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:${CORE.steel};box-shadow:0 1px 3px rgba(0,0,0,.45);transition:left 140ms ease,background 140ms ease}`,
   `.amToggleRail.amToggleOn{background:${CORE.crimson};box-shadow:none}`,
-  `.amToggleRail.amToggleOn>span{left:24px;background:${CORE.white}}`,
+  `.amToggleRail.amToggleOn>span{left:23px;background:${CORE.white}}`,
+  `${ROOT} .DialogButton.amToggle .amToggleRail{background:${CORE.black}}`,
+  `${ROOT} .DialogButton.amToggle .amToggleRail.amToggleOn{background:${CORE.crimson}}`,
   `.${CORE_ROOT_CLASS} input[type=range]{accent-color:${CORE.crimson}}`,
   `.${CORE_ROOT_CLASS} .npCoreNoGlow{display:none!important}`,
 ].join("\n");

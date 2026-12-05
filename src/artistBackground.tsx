@@ -28,7 +28,7 @@ export function ArtistBackgroundPicker({
   const [loadedPreviews, setLoadedPreviews] = useState<Record<string, string>>({});
   const searchRevisionRef = useRef(0);
   // Core's crimson in the Core theme; YouTube red (or crimson for Your Music) otherwise.
-  const accent = `var(--mix-accent, ${provider === "youtubeMusic" ? "#ff0033" : "#D7263D"})`;
+  const accent = `var(--mix-accent, ${provider === "youtubeMusic" ? "#ff0033" : "#E0314A"})`;
 
   const search = useCallback(async () => {
     const revision = ++searchRevisionRef.current;

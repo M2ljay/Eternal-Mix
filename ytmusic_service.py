@@ -28,6 +28,48 @@ class _NothingToCache(Exception):
         self.value = value
 
 
+_YTDLP_LEVEL_TOKEN = re.compile(r"\b(?:ERROR|CRITICAL|FATAL|WARNING)\s*:\s*")
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def plain_ytdlp_message(value: Any) -> str:
+    """yt-dlp's text without its level words ("ERROR: [youtube] ..." -> "[youtube] ...").
+
+    A client that cannot give a stream is an expected step before the next client, not a
+    plugin error. Core's Health counts every log line with "ERROR:" in it, so a song that
+    played after one fallback used to be reported as an error from Awesome Mix.
+    """
+    text = _ANSI_ESCAPE.sub("", str(value or ""))
+    return re.sub(r"\s+", " ", _YTDLP_LEVEL_TOKEN.sub("", text)).strip()[:400]
+
+
+class YtDlpLogger:
+    """yt-dlp's logger: nothing reaches stderr (which Decky writes to the plugin's log).
+
+    Debug and info lines are dropped; warnings go to the plugin's own log as plain notes;
+    errors are dropped here because the exception yt-dlp raises right after carries the
+    same text, and the caller logs that once.
+    """
+
+    def __init__(self, log: Callable[[str], None]) -> None:
+        self._log = log
+
+    def debug(self, message: str) -> None:
+        return None
+
+    def info(self, message: str) -> None:
+        return None
+
+    def warning(self, message: str) -> None:
+        try:
+            self._log(f"yt-dlp note: {plain_ytdlp_message(message)}")
+        except Exception:
+            pass
+
+    def error(self, message: str) -> None:
+        return None
+
+
 class YouTubeMusicService:
     """Small ytmusicapi adapter with Now Playing-shaped responses."""
 
@@ -499,7 +541,7 @@ class YouTubeMusicService:
         import yt_dlp
         from yt_dlp.extractor.youtube import YoutubeIE  # noqa: F401  (the heavy extractor module)
 
-        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True}):
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "logger": YtDlpLogger(self._log)}):
             pass
         self._client_for_request()
         return time.monotonic() - started
@@ -2214,6 +2256,10 @@ class YouTubeMusicService:
             "socket_timeout": 12,
             "retries": 1,
             "extractor_retries": 1,
+            # Route yt-dlp's own output to the plugin's log (see YtDlpLogger): without a
+            # logger it prints "ERROR: [youtube] ..." to stderr for every client that
+            # falls through, even when the next client plays the song.
+            "logger": YtDlpLogger(self._log),
         }
         # Pass the browser cookies to yt-dlp as a real Netscape cookie file (not
         # just an HTTP header). This is what clears the "Sign in to confirm you're
@@ -2300,8 +2346,9 @@ class YouTubeMusicService:
                             continue
                     errors.append(f"{','.join(player_clients)}: no audio URL")
                 except Exception as attempt_exc:
-                    errors.append(f"{','.join(player_clients)}: {attempt_exc}")
-                    self._log(f"YouTube Music stream attempt failed ({','.join(player_clients)}): {attempt_exc}")
+                    reason = plain_ytdlp_message(attempt_exc) or type(attempt_exc).__name__
+                    errors.append(f"{','.join(player_clients)}: {reason}")
+                    self._log(f"YouTube Music stream: {','.join(player_clients)} gave no stream for {clean_id} ({reason})")
         finally:
             if cookie_path:
                 try:

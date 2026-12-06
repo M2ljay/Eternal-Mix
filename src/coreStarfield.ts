@@ -174,6 +174,31 @@ export function createStarfield(count = STARFIELD_MAX_COUNT, profile: StarfieldP
   };
 }
 
+// 3.4.16 (owner's rule: the high-resolution Gemini starfield everywhere, sharp on a 4K TV): a surface's canvas is backed
+// at the window's devicePixelRatio, never upscaled from CSS pixels (3.4.15 sized Core UI's canvases and CoreStars at
+// clientWidth x clientHeight, half the TV's pixels at Big Picture's 4K scale of 2). The field is drawn in CSS pixels under
+// a transform, so sizes and drift are the same at every scale. A very tall page canvas keeps its backing under
+// STARFIELD_MAX_BACKING pixels (the scale steps down for it alone, never below 1).
+export const STARFIELD_MAX_DPR = 3;
+export const STARFIELD_MAX_BACKING = 4096 * 4096;
+export function backingScale(cssWidth: number, cssHeight: number, dpr: number): number {
+  let scale = Number.isFinite(dpr) && dpr > 0 ? Math.min(dpr, STARFIELD_MAX_DPR) : 1;
+  const area = Math.max(0, cssWidth) * Math.max(0, cssHeight);
+  if (area > 0 && area * scale * scale > STARFIELD_MAX_BACKING) scale = Math.max(1, Math.sqrt(STARFIELD_MAX_BACKING / area));
+  return scale;
+}
+type Surface2d = { width: number; height: number; getContext(kind: "2d"): any };
+// Sizes the canvas's backing store for `dpr` and answers its context, scaled so drawing uses CSS pixels.
+export function prepareSurface(canvas: Surface2d, cssWidth: number, cssHeight: number, dpr: number): any {
+  const scale = backingScale(cssWidth, cssHeight, dpr);
+  const width = Math.max(0, Math.round(cssWidth * scale)), height = Math.max(0, Math.round(cssHeight * scale));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (context && typeof context.setTransform === "function") context.setTransform(scale, 0, 0, scale, 0, 0);
+  return context;
+}
+
 // One field for every Core UI surface (Core UI's canvases and Core's own black pages).
 let shared: Starfield | undefined;
 export function sharedStarfield(): Starfield { return shared ??= createStarfield(); }

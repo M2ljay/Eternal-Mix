@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { CORE_FOCUS, focusCssText, focusEdgeLayers, focusRingValue } from "./coreFocus";
+import { CORE_FOCUS, focusCssText, focusEdgeLayers } from "./coreFocus";
+import { shortFocusRules } from "./mixFocus";
 
 // The Core palette (Core by Eternal), shared by every view of the plugin.
 // Colours are applied as CSS variables on each view's root while the Core
@@ -48,8 +49,9 @@ export const CORE_VARS = {
   "--mix-focus-bg": CORE_FOCUS.fill,
   "--mix-shadow": "none",
   "--mix-divider": CORE.gunmetalRaised,
-  // Art: Core's ring, following the art's corners.
-  "--mix-cover-focus": focusRingValue(),
+  // Art: no ring (Core 3.4.15): views that draw cover focus through this variable draw nothing; the short crimson line
+  // underneath comes from the shared rules (mixFocus.ts).
+  "--mix-cover-focus": "none",
   "--mix-filter-glow": "none",
   "--mix-backdrop": "none",
   "--mix-glow-warm": CORE.crimson,
@@ -72,34 +74,44 @@ export const CORE_ROOT_CLASS = "npCore";
 // Access rows (one id weight) would otherwise win over the plugin's Core look.
 const BOOST = ":not(#am-core-boost-a):not(#am-core-boost-b)";
 const ROOT = `.${CORE_ROOT_CLASS}${BOOST}`;
-const FOCUS = ":is(:hover,:focus,.gpfocus)";
+// Focus only, never :hover: Big Picture keeps a hidden mouse pointer where it was last left, and :hover would put a plate
+// on whatever sits under it (Core 3.4.13).
+const FOCUS = ":is(:focus,.gpfocus)";
 const ROW_FOCUS = focusCssText("row", { important: true });
 const UNDER_FOCUS = focusCssText("under", { important: true });
 const SELECTED = Object.entries({ "background-color": CORE.gunmetalRaised, ...focusEdgeLayers() }).map(([key, value]) => `${key}:${value}!important`).join(";");
 
 // Steam's DialogButtons inside a Core view: raised gunmetal, platinum text, 9 px corners, no
 // border; focused, Core's row form (the focus grey, the crimson bar inside the left edge; never a
-// lift or an outline ring). List rows (npMediaResultButton) are gunmetal like Core's rows.
-// A selected choice (amSelected) keeps the crimson bar on its raised fill. Cover-art
+// lift or an outline ring). List rows (npMediaResultButton) sit on the starfield with no box until
+// focused (Core 3.4.15: no gunmetal containers). A selected wide choice (amSelected) keeps the crimson
+// bar on its raised fill. Compact buttons (amCompact: small buttons, icon buttons, section choices)
+// take the short form instead (mixFocus.ts): the grey fill and a short crimson line underneath, inside
+// the box; a selected compact choice shows the same line on its raised fill (one marker). Cover-art
 // glows and blurred backdrops (`npCoreNoGlow`) are left out: Core has no glow backgrounds.
 export const CORE_ROOT_CSS = [
   `${ROOT} .DialogButton{background:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}`,
   `${ROOT} .DialogButton${FOCUS}{${ROW_FOCUS}}`,
-  `${ROOT} .DialogButton.amSelected:not(:hover):not(:focus):not(.gpfocus){${SELECTED};color:${CORE.white}!important;opacity:1!important}`,
+  `${ROOT} .DialogButton.amSelected:not(.amCompact):not(:focus):not(.gpfocus){${SELECTED};color:${CORE.white}!important;opacity:1!important}`,
+  shortFocusRules(`${ROOT} .DialogButton.amCompact`, { selected: ".amSelected", selectedFill: CORE.gunmetalRaised }),
+  `${ROOT} .DialogButton.amCompact.amSelected{color:${CORE.white}!important}`,
   `${ROOT} .DialogButton.amSelected{opacity:1!important}`,
   `${ROOT} .DialogButton.amChoice{opacity:1!important}`,
-  `${ROOT} .DialogButton.amChoice:not(.amSelected):not(:hover):not(:focus):not(.gpfocus){color:${CORE.hint}!important}`,
-  `${ROOT} .DialogButton.npMediaResultButton{background:${CORE.gunmetal}!important}`,
-  `${ROOT} .DialogButton.npMediaResultButton${FOCUS}{${ROW_FOCUS}}`,
+  `${ROOT} .DialogButton.amChoice:not(.amSelected):not(:focus):not(.gpfocus){color:${CORE.hint}!important}`,
+  `${ROOT} .DialogButton:is(.npMediaResultButton,.npMediaTvTrack,.npLocalTvTrack){background:transparent!important}`,
+  `${ROOT} .DialogButton:is(.npMediaResultButton,.npMediaTvTrack,.npLocalTvTrack)${FOCUS}{${ROW_FOCUS}}`,
   // Text fields: a rounded gunmetal field, platinum text, a hint-grey line under it; focused, Core's
   // line form (the focus grey, the crimson line along the bottom).
   `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]){background:${CORE.gunmetal}!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:inset 0 -1px 0 ${CORE.hint}!important;caret-color:${CORE.crimson}}`,
   `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]):focus{${UNDER_FOCUS}}`,
   `${ROOT} input::placeholder{color:${CORE.hint}!important}`,
-  // Settings pages: gunmetal cards (10 px corners) with no border, shadow or blur, and
+  // Settings pages: groups with no border, shadow or blur, and
   // nothing nested in a second bordered box (Surround upmix included).
-  `${ROOT} .npSettingsCard{background:${CORE.gunmetal}!important;border:0!important;border-radius:${CORE_RADII.card}px!important;box-shadow:none!important;backdrop-filter:none!important}`,
+  // Core 3.4.15: no gunmetal container boxes: a settings card is only a group on the starfield.
+  `${ROOT} .npSettingsCard{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;padding-left:0!important;padding-right:0!important}`,
   `${ROOT} .npSettingsCard [style*="border: 1px"]{border:0!important}`,
+  // Its rows sit on the starfield too: no plate until focused (a selected choice keeps its raised fill and marker).
+  `${ROOT} .npSettingsCard .DialogButton:not(.amCompact):not(.amSelected):not(:focus):not(.gpfocus){background:transparent!important}`,
   `${ROOT} .npSurroundBox{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}`,
   // Core's toggle on an on/off row: a pill rail, raised gunmetal with a platinum knob at the
   // left when off, Core crimson with a white knob at the right when on (Steam's toggles as

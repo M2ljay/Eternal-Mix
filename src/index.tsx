@@ -26,7 +26,7 @@ import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
-import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
+import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerSectionTitle, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
 import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
@@ -3658,6 +3658,8 @@ function Content() {
 
             <div style={{ marginTop: u(14) }}>
               <PeerTabs tabs={tabs} current={shownTab} onSelect={selectTab} />
+              {/* Icon-only tabs: the open section's name under them (Speed Dial heads its own grid). */}
+              {shownTab !== "speedDial" ? <PeerSectionTitle tabs={tabs} current={shownTab} /> : null}
             </div>
 
             <div style={{ marginTop: u(12) }}>{tabBody()}</div>

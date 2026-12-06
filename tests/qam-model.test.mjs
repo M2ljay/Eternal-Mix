@@ -314,11 +314,11 @@ test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and t
   assert.match(focusSource, /bar: "#E0314A"/);
   assert.ok(coreCopy.includes("export function focusDeclarations(kind: CoreFocusKind"), "the standard's builder is Core's");
   const parts = read("coreParts.tsx");
-  // Rows and sliders: the row form; tabs, control buttons and Sign in: the line form; art: the ring.
-  for (const [selector, kind] of [[".amRow", "ROW_FOCUS"], [".amScrub", "ROW_FOCUS"], [".amVolume", "ROW_FOCUS"], [".amAction", "UNDER_FOCUS"], [".amIcon", "UNDER_FOCUS"], [".amWide", "UNDER_FOCUS"], [".amPlay", "PRIMARY_FOCUS"], [".amTile", "TILE_FOCUS"]]) {
-    assert.ok(parts.includes("`" + selector + "${FOCUS}") && parts.includes(`{\${${kind}}}`), `${selector} uses ${kind}`);
-  }
-  assert.match(parts, /const PRIMARY_FOCUS = focusCssText\("under", \{ fill: CORE\.crimson, bar: CORE\.white/);
+  // Rows and sliders: the row form (left bar in its gutter); everything compact: the short line (Core 3.4.15).
+  for (const selector of [".amRow", ".amScrub", ".amVolume"]) assert.ok(parts.includes("`" + selector + "${FOCUS}") && parts.includes("{${ROW_FOCUS}}"), `${selector} uses the row form`);
+  for (const selector of [".amAction", ".amIcon", ".amPlay", ".amTile", ".amWide", ".amRow.amChoice"]) assert.ok(parts.includes(`shortFocusRules("${selector}"`), `${selector} uses the short form`);
+  assert.match(parts, /shortFocusRules\("\.amPlay", \{ fill: CORE\.crimson, bar: CORE\.white \}\)/);
+  assert.match(parts, /shortFocusRules\("\.amTile", \{ art: true \}\)/);
   assert.match(parts, /className="amFocus amTile amHeroCover"/);
   // The play button: the control radius, crimson, no glow.
   assert.match(parts, /\.amPlay\{border-radius:\$\{R\.control\}px;background:\$\{CORE\.crimson\}[^`]*box-shadow:none\}/);
@@ -330,9 +330,10 @@ test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and t
     assert.doesNotMatch(read(name), /font-?[sS]ize:? ?\$?\{?u\(\d+\)/, `${name}: a text size without a floor`);
   }
   assert.match(parts, /fontSize: uMin\(13, 12\), color: CORE\.hint, fontVariantNumeric: "tabular-nums"/, "the times");
-  // Speed Dial tiles: the ring, no lift.
+  // Speed Dial tiles: the short line over the art, no ring, no lift.
   const dial = read("speedDialPanel.tsx");
-  assert.match(dial, /\.npSpeedDialTile:focus,\.npSpeedDialTile\.gpfocus\{\$\{focusCssText\("tile", \{ important: true \}\)\};z-index:2\}/);
+  assert.match(dial, /shortFocusRules\("\.npSpeedDialTile", \{ art: true \}\)/);
+  assert.doesNotMatch(dial, /focusCssText\("tile"/);
   assert.doesNotMatch(dial, /translateY|brightness\(1/);
   // The Core palette: one crimson, no pink, the standard's grey for focus.
   for (const name of ["index.tsx", "youtubeMusic.tsx", "localMusic.tsx", "mediaRows.tsx", "coreParts.tsx", "corePalette.ts", "speedDialPanel.tsx"]) {
@@ -340,7 +341,7 @@ test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and t
   }
   const palette = read("corePalette.ts");
   assert.match(palette, /"--mix-focus-bg": CORE_FOCUS\.fill/);
-  assert.match(palette, /"--mix-cover-focus": focusRingValue\(\)/);
+  assert.match(palette, /"--mix-cover-focus": "none"/);
   assert.doesNotMatch(palette, /translateY|0 6px 14px/);
   // Back and title on one row: the title leaves room for the Back button and is Steam's 22 px bold.
   assert.equal(m.QAM_TITLE_STYLE.maxWidth, `calc(100% - ${m.QAM_TITLE_BACK_ROOM_PX}px)`);

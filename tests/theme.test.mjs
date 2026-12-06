@@ -12,7 +12,8 @@ function load(file, modules = {}) {
 }
 
 const focus = load("coreFocus.ts");
-const palette = load("corePalette.ts", { "./coreFocus": focus });
+const mixFocus = load("mixFocus.ts", { "./coreFocus": focus });
+const palette = load("corePalette.ts", { "./coreFocus": focus, "./mixFocus": mixFocus });
 const store = new Map();
 globalThis.window = {
   localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },

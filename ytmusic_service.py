@@ -811,11 +811,16 @@ class YouTubeMusicService:
             if url in seen:
                 continue
             seen.add(url)
-            result.append({
+            entry: Dict[str, Any] = {
                 "url": url,
                 "width": target_width if url != original_url else width,
                 "height": target_height if url != original_url else height,
-            })
+            }
+            # The picture as YouTube Music gave it: the frontend falls back to it when the resized URL does not load
+            # (podcast pictures showed the browser's broken-image box).
+            if url != original_url:
+                entry["fallback"] = original_url
+            result.append(entry)
         return result
 
     @staticmethod

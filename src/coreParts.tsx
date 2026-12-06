@@ -5,15 +5,18 @@
 // page sets --amu (px per unit) on its root (the QAM from its measured width, the full
 // screen from the viewport), so the proportions match the drawings at any size.
 // Core's look (Mark IV): gunmetal surfaces, Core crimson accents, the "middle ground" corners
-// (cards 10 px, rows and buttons 9 px, art 10 px); focus is Core's one standard (coreFocus.ts): rows the grey fill
-// with the crimson bar at the left, tabs and buttons the grey fill with the crimson line underneath, art the
-// crimson ring. Never a lift, a glow or an outline.
+// (rows and buttons 9 px, art 10 px). Focus (mixFocus.ts, on Core's standard): wide rows the grey fill with the
+// crimson bar in their own gutter at the left; everything compact (tabs, icon and transport buttons, tiles, art) the
+// grey fill and a short crimson line underneath, inside the box. Never a ring, a lift, a glow or an outline.
+// Core 3.4.15 (Vonn): no large gunmetal container boxes: items sit straight on the starfield under small grey caps
+// headings, and only the focused item gets the grey plate with its crimson marker (the Now Playing card stays a card).
 import { Focusable, GamepadButton } from "@decky/ui";
-import { useLayoutEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
 import { CORE, CORE_RADII } from "./corePalette";
-import { focusCssText, focusEdgeLayers } from "./coreFocus";
+import { focusCssText } from "./coreFocus";
+import { MIX_BOOST, shortFocusRules } from "./mixFocus";
 import { formatClock, type AuthState } from "./qamModel";
 import { SmoothProgressFill, SmoothProgressTime } from "./smoothProgress";
 
@@ -43,14 +46,11 @@ export function useBoardUnit(ref: { current: HTMLElement | null }, boardWidth: n
 }
 
 const R = CORE_RADII;
-const FOCUS = ":is(:focus,.gpfocus)";
+// Boosted (MIX_BOOST) so Core's palette marks, which paint every element it reads in Quick Access with the row form,
+// never win over the plugin's own focus forms.
+const B = MIX_BOOST;
+const FOCUS = `${B}:is(:focus,.gpfocus)`;
 const ROW_FOCUS = focusCssText("row", { important: true });
-const UNDER_FOCUS = focusCssText("under", { important: true });
-// A crimson button keeps its crimson fill on focus and takes a white line (Core's primary button).
-const PRIMARY_FOCUS = focusCssText("under", { fill: CORE.crimson, bar: CORE.white, important: true });
-const TILE_FOCUS = focusCssText("tile", { important: true });
-// A selected choice at rest: its raised fill with the crimson bar (the row form's bar, not its focus fill).
-const SELECTED = Object.entries({ "background-color": CORE.gunmetalRaised, ...focusEdgeLayers() }).map(([key, value]) => `${key}:${value}`).join(";");
 
 /**
  * n board units, never below `minPx` CSS px. Quick Access is narrow (its board unit is about half a pixel), so
@@ -62,42 +62,50 @@ export function uMin(n: number, minPx: number): string {
 
 export const CORE_PARTS_CSS = [
   ".amFocus{outline:none;position:relative;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}",
-  // Rows: gunmetal, 9 px corners; focus is Core's row form (grey fill, the crimson bar inside the left edge).
-  `.amRow{display:flex;align-items:center;gap:${u(14)};width:100%;box-sizing:border-box;min-height:${uMin(56, 44)};padding:0 ${uMin(20, 16)};border-radius:${R.control}px;background:${CORE.gunmetal};color:${CORE.steel};font-size:${uMin(17, 14)};line-height:1.2}`,
-  `.amRow${FOCUS},.amRow:focus-within{${ROW_FOCUS}}`,
-  // Buttons (Back, the library's section choices): raised gunmetal. A selected choice (amSelected) shows the bar on
-  // its raised fill; its text is white, the others' grey.
-  `.amButton{background:${CORE.gunmetalRaised}}`,
-  `.amRow.amSelected:not(:focus):not(.gpfocus){${SELECTED};color:${CORE.white}}`,
+  // Rows: no box at rest (they sit on the starfield), 9 px corners; focus is Core's row form (grey fill, the crimson bar
+  // in the row's left gutter: the padding keeps the text clear of it).
+  `.amRow{display:flex;align-items:center;gap:${u(14)};width:100%;box-sizing:border-box;min-height:${uMin(56, 44)};padding:0 ${uMin(20, 16)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(17, 14)};line-height:1.2}`,
+  `.amRow${B}{background-color:transparent!important;background-image:none!important}`,
+  `.amRow${FOCUS},.amRow${B}:focus-within{${ROW_FOCUS}}`,
+  // Buttons (Back, the library's section choices): raised gunmetal, a button's own plate.
+  `.amButton${B}{background-color:${CORE.gunmetalRaised}!important}`,
+  `.amRow.amSelected${B}:not(:focus):not(.gpfocus){color:${CORE.white}}`,
   `.amRow.amChoice:not(.amSelected){color:${CORE.hint}}`,
+  // Choices laid out as buttons in a grid (the library's sections) are compact: the short line, on the raised fill when
+  // selected (one marker), never the left bar.
+  shortFocusRules(".amRow.amChoice", { selected: ".amSelected", selectedFill: CORE.gunmetalRaised }),
   `.amRowRight{margin-left:auto;display:inline-flex;align-items:center;gap:${u(6)};font-size:${uMin(14, 12)};color:${CORE.hint};white-space:nowrap}`,
   `.amLabel{font-size:${uMin(13, 12)};font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${CORE.hint}}`,
-  // The peer tab bar: one gunmetal strip (10 px corners) of equal tabs (9 px corners), icon over a short name. The
-  // current tab sits on raised gunmetal with a short crimson pill under its name; a focused tab takes the line form
-  // (grey fill, the crimson line along its bottom).
-  `.amTabs{display:flex;gap:${u(4)};width:100%;box-sizing:border-box;padding:${uMin(5, 4)};border-radius:${R.card}px;background:${CORE.gunmetal}}`,
-  `.amAction{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${uMin(6, 4)};padding:${uMin(11, 8)} 0 ${uMin(12, 11)};border-radius:${R.control}px;color:${CORE.hint}}`,
-  `.amAction span{font-size:${uMin(13, 12)};line-height:1.15;color:inherit;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}`,
-  `.amAction.amTabActive{background:${CORE.gunmetalRaised};color:${CORE.white}}`,
-  `.amAction${FOCUS}{${UNDER_FOCUS}}`,
-  `.amAction::after{content:"";position:absolute;left:32%;right:32%;bottom:4px;height:3px;border-radius:2px;background:transparent}`,
-  `.amAction.amTabActive:not(:focus):not(.gpfocus)::after{background:${CORE.crimson}}`,
-  // The control row: platinum icons on 9 px plates (the line form on focus) and the crimson play button (9 px corners,
-  // the control radius; a white line on focus).
-  `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${uMin(8, 8)};border-radius:${R.control}px}`,
-  `.amIcon${FOCUS}{${UNDER_FOCUS}}`,
+  // The peer tab bar: icons only (each keeps its name as aria-label), equal tabs (9 px corners) straight on the
+  // starfield, no strip behind them. One marker per tab: the open tab is white on raised gunmetal with the short crimson
+  // line inside it; a focused tab takes the grey fill with the same line (focused and open: the grey and its one line).
+  `.amTabs{display:flex;gap:${u(4)};width:100%;box-sizing:border-box;padding:0}`,
+  `.amAction{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:${uMin(12, 10)} 0 ${uMin(14, 13)};border-radius:${R.control}px;color:${CORE.hint}}`,
+  `.amAction${B}{background-color:transparent!important;background-image:none!important}`,
+  `.amAction.amTabActive${B}{color:${CORE.white}}`,
+  shortFocusRules(".amAction", { selected: ".amTabActive", selectedFill: CORE.gunmetalRaised }),
+  // The heading under the tab bar: the open section's name in small grey caps.
+  `.amSectionTitle{margin:${uMin(12, 10)} 0 ${uMin(4, 4)};font-size:${uMin(13, 12)};font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${CORE.hint}}`,
+  // The control row: platinum icons on 9 px plates (the short line on focus) and the crimson play button (9 px corners,
+  // the control radius; it keeps its crimson on focus and takes a short white line).
+  `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${uMin(8, 8)} ${uMin(8, 8)} ${uMin(12, 12)};border-radius:${R.control}px}`,
+  `.amIcon${B}{background-color:transparent!important;background-image:none!important}`,
+  shortFocusRules(".amIcon"),
   `.amIconDim{color:${CORE.steel}}`,
   `.amIconOn{color:${CORE.crimsonText}}`,
   `.amIconOff{opacity:.55}`,
   `.amPlay{border-radius:${R.control}px;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:none}`,
-  `.amPlay${FOCUS}{${PRIMARY_FOCUS}}`,
-  // Art that takes focus (the hero cover, a now-playing cover): Core's ring, following the art's corners.
+  `.amPlay${B}{background-color:${CORE.crimson}!important;background-image:none!important}`,
+  shortFocusRules(".amPlay", { fill: CORE.crimson, bar: CORE.white }),
+  // Art that takes focus (the hero cover, a now-playing cover): no fill over the picture, the short crimson line over
+  // its bottom edge.
   `.amTile{border-radius:${R.art}px}`,
-  `.amTile${FOCUS}{${TILE_FOCUS}}`,
-  // Wide buttons (Sign in).
-  `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};border-radius:${R.control}px;background:${CORE.gunmetalRaised};color:${CORE.steel};font-size:${uMin(17, 15)};min-height:${uMin(52, 44)};padding:0 ${uMin(18, 16)};box-sizing:border-box}`,
-  `.amWide${FOCUS}{${UNDER_FOCUS}}`,
-  // The hero card: gunmetal, 10 px corners; art 10 px.
+  shortFocusRules(".amTile", { art: true }),
+  // Wide buttons (Sign in): a button's raised plate; the short line on focus.
+  `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(17, 15)};min-height:${uMin(52, 44)};padding:0 ${uMin(18, 16)};box-sizing:border-box}`,
+  `.amWide${B}{background-color:${CORE.gunmetalRaised}!important;background-image:none!important}`,
+  shortFocusRules(".amWide"),
+  // The hero card: gunmetal, 10 px corners; art 10 px. The one card kept (a compact focal element).
   `.amHero{position:relative;box-sizing:border-box;width:100%;border-radius:${R.card}px;background:${CORE.gunmetal};display:flex;flex-direction:column}`,
   `.amArt{border-radius:${R.art}px;overflow:hidden}`,
   // Three crimson bars beside "Now playing"; they move only while music plays.
@@ -107,20 +115,30 @@ export const CORE_PARTS_CSS = [
   ".amEqOn i{animation:amEq 900ms ease-in-out infinite}",
   ".amEqOn i:nth-child(2){animation-duration:700ms;animation-delay:-200ms}",
   ".amEqOn i:nth-child(3){animation-duration:1100ms;animation-delay:-450ms}",
-  // The scrubber and Music volume are Core's slider: a crimson fill up to the value on a raised track, a platinum
-  // knob. Focused, the row takes Core's row form (grey fill, the crimson bar at its left).
+  // The scrubber and the volume slider are Core's slider: a crimson fill up to the value on a raised track, a platinum
+  // knob. Focused, the row takes Core's row form (grey fill, the crimson bar in the 16 px gutter at its left).
   `.amScrub{position:relative;border-radius:${R.control}px;padding:${uMin(8, 6)} 16px}`,
-  `.amScrub${FOCUS},.amScrubFocused{${ROW_FOCUS}}`,
+  `.amScrub${B}:not(:focus):not(.gpfocus):not(.amScrubFocused){background-color:transparent!important;background-image:none!important}`,
+  `.amScrub${FOCUS},.amScrubFocused${B}{${ROW_FOCUS}}`,
   `.amScrubTrack{position:relative;height:6px;border-radius:999px;background:${CORE.gunmetalRaised}}`,
+  `.amScrubTrack${B}{background-color:${CORE.gunmetalRaised}!important}`,
   `.amScrubKnob{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:${CORE.steel};opacity:0;transition:opacity 120ms ease}`,
   `.amScrub:focus .amScrubKnob,.amScrub.gpfocus .amScrubKnob,.amScrubFocused .amScrubKnob{opacity:1}`,
+  // Volume: the speaker icon, the slider (it takes the width) and the value. The crimson fill is drawn above the track
+  // and the knob is small, so a low value still shows crimson beside the knob.
   `.amVolume{display:flex;align-items:center;gap:${uMin(12, 10)};color:${CORE.hint};min-height:${uMin(40, 40)};padding:0 16px;border-radius:${R.control}px}`,
-  `.amVolume${FOCUS},.amVolumeFocused{${ROW_FOCUS}}`,
-  `.amVolumeTrack{flex:1;height:6px;border-radius:999px;background:${CORE.gunmetalRaised};position:relative}`,
-  `.amVolumeKnob{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:${CORE.steel}}`,
+  `.amVolume${B}:not(:focus):not(.gpfocus):not(.amVolumeFocused){background-color:transparent!important;background-image:none!important}`,
+  `.amVolume${FOCUS},.amVolumeFocused${B}{${ROW_FOCUS}}`,
+  `.amVolumeTrack{flex:1 1 auto;min-width:0;height:6px;border-radius:999px;background:${CORE.gunmetalRaised};position:relative}`,
+  `.amVolumeTrack${B}{background-color:${CORE.gunmetalRaised}!important}`,
+  `.amVolumeFill${B}{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background-color:${CORE.crimson}!important;background-image:none!important;min-width:6px;z-index:1}`,
+  `.amVolumeKnob{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:${CORE.steel};z-index:2}`,
   // Clamp to two lines, no ellipsis for ordinary names.
   ".amTwoLines{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
   ".amOneLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+  // A Core placeholder for art that has no picture or whose picture failed to load: Core's gunmetal gradient and a
+  // platinum glyph (never the browser's broken-image box).
+  `.amArtPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);color:rgba(214,220,228,.42)}`,
 ].join("\n");
 
 // Core's chip (small square raised key, steel text), as Core publishes it in its game view
@@ -235,11 +253,36 @@ export function PlayGlyph({ playing, size, minPx = 0 }: { playing: boolean; size
   );
 }
 
+/**
+ * A cover picture that never shows the browser's broken-image box: the candidates are tried in order (a picture host
+ * that refuses the first, for instance a resized Google URL, falls back to the next), with no referrer (Google's
+ * picture hosts refuse some requests that carry Steam's), and when none loads Core's placeholder takes its place.
+ */
+export function CoverImage({ urls, glyph, fit = "cover", lazy = false }: { urls: Array<string | undefined | null> | string | undefined; glyph?: ReactNode; fit?: "cover" | "contain"; lazy?: boolean }) {
+  const list = (Array.isArray(urls) ? urls : [urls]).map((url) => String(url ?? "").trim()).filter((url, index, all) => url && all.indexOf(url) === index);
+  const signature = list.join("\n");
+  const [index, setIndex] = useState(0);
+  useEffect(() => { setIndex(0); }, [signature]);
+  const url = list[index];
+  if (!url) return <span className="amArtPlaceholder" aria-hidden="true">{glyph ?? <FiMusic size="38%" />}</span>;
+  return (
+    <img
+      key={url}
+      src={url}
+      alt=""
+      referrerPolicy="no-referrer"
+      loading={lazy ? "lazy" : undefined}
+      draggable={false}
+      onError={() => setIndex((current) => current + 1)}
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" }}
+    />
+  );
+}
+
 function Art({ url, size, placeholder = true }: { url?: string; size: string; placeholder?: boolean }) {
   return (
-    <div className="amArt" style={{ width: size, height: size, flex: "none", overflow: "hidden", background: `linear-gradient(135deg, #3A4A5A 0%, #101418 100%)`, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(214,220,228,.4)" }}>
-      {url ? <img src={url} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-        : placeholder ? <FiMusic size="38%" /> : null}
+    <div className="amArt" style={{ position: "relative", width: size, height: size, flex: "none", overflow: "hidden", background: `linear-gradient(135deg, #3A4A5A 0%, #101418 100%)`, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(214,220,228,.4)" }}>
+      {url || placeholder ? <CoverImage urls={[url]} /> : null}
     </div>
   );
 }
@@ -352,8 +395,9 @@ export function Equalizer({ playing }: { playing: boolean }) {
 export type PeerTab = { key: string; icon: ReactNode; label: string };
 
 /**
- * The peer tab bar: equal tabs in one gunmetal strip. Every tab switches the view in place
- * (Settings too: no Back-only subpage). The current tab carries the crimson pill.
+ * The peer tab bar: equal icon-only tabs straight on the starfield (each keeps its name as aria-label; the open
+ * section's name can show under the bar, `PeerSectionTitle`). Every tab switches the view in place (Settings too: no
+ * Back-only subpage). One marker per tab: the open tab's short crimson line, the focused tab's grey fill with it.
  */
 export function PeerTabs({ tabs, current, onSelect, tabRef }: { tabs: PeerTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void }) {
   return (
@@ -368,14 +412,20 @@ export function PeerTabs({ tabs, current, onSelect, tabRef }: { tabs: PeerTab[];
           aria-selected={tab.key === current}
           aria-label={tab.label}
           onActivate={() => onSelect(tab.key)}
+          onOKActionDescription={tab.label}
           onFocus={scrollOnFocus}
         >
-          <i style={{ display: "inline-flex", fontSize: uMin(22, 18), fontStyle: "normal" }}>{tab.icon}</i>
-          <span>{tab.label}</span>
+          <i aria-hidden="true" style={{ display: "inline-flex", fontSize: uMin(24, 20), fontStyle: "normal" }}>{tab.icon}</i>
         </Focusable>
       ))}
     </Focusable>
   );
+}
+
+/** The open section's name under the icon-only tab bar, in small grey caps. */
+export function PeerSectionTitle({ tabs, current, style }: { tabs: PeerTab[]; current: string; style?: CSSProperties }) {
+  const tab = tabs.find((entry) => entry.key === current);
+  return tab ? <div className="amSectionTitle" role="heading" aria-level={2} style={style}>{tab.label}</div> : null;
 }
 
 export type ControlRowProps = {
@@ -458,7 +508,7 @@ export function ControlRow(props: ControlRowProps) {
  * The Music volume slider (Core's: crimson fill, platinum knob). Focusable: left / right step it (the row takes those two
  * presses only; up and down leave it). `focusable={false}` draws it for display.
  */
-export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = true, wrapperRef, showLabel = false }: {
+export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusable = true, wrapperRef }: {
   value: number;
   enabled?: boolean;
   label: string;
@@ -466,8 +516,6 @@ export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusa
   onSet?: (value: number) => void;
   focusable?: boolean;
   wrapperRef?: any;
-  /** Write the label ("Music volume") beside the icon. */
-  showLabel?: boolean;
 }) {
   const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   const nudge = (event: any) => {
@@ -485,16 +533,16 @@ export function SlimVolume({ value, enabled = true, label, onStep, onSet, focusa
   };
   const inner = (
     <>
-      <FiVolume2 size="1em" style={{ fontSize: uMin(20, 18), flex: "none" }} />
-      {showLabel ? <span style={{ fontSize: uMin(14, 13), whiteSpace: "nowrap", flex: "none" }}>{label}</span> : null}
+      {/* The speaker alone: no "Music volume" words (Core 3.4.15, Vonn); the name stays the slider's aria-label. */}
+      <FiVolume2 aria-hidden="true" size="1em" style={{ fontSize: uMin(20, 18), flex: "none" }} />
       <div className="amVolumeTrack" onPointerDown={jump}>
-        <div style={{ width: `${percent}%`, height: "100%", borderRadius: "999px", background: CORE.crimson }} />
+        <div className="amVolumeFill" style={{ width: `${percent}%` }} />
         <span className="amVolumeKnob" style={{ left: `${percent}%` }} />
       </div>
       <span style={{ fontSize: uMin(13, 12), width: uMin(40, 38), textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percent}%</span>
     </>
   );
-  if (!focusable) return <div className="amVolume" style={{ opacity: enabled ? 1 : .46 }}>{inner}</div>;
+  if (!focusable) return <div className="amVolume" role="img" aria-label={`${label} ${percent}%`} style={{ opacity: enabled ? 1 : .46 }}>{inner}</div>;
   return (
     <Focusable
       ref={wrapperRef}
@@ -537,6 +585,9 @@ export type HeroProps = {
   controls: ControlRowProps;
   volume: { value: number; enabled?: boolean; label: string; onStep?: (direction: number) => void; onSet?: (value: number) => void; wrapperRef?: any };
   children?: ReactNode;
+  /** The card's element and its button handler (the full-screen pages' bridge to the content, `useHeroBridge`). */
+  heroRef?: any;
+  onButtonDown?: (event: any) => void;
 };
 
 /**
@@ -549,7 +600,7 @@ export function NowPlayingHero(props: HeroProps) {
   const { titleSize = 22, padding = 20 } = props;
   const artInner = (
     <div className="amArt" style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(214,220,228,.4)" }}>
-      {props.cover ? <img src={props.cover} alt="" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <FiMusic size="34%" />}
+      <CoverImage urls={[props.cover]} glyph={<FiMusic size="34%" />} />
     </div>
   );
   const art = props.onCover ? (
@@ -569,7 +620,7 @@ export function NowPlayingHero(props: HeroProps) {
     </Focusable>
   ) : <div style={{ width: props.artWidth }}>{artInner}</div>;
   return (
-    <Focusable className="amHero" flow-children="vertical" style={{ padding: u(padding), gap: u(14), minHeight: props.minHeight }}>
+    <Focusable ref={props.heroRef} className="amHero" flow-children="vertical" onButtonDown={props.onButtonDown} style={{ padding: u(padding), gap: u(14), minHeight: props.minHeight }}>
       <div style={{ display: "flex", justifyContent: "center" }}>{art}</div>
       <div style={{ minWidth: 0, textAlign: "center" }}>
         <div style={{ display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(13, 12), fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: CORE.crimsonText }}>
@@ -582,7 +633,7 @@ export function NowPlayingHero(props: HeroProps) {
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }}>
         <ThinProgress {...props.progress} />
         <ControlRow {...props.controls} />
-        <SlimVolume showLabel {...props.volume} />
+        <SlimVolume {...props.volume} />
       </div>
       {props.children}
     </Focusable>
@@ -607,4 +658,95 @@ export function SignInNotice({ state, expiredText, signedOutText, buttonText, on
       <Focusable className="amFocus amWide" noFocusRing role="button" onActivate={onSignIn} onFocus={scrollOnFocus}>{buttonText}</Focusable>
     </div>
   );
+}
+
+// ---- The full-screen pages: the Now Playing card beside the content (Core 3.4.15, queue item 17) ----
+
+const NAV_ITEMS = ".Focusable,[role=button],[role=slider],[role=tab],.DialogButton,button";
+
+/**
+ * Whether `scope` holds a focusable item beside `from` in `direction` (-1 left, 1 right): one whose box lies past
+ * `from`'s edge and shares a good part of its height. Items scrolled out of a row count (left in a scrolled shelf goes
+ * to the previous card). Containers of `from` and items inside it are not neighbours.
+ */
+export function hasNeighbourToward(scope: Element, from: Element, direction: -1 | 1): boolean {
+  let a: DOMRect;
+  try { a = from.getBoundingClientRect(); } catch { return true; }
+  if (!a.width && !a.height) return true;
+  let candidates: Element[] = [];
+  try { candidates = Array.from(scope.querySelectorAll(NAV_ITEMS)); } catch { return true; }
+  for (const element of candidates) {
+    if (element === from || element.contains(from) || from.contains(element)) continue;
+    const r = element.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const overlap = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
+    if (overlap < Math.min(r.height, a.height) * 0.35) continue;
+    if (direction < 0 ? r.right <= a.left + 2 : r.left >= a.right - 2) return true;
+  }
+  return false;
+}
+
+function focusedIn(event: any, scope: HTMLElement | null): HTMLElement | null {
+  if (!scope) return null;
+  const target = event?.target;
+  if (target && typeof target.getBoundingClientRect === "function" && scope.contains(target) && target !== scope) return target as HTMLElement;
+  try {
+    const active = scope.ownerDocument?.activeElement as HTMLElement | null;
+    if (active && active !== scope && scope.contains(active)) return active;
+  } catch { /* no document */ }
+  return null;
+}
+
+function focusElement(element: HTMLElement | null | undefined): boolean {
+  if (!element || !element.isConnected) return false;
+  try { element.focus(); return true; } catch { return false; }
+}
+
+/**
+ * Steam's own navigation did not carry the controller from the content into the Now Playing card at the left of the
+ * full-screen pages (Vonn's photo 17: focus never entered it). This bridge does it explicitly: left from an item with
+ * nothing further left in the content focuses the card's play button; right from an item with nothing further right in
+ * the card goes back to the last item focused in the content (else `fallback`, the open tab). Every other press is
+ * left to Steam.
+ */
+export function useHeroBridge(fallback: () => HTMLElement | null | undefined) {
+  const heroRef = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLElement | null>(null);
+  const playRef = useRef<HTMLElement | null>(null);
+  const lastContent = useRef<HTMLElement | null>(null);
+  const fallbackRef = useRef(fallback);
+  fallbackRef.current = fallback;
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const remember = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target !== content) lastContent.current = target;
+    };
+    content.addEventListener("focusin", remember);
+    return () => content.removeEventListener("focusin", remember);
+  }, []);
+  const onContentButtonDown = useCallback((event: any) => {
+    if (event?.detail?.button !== GamepadButton.DIR_LEFT || event?.defaultPrevented) return;
+    const content = contentRef.current;
+    const from = focusedIn(event, content);
+    if (!content || !from || hasNeighbourToward(content, from, -1)) return;
+    const hero = heroRef.current;
+    const target = playRef.current ?? (hero?.querySelector?.(NAV_ITEMS) as HTMLElement | null);
+    if (!focusElement(target)) return;
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+  }, []);
+  const onHeroButtonDown = useCallback((event: any) => {
+    if (event?.detail?.button !== GamepadButton.DIR_RIGHT || event?.defaultPrevented) return;
+    const hero = heroRef.current;
+    const from = focusedIn(event, hero);
+    if (!hero || !from || hasNeighbourToward(hero, from, 1)) return;
+    const content = contentRef.current;
+    const remembered = lastContent.current && content?.contains(lastContent.current) ? lastContent.current : null;
+    if (!focusElement(remembered) && !focusElement(fallbackRef.current() ?? null)) return;
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+  }, []);
+  return { heroRef, contentRef, playRef, onContentButtonDown, onHeroButtonDown };
 }

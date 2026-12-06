@@ -3,6 +3,7 @@
 import { DialogButton, Focusable } from "@decky/ui";
 import type { CSSProperties, ReactNode } from "react";
 import { FaChevronRight, FaMusic, FaPlay } from "react-icons/fa";
+import { CoverImage } from "./coreParts";
 import { getTranslations } from "./i18n";
 
 const controlHeight = 34;
@@ -30,6 +31,26 @@ function imageUrl(item: any): string {
   if (!Array.isArray(images) || !images.length) return "";
   const medium = images.find((entry: any) => Number(entry?.width || 0) >= 160) ?? images[0];
   return String(medium?.url ?? "");
+}
+
+/**
+ * Every picture worth trying for `item`, best first: the medium image, then the backend's original (unresized) URL for
+ * it, then the others. A podcast's resized Google picture that does not load falls back instead of leaving the
+ * browser's broken-image box (Vonn's photo 16).
+ */
+export function imageCandidates(item: any): string[] {
+  const images = item?.images ?? item?.album?.images ?? [];
+  if (!Array.isArray(images) || !images.length) return [];
+  const medium = images.find((entry: any) => Number(entry?.width || 0) >= 160) ?? images[0];
+  const ordered = [medium, ...images.filter((entry: any) => entry !== medium)];
+  const urls: string[] = [];
+  for (const entry of ordered) {
+    for (const value of [entry?.url, entry?.fallback]) {
+      const url = String(value ?? "").trim();
+      if (url && !urls.includes(url)) urls.push(url);
+    }
+  }
+  return urls;
 }
 
 function artistText(item: any): string {
@@ -81,15 +102,12 @@ export function MediaArtwork({ url, size = 42, round = false }: { url?: string; 
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
+        position: "relative",
         background: "var(--mix-surface, rgba(255,255,255,0.08))",
         color: "rgba(255,255,255,0.42)",
       }}
     >
-      {url ? (
-        <img src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      ) : (
-        <FaMusic size={Math.max(14, Math.round(size * 0.38))} />
-      )}
+      <CoverImage urls={[url]} glyph={<FaMusic size={Math.max(14, Math.round(size * 0.38))} />} />
     </div>
   );
 }
@@ -193,6 +211,7 @@ export function MediaRow({
     <Focusable style={{ display: "flex", alignItems: "stretch", gap: "6px", width: "100%", marginBottom: "6px" }} flow-children="horizontal">
       {mainButton}
       <DialogButton
+        className="amCompact"
         style={{ ...iconButtonStyle, height: "54px", minHeight: "54px", width: "38px", minWidth: "38px", maxWidth: "38px" }}
         aria-label={sideAction.label}
         onClick={sideAction.onActivate}
@@ -267,14 +286,9 @@ export function MediaTvCard({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 18px 42px rgba(0,0,0,0.3)",
           }}
         >
-          {imageUrl(item) ? (
-            <img src={imageUrl(item)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          ) : (
-            <FaMusic size={42} style={{ opacity: 0.45 }} />
-          )}
+          <CoverImage urls={imageCandidates(item)} glyph={<FaMusic size="30%" />} />
           {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" }} /></span> : null}
         </span>
         <strong style={{ marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }}>

@@ -264,7 +264,9 @@ export function qamTitleParts(pluginName: string, sourceLabel: string | undefine
   const source = String(sourceLabel || "").trim();
   return { title, source: source && source.toLowerCase() !== title.toLowerCase() ? source : "" };
 }
-export const QAM_TITLE_SOURCE_STYLE = { marginLeft: 10, fontSize: "0.62em", fontWeight: 500, opacity: 0.6 } as const;
+// Core 3.4.15 (Vonn's photo 24: "Awesome Mix  YouTube ..."): beside the title there was no room for the source's whole
+// name, so it sits on its own short line under the title (12 px at Steam's 22 px title), whole.
+export const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.55em", lineHeight: 1.15, fontWeight: 500, opacity: 0.6, overflow: "hidden", textOverflow: "ellipsis" } as const;
 
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";

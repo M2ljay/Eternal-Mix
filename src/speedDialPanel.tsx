@@ -8,8 +8,8 @@ import type { CSSProperties } from "react";
 import { FaThumbtack } from "react-icons/fa";
 import * as python from "./python";
 import { CORE, CORE_RADII } from "./corePalette";
-import { coreShoulderCss, u, uMin } from "./coreParts";
-import { focusCssText } from "./coreFocus";
+import { CoverImage, coreShoulderCss, u, uMin } from "./coreParts";
+import { shortFocusRules } from "./mixFocus";
 import { clampPage, dialPage, dialPageCount, focusSlotAfterPaging, pageLabel, stepPage } from "./qamModel";
 import { noteSpeedDialAnswer, SIGNED_IN_EVENT } from "./ytmAuth";
 import { getTranslations, localizeRuntimeMessage } from "./i18n";
@@ -254,20 +254,21 @@ export async function playSpeedDialItem(item: SpeedDialItem): Promise<boolean> {
 }
 
 // App-style tiles: square art (artists too), the name over a dark gradient at the
-// bottom (up to two lines). Focus is Core's art form: the crimson ring following the
-// tile's corners; no lift, no glow, nothing over the art.
+// bottom (up to two lines). Focus is the short form for art (mixFocus.ts, Core 3.4.15): a short crimson line
+// underneath, inside the tile, over its dark gradient; no ring, no lift, no glow, no fill over the art.
 const TILE_CSS = [
   `.npSpeedDialTile{position:relative;outline:none;cursor:pointer;min-width:0;aspect-ratio:1/1;overflow:hidden;border-radius:${CORE_RADII.art}px;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);transition:box-shadow 120ms ease}`,
   ".npSpeedDialTile img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}",
   ".npSpeedDialShade{position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.82) 100%);pointer-events:none}",
-  `.npSpeedDialName{position:absolute;left:${u(10)};right:${u(8)};bottom:${u(9)};font-size:${uMin(15, 13)};line-height:1.25;font-weight:600;color:${CORE.steel};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(0,0,0,.6)}`,
-  `.npSpeedDialTile:focus,.npSpeedDialTile.gpfocus{${focusCssText("tile", { important: true })};z-index:2}`,
+  `.npSpeedDialName{position:absolute;left:${u(10)};right:${u(8)};bottom:${uMin(14, 12)};font-size:${uMin(15, 13)};line-height:1.25;font-weight:600;color:${CORE.steel};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(0,0,0,.6)}`,
+  shortFocusRules(".npSpeedDialTile", { art: true }),
+  `.npSpeedDialTile:focus,.npSpeedDialTile.gpfocus{z-index:2}`,
   `.npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialTile.gpfocus .npSpeedDialName{color:${CORE.white}}`,
   ".npSpeedDialBusy{opacity:.5}",
   // The full-screen page's roomy cards: larger names.
-  `.npSpeedDialFull .npSpeedDialName{font-size:${uMin(18, 14)};left:${u(14)};right:${u(12)};bottom:${u(14)}}`,
+  `.npSpeedDialFull .npSpeedDialName{font-size:${uMin(18, 14)};left:${u(14)};right:${u(12)};bottom:${uMin(14, 12)}}`,
   // The Quick Access grid is secondary to the player: smaller names.
-  `.npSpeedDialCompact .npSpeedDialName{font-size:${uMin(13, 12)};left:${u(8)};right:${u(6)};bottom:${u(8)}}`,
+  `.npSpeedDialCompact .npSpeedDialName{font-size:${uMin(13, 12)};left:${u(8)};right:${u(6)};bottom:${uMin(8, 12)}}`,
 ].join("\n");
 
 function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButtonDown }: {
@@ -317,7 +318,7 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
       onPointerCancel={cancelHold}
       onContextMenu={(event: any) => { event?.preventDefault?.(); cancelHold(); onMore?.(event?.currentTarget ?? undefined); }}
     >
-      {item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} /> : null}
+      <CoverImage urls={[item.thumbnail]} lazy />
       <div className="npSpeedDialShade" />
       {item.pinned ? (
         <span aria-label={t.pinned} style={{ position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), borderRadius: "6px", background: CORE.gunmetal, color: CORE.steel }}>
@@ -330,7 +331,8 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
 }
 
 /**
- * The Speed dial: an app-style grid of square tiles (10 px corners) in a gunmetal card, paged
+ * The Speed dial: an app-style grid of square tiles (10 px corners) straight on the starfield under its small grey caps
+ * heading (Core 3.4.15: no gunmetal container boxes), paged
  * (3 x 2 in Quick Access, 5 x 2 on the full-screen page).
  * `qam` pages with L1 / R1 and shows "L1 1 / 3 R1"; `full` (the full view, where L1 / R1
  * switch tabs) pages when right is pressed on the right-hand column (left on the left-hand
@@ -462,7 +464,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
   return (
     <div
       className={`npSpeedDial ${full ? "npSpeedDialFull" : "npSpeedDialCompact"}`}
-      style={{ width: "100%", boxSizing: "border-box", borderRadius: `${CORE_RADII.card}px`, background: CORE.gunmetal, padding: full ? `${u(14)} ${u(20)} ${u(20)}` : `${u(8)} ${u(14)} ${u(14)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }}
+      style={{ width: "100%", boxSizing: "border-box", padding: full ? `${u(4)} 0 ${u(8)}` : `${u(4)} 0 ${u(4)}`, display: "flex", flexDirection: "column", gap: u(8), ...style }}
     >
       <style>{TILE_CSS}</style>
       <style>{coreShoulderCss(".npSpeedDialPadHint")}</style>

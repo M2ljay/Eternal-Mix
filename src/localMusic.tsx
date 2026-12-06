@@ -30,7 +30,8 @@ import { formatTranslation, getTranslations, localizeRuntimeMessage } from "./i1
 import type { LocalMusicTranslation } from "./i18n";
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, THEME_DIVIDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS } from "./corePalette";
-import { CORE_PARTS_CSS, coreShoulderCss, NowPlayingHero, PeerTabs, u, type PeerTab } from "./coreParts";
+import { CORE_PARTS_CSS, coreShoulderCss, NowPlayingHero, PeerSectionTitle, PeerTabs, u, useHeroBridge, type PeerTab } from "./coreParts";
+import { shortFocusRules } from "./mixFocus";
 import { recallLastPlayed, recallRecentTracks, resumeTiming } from "./qamModel";
 import { steppedVolume } from "./volumeStep";
 import { scopedSelectorList, steamClassSelectors } from "./steamClasses";
@@ -274,9 +275,9 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }: {
       <Focusable className={`npLocalPicker${coreClass}`} flow-children="vertical" style={{ ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }}>
         <div style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: 12 }}>{t.pickerTitle}</div>
         <Focusable flow-children="horizontal" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 8 }}>
-          <DialogButton className="npLocalPickerBack" style={{ width: 46, minWidth: 46, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={loading || adding} onClick={() => void load(parentWindowsPath(listing.path))}><span><FaArrowLeft /></span></DialogButton>
+          <DialogButton className="amCompact npLocalPickerBack" style={{ width: 46, minWidth: 46, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={loading || adding} onClick={() => void load(parentWindowsPath(listing.path))}><span><FaArrowLeft /></span></DialogButton>
           <TextField value={manualPath} onChange={(value: any) => setManualPath(typeof value === "string" ? value : String(value?.target?.value ?? ""))} style={{ width: "100%" }} />
-          <DialogButton className="npLocalPickerGo" style={{ width: 84, minWidth: 84, maxWidth: 84, padding: 0 }} disabled={loading || adding} onClick={() => void load(manualPath)}><span className="npLocalPickerGoLabel">{t.openPath}</span></DialogButton>
+          <DialogButton className="amCompact npLocalPickerGo" style={{ width: 84, minWidth: 84, maxWidth: 84, padding: 0 }} disabled={loading || adding} onClick={() => void load(manualPath)}><span className="npLocalPickerGoLabel">{t.openPath}</span></DialogButton>
         </Focusable>
         <DialogButton className="npLocalPickerConfirm" style={{ width: "100%", marginTop: 10 }} disabled={loading || adding} onClick={() => void add("folder", listing.path)}>
           <span style={{ display: "flex", alignItems: "center", gap: 9 }}><FaCheck />{t.addCurrentFolder}</span>
@@ -596,13 +597,13 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
           {settings.folders.length ? settings.folders.map((folder) => (
             <Focusable key={folder} flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
               <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folder}</div>
-              <DialogButton className="npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFolder(folder)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
+              <DialogButton className="amCompact npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFolder(folder)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
             </Focusable>
           )) : <div style={{ fontSize: "max(12px, .68em)", opacity: .55, padding: "6px 2px" }}>{t.noFolders}</div>}
           {(settings.files || []).map((path) => (
             <Focusable key={path} flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
               <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><FaFileAudio style={{ marginRight: 7 }} />{path}</div>
-              <DialogButton className="npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFile(path)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
+              <DialogButton className="amCompact npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFile(path)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
             </Focusable>
           ))}
         </div>
@@ -778,7 +779,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
       <DialogButton className="npLocalMinimalButton" style={{ ...qamButton, marginTop: 18 }} onClick={goBack}><span style={{ display: "flex", gap: 7, alignItems: "center", justifyContent: "center", fontSize: ".8em" }}><FaArrowLeft /> {t.back}</span></DialogButton>
       <div style={{ height: 8 }} />
       <div style={{ display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(224,49,74,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.20))" }}><LocalArtwork item={item} size={70} round={detail?.kind === "artist"} /><div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}><strong>{item?.name}</strong><span style={{ marginTop: 4, fontSize: "max(12px, .7em)", opacity: .58 }}>{artistText(item)}</span></div></div>
-      {detail?.kind === "album" && albumArtist?.id ? <><div style={{ height: 7 }} /><DialogButton style={qamButton} onClick={() => void openDetail({ ...albumArtist, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaUser /> {t.artist}</span></DialogButton></> : null}
+      {detail?.kind === "album" && albumArtist?.id ? <><div style={{ height: 7 }} /><DialogButton className="amCompact" style={qamButton} onClick={() => void openDetail({ ...albumArtist, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaUser /> {t.artist}</span></DialogButton></> : null}
       {detail?.kind === "artist" && albums.length ? <><div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.albums}</div>{albums.map((album: any) => <LocalItemRow key={album.id} item={album} onActivate={() => void openDetail(album)} />)}</> : null}
       <div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.tracks}</div>
       {tracks.map((track: any, index: number) => <LocalTrackRow key={track.id} track={track} onActivate={() => void playTracks(tracks, index)} />)}
@@ -805,7 +806,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
       <div style={{ height: 8 }} />
       <TextField label={t.searchMusic} value={search} onChange={(value: any) => setSearch(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event.key === "Enter") { event.preventDefault(); void executeSearch(); } }} />
       <div style={{ height: 6 }} />
-      <DialogButton style={qamButton} onClick={() => void executeSearch()} disabled={search.trim().length < 2}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaSearch /> {t.search}</span></DialogButton>
+      <DialogButton className="amCompact" style={qamButton} onClick={() => void executeSearch()} disabled={search.trim().length < 2}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaSearch /> {t.search}</span></DialogButton>
       {groups.map(([label, items]) => items.length ? <div key={label}><div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{label}</div>{items.map((item: any, index: number) => itemType(item) === "track" ? <LocalTrackRow key={item.id} track={item} onActivate={() => void playTracks(items, index)} /> : <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</div> : null)}
       {results && !groups.some(([, items]) => items.length) ? <div style={{ padding: 12, fontSize: "max(12px, .72em)", opacity: .56 }}>{t.noResults}</div> : null}
     </>;
@@ -818,7 +819,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
       <div style={{ height: 8 }} />
       <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6, width: "100%" }}>
         {(Object.keys(labels) as LibrarySection[]).map((key) => (
-          <DialogButton key={key} style={{ ...qamButton, minWidth: 0, padding: 0, opacity: section === key ? 1 : .58 }} onClick={() => void loadLibrary(key)}>
+          <DialogButton className="amCompact" key={key} style={{ ...qamButton, minWidth: 0, padding: 0, opacity: section === key ? 1 : .58 }} onClick={() => void loadLibrary(key)}>
             <span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: 0, fontSize: "max(12px, .74em)", lineHeight: 1, textAlign: "center", whiteSpace: "nowrap" }}>
               {key === "tracks" ? <FaMusic size={12} /> : key === "albums" ? <FaCompactDisc size={12} /> : <FaUser size={12} />}
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>{labels[key]}</span>
@@ -828,8 +829,8 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
       </Focusable>
       <div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{labels[section]}</div>
       {section === "tracks" && items.length ? <Focusable flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 7 }}>
-        <DialogButton style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => void playTracks(items, 0)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .74em)", lineHeight: 1 }}><FaPlay size={12} /> {t.play}</span></DialogButton>
-        <DialogButton style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => { const shuffled = [...items].sort(() => Math.random() - .5); void playTracks(shuffled, 0); }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .74em)", lineHeight: 1 }}><FaRandom size={12} /> {t.shuffle}</span></DialogButton>
+        <DialogButton className="amCompact" style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => void playTracks(items, 0)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .74em)", lineHeight: 1 }}><FaPlay size={12} /> {t.play}</span></DialogButton>
+        <DialogButton className="amCompact" style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => { const shuffled = [...items].sort(() => Math.random() - .5); void playTracks(shuffled, 0); }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .74em)", lineHeight: 1 }}><FaRandom size={12} /> {t.shuffle}</span></DialogButton>
       </Focusable> : null}
       {items.map((item: any, index: number) => section === "tracks" ? <LocalTrackRow key={item.id} track={item} onActivate={() => void playTracks(items, index)} /> : <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}
       {!items.length && !loading ? <div style={{ padding: 12, fontSize: "max(12px, .72em)", opacity: .56 }}>{t.nothingHere}</div> : null}
@@ -861,7 +862,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
     <div aria-hidden="true" style={{ height: 2, margin: "2px 4px 4px", borderRadius: 999, background: themed ? THEME_DIVIDER : "var(--mix-divider, linear-gradient(90deg,transparent,rgba(224,49,74,.68),transparent))", boxShadow: themed ? "none" : "var(--mix-shadow, 0 0 14px rgba(224,49,74,.24))" }} />
     {/* Core 3.4.8: no Big Picture button in the panel; the player's cover opens the full-screen page. */}
     <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 6 }}>
-      {(["home", "library", "search", "queue"] as BrowserTab[]).map((key) => <DialogButton key={key} style={{ width: "100%", minWidth: 0, height: 32, minHeight: 32, padding: 0, opacity: tab === key && !detail ? 1 : .58 }} onClick={() => {
+      {(["home", "library", "search", "queue"] as BrowserTab[]).map((key) => <DialogButton className={`amCompact${tab === key && !detail ? " amSelected" : ""}`} key={key} style={{ width: "100%", minWidth: 0, height: 32, minHeight: 32, padding: 0, opacity: tab === key && !detail ? 1 : .58 }} onClick={() => {
         setDetail(null); setDetailData(null); setHistory([]);
         if (key === "queue") {
           setTab((current) => current === "queue" ? previousTabRef.current : "queue");
@@ -896,7 +897,7 @@ function LocalCardImage({ item, round = false }: { item: any; round?: boolean })
   const coverUrl = useLocalCover(coverId);
   const profileUrl = useLocalArtistProfile(round || itemType(item) === "artist" ? item : null);
   const url = profileUrl || coverUrl;
-  return url ? <img loading="lazy" src={url} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: round ? "50%" : 0 }} /> : <FaMusic size={44} style={{ opacity: .36 }} />;
+  return url ? <img loading="lazy" src={url} alt="" draggable={false} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: round ? "50%" : 0 }} /> : <FaMusic size={44} style={{ opacity: .36 }} />;
 }
 
 function TvTrack({ track, index, onActivate, showArtwork = true, onFocus }: { track: any; index: number; onActivate: () => void; showArtwork?: boolean; onFocus?: () => void }) {
@@ -946,6 +947,10 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
   const volumeTimer = useRef<number>(0);
   const volumeInteractionAtRef = useRef(0);
   const tabRefs = useRef<Partial<Record<PageTab, HTMLElement | null>>>({});
+  const shownTabRef = useRef<PageTab>("home");
+  shownTabRef.current = tab;
+  // Left from the content enters the Now Playing card; right from the card returns (useHeroBridge).
+  const bridge = useHeroBridge(() => tabRefs.current[shownTabRef.current] ?? null);
   const rootDetailFocusKeyRef = useRef("");
   const restoringTabRef = useRef<PageTab | null>(null);
   const restoringTabUntilRef = useRef(0);
@@ -1197,15 +1202,18 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
           iconSize: 24,
           padding: 14,
           labels: { shuffle: t.shuffle, previous: q.previous, playPause: q.playPause, next: q.next, repeat: t.repeat },
+          playRef: bridge.playRef,
         }}
         volume={{ value: volume, label: q.musicVolume, onStep: (direction) => changeVolume(steppedVolume(volumeRef.current, direction)), onSet: changeVolume }}
+        heroRef={bridge.heroRef}
+        onButtonDown={bridge.onHeroButtonDown}
       />
     );
   }
 
   function renderQueuePanel() {
     return (
-      <section style={{ padding: 18, borderRadius: 10, background: "var(--mix-surface, rgba(255,255,255,.035))" }}>
+      <section style={{ padding: "18px 0" }}>
         <h2 style={{ margin: "0 0 13px", fontSize: 25, fontWeight: 650 }}>{t.queue}</h2>
         <Focusable flow-children="vertical">
           {upcomingQueue.map((track: any, index: number) => (
@@ -1229,7 +1237,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
   function renderSearch() {
     return <>
       <TextField label={t.searchMusic} value={search} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setSearch(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event.key === "Enter") { event.preventDefault(); void executeSearch(); } }} />
-      <DialogButton style={{ width: 180, minWidth: 180, height: 46, marginTop: 10 }} onClick={() => void executeSearch()}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaSearch /> {t.search}</span></DialogButton>
+      <DialogButton className="amCompact" style={{ width: 180, minWidth: 180, height: 46, marginTop: 10 }} onClick={() => void executeSearch()}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaSearch /> {t.search}</span></DialogButton>
       {!results && !search.trim() ? <section style={{ marginTop: 28 }}>
         <div className="amLabel" style={{ marginBottom: 10 }}>{q.recentMusic}</div>
         {recentTracks.length ? <Focusable flow-children="vertical">{recentTracks.map((track: any, index: number) => <TvTrack key={`${track?.id}-${index}`} track={track} index={index} onActivate={() => void playTracks(recentTracks, index)} />)}</Focusable> : <div style={{ fontSize: 16, color: CORE.hint }}>{q.recentMusicEmpty}</div>}
@@ -1247,12 +1255,12 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     const visibleItems = section === "tracks" ? items.slice(0, libraryTrackVisibleCount) : items;
     return <>
       <Focusable flow-children="horizontal" style={{ display: "flex", gap: 9 }}>
-        {(Object.keys(labels) as LibrarySection[]).map((key) => <DialogButton key={key} className={`amChoice${section === key ? " amSelected" : ""}`} style={{ width: 180, minWidth: 180, height: 46, borderRadius: 9, opacity: section === key ? 1 : .58 }} onClick={() => void loadLibrary(key)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>{key === "tracks" ? <FaMusic /> : key === "albums" ? <FaCompactDisc /> : <FaUser />}{labels[key]}</span></DialogButton>)}
+        {(Object.keys(labels) as LibrarySection[]).map((key) => <DialogButton key={key} className={`amCompact amChoice${section === key ? " amSelected" : ""}`} style={{ width: 180, minWidth: 180, height: 46, borderRadius: 9, opacity: section === key ? 1 : .58 }} onClick={() => void loadLibrary(key)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>{key === "tracks" ? <FaMusic /> : key === "albums" ? <FaCompactDisc /> : <FaUser />}{labels[key]}</span></DialogButton>)}
       </Focusable>
       <h2 style={{ marginTop: 26 }}>{labels[section]}</h2>
       {section === "tracks" ? <>{items.length ? <Focusable flow-children="horizontal" style={{ display: "flex", gap: 10, marginBottom: 14 }}>
-        <DialogButton style={{ width: 190, minWidth: 190, height: 46 }} onClick={() => void playTracks(items, 0)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaPlay /> {t.play}</span></DialogButton>
-        <DialogButton style={{ width: 190, minWidth: 190, height: 46 }} onClick={() => { const shuffled = [...items]; for (let index = shuffled.length - 1; index > 0; index -= 1) { const swap = Math.floor(Math.random() * (index + 1)); [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]]; } void playTracks(shuffled, 0); }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaRandom /> {t.shuffle}</span></DialogButton>
+        <DialogButton className="amCompact" style={{ width: 190, minWidth: 190, height: 46 }} onClick={() => void playTracks(items, 0)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaPlay /> {t.play}</span></DialogButton>
+        <DialogButton className="amCompact" style={{ width: 190, minWidth: 190, height: 46 }} onClick={() => { const shuffled = [...items]; for (let index = shuffled.length - 1; index > 0; index -= 1) { const swap = Math.floor(Math.random() * (index + 1)); [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]]; } void playTracks(shuffled, 0); }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaRandom /> {t.shuffle}</span></DialogButton>
       </Focusable> : null}{visibleItems.map((track: any, index: number) => <TvTrack key={track.id} track={track} index={index} onFocus={() => { if (index >= visibleItems.length - 18 && visibleItems.length < items.length) setLibraryTrackVisibleCount((current) => Math.min(items.length, current + 120)); }} onActivate={() => void playTracks(items, index)} />)}</> : <Focusable {...({ "data-np-six-grid": section } as any)} flow-children="grid" navEntryPreferPosition={restoreFocusKey ? NavEntryPositionPreferences.PREFERRED_CHILD : NavEntryPositionPreferences.MAINTAIN_X} onKeyDownCapture={(event: any) => moveSixColumnGridFocus(event, gridDirectionFromKey(event?.key))} onGamepadDirection={(event: any) => moveSixColumnGridFocus(event, gridDirectionFromGamepad(event?.detail?.button))} style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 16 }}>{visibleItems.map((item: any, index: number) => { const focusKey = `library:${section}:${itemType(item)}:${String(item?.id ?? index)}`; return <TvCard key={item.id} item={item} round={section === "artists"} gridIndex={index} focusKey={focusKey} preferredFocus={restoreFocusKey === focusKey} onActivate={() => void openDetail(item, focusKey)} />; })}</Focusable>}
       {!items.length && !loading ? <div style={{ opacity: .56 }}>{t.nothingHere}</div> : null}
     </>;
@@ -1278,14 +1286,14 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     const albumArtist = item?.artists?.[0];
     return <>
       {isArtist && background ? <div className="npLocalArtistHero" aria-hidden="true" style={{ backgroundImage: `url(${background})` }}><div /></div> : null}
-      <DialogButton className="npLocalBackButton npLocalMinimalButton" onClick={navigateBack} style={{ width: 108, minWidth: 108, height: 34, minHeight: 34, padding: 0, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .72em)", fontWeight: 430 }}><FaArrowLeft size={11} /> {t.back}</span></DialogButton>
+      <DialogButton className="amCompact npLocalBackButton npLocalMinimalButton" onClick={navigateBack} style={{ width: 108, minWidth: 108, height: 34, minHeight: 34, padding: 0, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .72em)", fontWeight: 430 }}><FaArrowLeft size={11} /> {t.back}</span></DialogButton>
       <div style={{ display: "grid", gridTemplateColumns: isArtist ? "1fr" : "250px minmax(0,1fr)", gap: 30, marginTop: isArtist ? 220 : 20, alignItems: "end", position: "relative" }}>
         {!isArtist ? <LocalArtwork item={item} size={250} /> : null}
         <div style={{ minWidth: 0 }}><h1 style={{ fontSize: isArtist ? "clamp(62px,7vw,104px)" : 54, lineHeight: 1, margin: 0, letterSpacing: "-.045em" }}>{item?.name}</h1>{!isArtist ? <div style={{ marginTop: 12, opacity: .62 }}>{artistText(item)}{item?.year ? ` · ${item.year}` : ""}</div> : null}<Focusable flow-children="horizontal" style={{ display: "flex", gap: 10, marginTop: 20 }}><DialogButton style={{ width: 170, minWidth: 170, height: 48 }} onClick={() => void playTracks(tracks, 0)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaPlay /> {t.play}</span></DialogButton>{!isArtist && albumArtist?.id ? <DialogButton style={{ width: 160, minWidth: 160, height: 48 }} onClick={() => void openDetail({ ...albumArtist, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaUser /> {t.artist}</span></DialogButton> : null}</Focusable></div>
       </div>
       {isArtist && albums.length ? cardRow(t.albums, albums) : null}
       <section style={{ marginTop: 30 }}><h2>{t.tracks}</h2>{tracks.slice(0, detailTrackVisibleCount).map((track: any, index: number) => <TvTrack key={track.id} track={track} index={index} showArtwork={!isArtist} onFocus={() => { const visible = Math.min(tracks.length, detailTrackVisibleCount); if (index >= visible - 18 && visible < tracks.length) setDetailTrackVisibleCount((current) => Math.min(tracks.length, current + 120)); }} onActivate={() => void playTracks(tracks, index)} />)}</section>
-      {isArtist ? <DialogButton className="npLocalMinimalButton" style={{ width: 250, minWidth: 250, height: 48, marginTop: 26 }} onClick={() => setBackgroundSettingsOpen(true)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaCog /> {coreT.artistBackgroundSettings}</span></DialogButton> : null}
+      {isArtist ? <DialogButton className="amCompact npLocalMinimalButton" style={{ width: 250, minWidth: 250, height: 48, marginTop: 26 }} onClick={() => setBackgroundSettingsOpen(true)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaCog /> {coreT.artistBackgroundSettings}</span></DialogButton> : null}
     </>;
   }
 
@@ -1354,7 +1362,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
   ];
 
   return (
-    <Focusable className={`npLocalBig npFullscreenRoot${coreClass}`} flow-children="vertical" onCancel={navigateBack} onCancelButton={navigateBack} onButtonDown={handleRootButtonDown} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #090806)", color: "#fff", overflow: "hidden", ...coreVars }}>
+    <Focusable className={`npLocalBig npFullscreenRoot${coreClass}`} flow-children="vertical" onCancel={navigateBack} onCancelButton={navigateBack} onButtonDown={handleRootButtonDown} onOptionsButton={(event: any) => { event?.preventDefault?.(); if (hasCurrent) void command("play_pause"); else resume(); }} onOptionsActionDescription={q.playPause} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #090806)", color: "#fff", overflow: "hidden", ...coreVars }}>
       <style>{CORE_ROOT_CSS}</style>
       <style>{CORE_PARTS_CSS}</style>
       <style>{coreShoulderCss(".npLocalPadHint")}</style>
@@ -1369,6 +1377,8 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
         ${keyboardOnTopSelectors()}{z-index:2147483647!important}
         .npLocalTvCard:focus,.npLocalTvCard.gpfocus,.npLocalTvTrack:focus,.npLocalTvTrack.gpfocus{transform:none!important}
         .npLocalTvCard{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important}
+        .npLocalBig .npLocalTvCard{background:transparent!important;box-shadow:none!important;border-radius:10px!important}
+        ${shortFocusRules(".npLocalBig .npLocalTvCard")}
         .npLocalCoverButton:focus,.npLocalCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(224,49,74,.58),0 24px 70px rgba(0,0,0,.42))!important}
         .npLocalMinimalButton,.npLocalMinimalButton *{color:#fff!important}
         .npLocalMinimalButton:hover,.npLocalMinimalButton:focus,.npLocalMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.34),0 0 20px rgba(224,49,74,.20))!important}
@@ -1395,14 +1405,14 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
       <div className="npCoreNoGlow" aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none", background: detail?.kind === "artist" ? "#000" : "linear-gradient(180deg,rgba(9,8,6,.30),#090806 86%)" }} />
       <Focusable className="npLocalPage" flow-children="horizontal" style={{ position: "absolute", inset: 0, zIndex: 10 }}>
         <aside className="npLocalHeroColumn" style={{ position: "absolute", left: u(56), top: u(56), bottom: u(56), width: u(540), zIndex: 20, display: "flex", flexDirection: "column" }}>{hero()}</aside>
-        <Focusable className="npLocalContent" flow-children="vertical" style={{ position: "absolute", left: u(636), right: 0, top: 0, bottom: 0 }}>
+        <Focusable ref={bridge.contentRef as any} className="npLocalContent" flow-children="vertical" onButtonDown={bridge.onContentButtonDown} style={{ position: "absolute", left: u(636), right: 0, top: 0, bottom: 0 }}>
           {!detail ? <Focusable className="npLocalCustomTabs" flow-children="horizontal" onButtonDown={(event: any) => { if (event?.detail?.button === GamepadButton.DIR_UP) { event?.preventDefault?.(); event?.stopPropagation?.(); } }} style={{ position: "absolute", top: u(56), left: 0, right: u(56), zIndex: 200, display: "flex", alignItems: "center", gap: u(12) }}>
             <span className="npLocalPadHint" onClick={() => handleRootButtonDown({ detail: { button: GamepadButton.BUMPER_LEFT }, preventDefault() {}, stopPropagation() {} })}>L1</span>
             <div style={{ flex: 1, minWidth: 0 }}><PeerTabs tabs={pageTabs} current={tab} onSelect={(key) => switchRootTab(key as PageTab)} tabRef={(key, element) => { tabRefs.current[key as PageTab] = element; }} /></div>
             <span className="npLocalPadHint" onClick={() => handleRootButtonDown({ detail: { button: GamepadButton.BUMPER_RIGHT }, preventDefault() {}, stopPropagation() {} })}>R1</span>
           </Focusable> : null}
           <main className="npLocalTvScroll" style={{ padding: detail ? `${u(56)} ${u(56)} ${u(240)} 0` : `${u(170)} ${u(56)} ${u(240)} 0`, scrollPaddingTop: detail ? u(40) : u(170), scrollPaddingBottom: u(200) }}>
-            <div className="npLocalTabContent" style={{ position: "relative", zIndex: 1 }}>{detail ? renderDetail() : activeTabContent}</div>
+            <div className="npLocalTabContent" style={{ position: "relative", zIndex: 1 }}>{!detail ? <PeerSectionTitle tabs={pageTabs} current={tab} style={{ margin: `0 0 ${u(14)}` }} /> : null}{detail ? renderDetail() : activeTabContent}</div>
           </main>
         </Focusable>
       </Focusable>

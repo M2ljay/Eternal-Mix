@@ -28,7 +28,7 @@ import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQa
 import { MixStars } from "./mixStars";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
 import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerSectionTitle, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
-import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
+import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_NAME_STYLE, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -3693,15 +3693,15 @@ function NowPlayingTitle() {
   // The plugin's name is the title; the selected source a quieter label after it.
   const { title, source } = qamTitleParts(PLUGIN_DISPLAY_NAME, app ? appDisplayLabel(app, t) : "");
   const label = source ? `${title} · ${source}` : title;
-  // The tab title like every other Quick Access tab: Steam's title text (its size and
-  // colour, inherited), bold, at the left. Never grows (see QAM_TITLE_STYLE).
+  // The tab title like Core's Quick Access header: Steam's 22 px bold, white, at the left
+  // with Core's 16 px inset; the source small and grey under it. Never grows (see QAM_TITLE_STYLE).
   return (
     <div
       aria-label={label}
       title={label}
       style={QAM_TITLE_STYLE}
     >
-      {title}{source ? <span style={QAM_TITLE_SOURCE_STYLE}>{source}</span> : null}
+      <span style={QAM_TITLE_NAME_STYLE}>{title}</span>{source ? <span style={QAM_TITLE_SOURCE_STYLE}>{source}</span> : null}
     </div>
   );
 }

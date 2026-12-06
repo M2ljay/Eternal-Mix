@@ -242,12 +242,23 @@ export function displayTrackNames(track: any): { title: string; artist: string }
 // natural width (name plus source label) left no room beside the Back button went to a row of its own
 // (Core's 3.4.11 tour 53). It is capped to the row minus the Back button, so it stays beside it like
 // Armory's and The Collector's and ellipsizes instead; Steam's Quick Access title size (22 px, bold).
+// 1.3.5 (owner's photo V21): the header sat centred, the only Quick Access header that did. `alignSelf: "center"` in
+// the tab's column flex box centres a child across the column, so the title shrank to its text in the middle. Like
+// Core's own Quick Access header (Core's qam.ts title: a full-width block, 16 px inset each side, left), it now
+// stretches across the column and lays its two lines out at the left; in a title row it stays vertically centred.
 export const QAM_TITLE_BACK_ROOM_PX = 64;
+export const QAM_TITLE_INSET_PX = 16;
 export const QAM_TITLE_STYLE = {
   flex: "0 1 auto",
   minWidth: 0,
   maxWidth: `calc(100% - ${QAM_TITLE_BACK_ROOM_PX}px)`,
-  alignSelf: "center",
+  alignSelf: "stretch",
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "center",
+  alignItems: "stretch",
+  paddingInline: QAM_TITLE_INSET_PX,
+  boxSizing: "border-box",
   textAlign: "left",
   fontSize: "22px",
   fontWeight: "bold",
@@ -257,6 +268,9 @@ export const QAM_TITLE_STYLE = {
   textOverflow: "ellipsis",
 } as const;
 
+// The title's own line: white (CORE.white), Steam's 22 px bold from the box above.
+export const QAM_TITLE_NAME_STYLE = { display: "block", color: "#FFFFFF", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" } as const;
+
 // Core's 3.4.9 tour 47 (the tab said "YouTube Music"): the tab's title is the plugin's name; the selected source
 // follows it as a quieter label (never instead of it), and not at all when it would only repeat the name.
 export function qamTitleParts(pluginName: string, sourceLabel: string | undefined): { title: string; source: string } {
@@ -265,8 +279,9 @@ export function qamTitleParts(pluginName: string, sourceLabel: string | undefine
   return { title, source: source && source.toLowerCase() !== title.toLowerCase() ? source : "" };
 }
 // Core 3.4.15 (Vonn's photo 24: "Awesome Mix  YouTube ..."): beside the title there was no room for the source's whole
-// name, so it sits on its own short line under the title (12 px at Steam's 22 px title), whole.
-export const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.55em", lineHeight: 1.15, fontWeight: 500, opacity: 0.6, overflow: "hidden", textOverflow: "ellipsis" } as const;
+// name, so it sits on its own short line under the title (12 px at Steam's 22 px title), whole. 1.3.5: grey (Core's hint
+// grey, CORE.hint) rather than a faded copy of the title's colour, and left like the title.
+export const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.55em", lineHeight: 1.15, fontWeight: 500, color: "#9AA4AE", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";

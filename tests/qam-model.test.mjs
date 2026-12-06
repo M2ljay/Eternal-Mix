@@ -287,11 +287,11 @@ test("tour 47: the tab's title is Awesome Mix; the source is a quieter label aft
   assert.deepEqual({ ...m.qamTitleParts("Awesome Mix", "YouTube Music") }, { title: "Awesome Mix", source: "YouTube Music" });
   assert.deepEqual({ ...m.qamTitleParts("Awesome Mix", "") }, { title: "Awesome Mix", source: "" });
   assert.deepEqual({ ...m.qamTitleParts("Awesome Mix", "awesome mix") }, { title: "Awesome Mix", source: "" }, "never the name twice");
-  assert.ok(m.QAM_TITLE_SOURCE_STYLE.opacity < 1 && /em$/.test(m.QAM_TITLE_SOURCE_STYLE.fontSize), "quieter and smaller than the title");
+  assert.ok(m.QAM_TITLE_SOURCE_STYLE.color !== m.QAM_TITLE_NAME_STYLE.color && /em$/.test(m.QAM_TITLE_SOURCE_STYLE.fontSize), "quieter (grey) and smaller than the title");
   const index = read("index.tsx");
   const title = index.slice(index.indexOf("function NowPlayingTitle()"), index.indexOf("function duckForGamesEnabled()"));
   assert.match(title, /qamTitleParts\(PLUGIN_DISPLAY_NAME, app \? appDisplayLabel\(app, t\) : ""\)/);
-  assert.match(title, /\{title\}\{source \? <span style=\{QAM_TITLE_SOURCE_STYLE\}>\{source\}<\/span> : null\}/);
+  assert.match(title, /<span style=\{QAM_TITLE_NAME_STYLE\}>\{title\}<\/span>\{source \? <span style=\{QAM_TITLE_SOURCE_STYLE\}>\{source\}<\/span> : null\}/);
   assert.doesNotMatch(title, /: PLUGIN_DISPLAY_NAME;/, "the source no longer replaces the name");
 });
 
@@ -348,4 +348,36 @@ test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and t
   assert.equal(m.QAM_TITLE_STYLE.maxWidth, `calc(100% - ${m.QAM_TITLE_BACK_ROOM_PX}px)`);
   assert.equal(m.QAM_TITLE_STYLE.fontSize, "22px");
   assert.ok(m.QAM_TITLE_BACK_ROOM_PX >= 56);
+});
+
+test("1.3.5 (photo V21): the header is left-aligned like Core's Quick Access header, in every view", () => {
+  const style = m.QAM_TITLE_STYLE;
+  // alignSelf center in the tab's column flex box centred the whole header; it stretches across the column now.
+  assert.notEqual(style.alignSelf, "center");
+  assert.equal(style.alignSelf, "stretch");
+  assert.equal(style.alignItems, "stretch", "both lines span the box, so textAlign left puts them at the left");
+  assert.equal(style.flexDirection, "column");
+  assert.equal(style.textAlign, "left");
+  // Core's own Quick Access title: paddingInline 16, border-box.
+  assert.equal(m.QAM_TITLE_INSET_PX, 16);
+  assert.equal(style.paddingInline, 16);
+  assert.equal(style.boxSizing, "border-box");
+  // Same size and weight as Steam's / Core's title; white title; small grey source line, left.
+  assert.equal(style.fontSize, "22px");
+  assert.equal(style.fontWeight, "bold");
+  const palette = read("corePalette.ts");
+  const hex = (name) => (palette.match(new RegExp(`\\b${name}: "(#[0-9A-F]{6})"`, "i")) || [])[1];
+  assert.equal(m.QAM_TITLE_NAME_STYLE.color, hex("white"));
+  assert.equal(m.QAM_TITLE_NAME_STYLE.textAlign, "left");
+  assert.equal(m.QAM_TITLE_SOURCE_STYLE.color, hex("hint"));
+  assert.equal(m.QAM_TITLE_SOURCE_STYLE.textAlign, "left");
+  assert.equal(m.QAM_TITLE_SOURCE_STYLE.opacity, undefined, "grey, not a faded copy of the title");
+  assert.ok(parseFloat(m.QAM_TITLE_SOURCE_STYLE.fontSize) * 22 <= 13, "small");
+  // One tab title serves every view (YouTube Music, Your Music, podcasts, settings): it is the plugin's titleView,
+  // and nothing in it centres.
+  const index = read("index.tsx");
+  assert.match(index, /titleView: <NowPlayingTitle \/>/);
+  assert.equal((index.match(/titleView:/g) || []).length, 1);
+  const title = index.slice(index.indexOf("function NowPlayingTitle()"), index.indexOf("function duckForGamesEnabled()"));
+  assert.doesNotMatch(title, /center/i);
 });

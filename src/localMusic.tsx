@@ -336,17 +336,17 @@ export function FanartSettingsPanel() {
         .npFanartSettingsPanel button>span{justify-content:flex-start!important;font-size:1em!important}
         .npFanartSettingsPanel button:hover,.npFanartSettingsPanel button:focus,.npFanartSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,255,255,.22),0 0 18px rgba(255,255,255,.10))!important}
       `}</style>
-      <div style={{ marginTop: 14, padding: "0 4px", fontSize: ".72em", fontWeight: 700, opacity: .64 }}>{t.fanartProvider}</div>
+      <div style={{ marginTop: 14, padding: "0 4px", fontSize: "max(12px, .72em)", fontWeight: 700, opacity: .64 }}>{t.fanartProvider}</div>
       <div style={{ marginTop: 6, padding: 12, borderRadius: 10, border: "1px solid var(--mix-line, rgba(255,255,255,.15))", background: "var(--mix-surface, rgba(255,255,255,.045))" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
           <DialogButton
             style={{ width: "auto", minWidth: 0, height: 30, minHeight: 30, padding: "0 9px" }}
             onClick={() => void python.openExternalUrl("https://fanart.tv/get-an-api-key/")}
           >
-            <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".68em", whiteSpace: "nowrap" }}><FaExternalLinkAlt /> {t.fanartApiPage}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "max(12px, .68em)", whiteSpace: "nowrap" }}><FaExternalLinkAlt /> {t.fanartApiPage}</span>
           </DialogButton>
         </div>
-        <p style={{ margin: "7px 0 8px", fontSize: ".65em", lineHeight: 1.4, opacity: .56 }}>{t.fanartProviderDescription}</p>
+        <p style={{ margin: "7px 0 8px", fontSize: "max(12px, .65em)", lineHeight: 1.4, opacity: .56 }}>{t.fanartProviderDescription}</p>
         <input
           type="password"
           value={fanartApiKey}
@@ -354,7 +354,7 @@ export function FanartSettingsPanel() {
           autoComplete="off"
           placeholder={t.fanartApiKey}
           onChange={(event) => { setFanartApiKey(event.currentTarget.value); setFanartSaved(false); }}
-          style={{ width: "100%", boxSizing: "border-box", height: 36, padding: "0 10px", borderRadius: 7, background: "rgba(0,0,0,.28)", border: "1px solid var(--mix-line, rgba(255,255,255,.12))", color: "#fff", fontFamily: "monospace", fontSize: ".68em" }}
+          style={{ width: "100%", boxSizing: "border-box", height: 36, padding: "0 10px", borderRadius: 7, background: "rgba(0,0,0,.28)", border: "1px solid var(--mix-line, rgba(255,255,255,.12))", color: "#fff", fontFamily: "monospace", fontSize: "max(12px, .68em)" }}
         />
         <DialogButton style={{ width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }} disabled={busy} onClick={() => void saveFanartKey()}>
           <span style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }}>{fanartSaved ? <FaCheck /> : <FaSyncAlt />} {fanartSaved ? t.saved : t.saveFanartApiKey}</span>
@@ -585,23 +585,23 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
         .npLocalSettingsPanel button.npLocalRemoveFolderButton svg{margin:0!important}
         ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.28),0 0 18px rgba(224,49,74,.15))!important}`}
       `}</style>
-      <div style={{ marginTop: 14, padding: "0 4px", fontSize: ".72em", fontWeight: 700, opacity: .64 }}>{t.yourMusic}</div>
+      <div style={{ marginTop: 14, padding: "0 4px", fontSize: "max(12px, .72em)", fontWeight: 700, opacity: .64 }}>{t.yourMusic}</div>
       <div style={{ marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }}>
-        <p style={{ margin: "0 0 8px", fontSize: ".72em", lineHeight: 1.42, opacity: .74 }}>{t.settingsDescription}</p>
-        <p style={{ margin: "0 0 10px", fontSize: ".66em", lineHeight: 1.38, opacity: .54 }}>{t.formats}</p>
+        <p style={{ margin: "0 0 8px", fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .74 }}>{t.settingsDescription}</p>
+        <p style={{ margin: "0 0 10px", fontSize: "max(12px, .66em)", lineHeight: 1.38, opacity: .54 }}>{t.formats}</p>
         <DialogButton className="npLocalSettingsButton" style={{ width: "100%", minWidth: "100%", height: 38, padding: 0 }} disabled={busy} onClick={() => void chooseFolder()}>
           <span style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }}><FaMusic /> {t.chooseFolder}</span>
         </DialogButton>
         <div style={{ marginTop: 10 }}>
           {settings.folders.length ? settings.folders.map((folder) => (
             <Focusable key={folder} flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-              <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: ".67em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folder}</div>
+              <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folder}</div>
               <DialogButton className="npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFolder(folder)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
             </Focusable>
-          )) : <div style={{ fontSize: ".68em", opacity: .55, padding: "6px 2px" }}>{t.noFolders}</div>}
+          )) : <div style={{ fontSize: "max(12px, .68em)", opacity: .55, padding: "6px 2px" }}>{t.noFolders}</div>}
           {(settings.files || []).map((path) => (
             <Focusable key={path} flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-              <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: ".67em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><FaFileAudio style={{ marginRight: 7 }} />{path}</div>
+              <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><FaFileAudio style={{ marginRight: 7 }} />{path}</div>
               <DialogButton className="npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFile(path)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
             </Focusable>
           ))}
@@ -614,7 +614,7 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
         </DialogButton>
         {(cacheBusy || ["complete", "cleared", "manual_cleared", "error"].includes(cacheProgress.phase)) ? (
           <div style={{ marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", overflow: "hidden" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: ".66em", lineHeight: 1.3 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)", lineHeight: 1.3 }}>
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .76 }}>{cacheProgressLabel}</span>
               {cacheProgress.total > 0 ? <span style={{ flex: "0 0 auto", opacity: .5 }}>{cacheProgress.completed}/{cacheProgress.total}</span> : null}
             </div>
@@ -626,17 +626,17 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
         <DialogButton className="npLocalSettingsButton" style={{ width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }} disabled={busy || cacheBusy} onClick={() => void clearCache()}>
           <span style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }}><FaTimes /> {cacheProgress.phase === "clearing" ? t.cacheClearing : t.clearCache}</span>
         </DialogButton>
-        <div style={{ marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".66em" }}>
+        <div style={{ marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "flex", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)" }}>
           <span style={{ opacity: .58 }}>{t.cacheSize}</span><strong>{cacheSizeLabel} MB</strong>
         </div>
         <div style={{ marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".66em" }}><span style={{ opacity: .58 }}>{t.manualBackgrounds}</span><strong>{manualBackgroundSizeLabel} MB</strong></div>
-          <div style={{ marginTop: 5, fontSize: ".63em", lineHeight: 1.35, opacity: .5 }}>{t.manualBackgroundsDescription}</div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)" }}><span style={{ opacity: .58 }}>{t.manualBackgrounds}</span><strong>{manualBackgroundSizeLabel} MB</strong></div>
+          <div style={{ marginTop: 5, fontSize: "max(12px, .63em)", lineHeight: 1.35, opacity: .5 }}>{t.manualBackgroundsDescription}</div>
         </div>
         <DialogButton className="npLocalSettingsButton" style={{ width: "100%", minWidth: "100%", minHeight: 42, marginTop: 6, padding: 0 }} disabled={busy || cacheBusy || Number(settings.manualBackgroundFiles || 0) <= 0} onClick={() => void clearManualBackgrounds()}>
           <span style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", lineHeight: 1.18, textAlign: "left" }}><FaTimes /> {cacheProgress.phase === "clearing_manual" ? t.manualBackgroundsRemoving : t.removeManualBackgrounds}</span>
         </DialogButton>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 10, fontSize: ".67em" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 10, fontSize: "max(12px, .67em)" }}>
           {[[t.tracksCount, stats.tracks], [t.albumsCount, stats.albums], [t.artistsCount, stats.artists]].map(([label, value]) => (
             <div key={String(label)} style={{ padding: "7px 8px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", display: "flex", justifyContent: "space-between", gap: 6 }}><span style={{ opacity: .62 }}>{label}</span><strong>{value}</strong></div>
           ))}
@@ -658,8 +658,8 @@ function LocalTrackRow({ track, onActivate }: { track: any; onActivate: () => vo
     <DialogButton style={{ ...qamButton, height: 54, minHeight: 54, marginBottom: 6 }} onClick={onActivate}>
       <span style={{ display: "flex", width: "100%", alignItems: "center", gap: 9, padding: "5px 8px", boxSizing: "border-box", textAlign: "left" }}>
         <LocalArtwork item={track} size={42} />
-        <span style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: ".86em" }}>{track?.name}</strong><span style={{ display: "block", marginTop: 3, fontSize: ".7em", opacity: .6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{artistText(track)}</span></span>
-        <span style={{ fontSize: ".67em", opacity: .45 }}>{formatDuration(track?.duration_ms)}</span>
+        <span style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: ".86em" }}>{track?.name}</strong><span style={{ display: "block", marginTop: 3, fontSize: "max(12px, .7em)", opacity: .6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{artistText(track)}</span></span>
+        <span style={{ fontSize: "max(12px, .67em)", opacity: .45 }}>{formatDuration(track?.duration_ms)}</span>
       </span>
     </DialogButton>
   );
@@ -670,7 +670,7 @@ function LocalItemRow({ item, onActivate }: { item: any; onActivate: () => void 
     <DialogButton style={{ ...qamButton, height: 54, minHeight: 54, marginBottom: 6 }} onClick={onActivate}>
       <span style={{ display: "flex", width: "100%", alignItems: "center", gap: 9, padding: "5px 8px", boxSizing: "border-box", textAlign: "left" }}>
         <LocalArtwork item={item} size={42} round={itemType(item) === "artist"} />
-        <span style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: ".86em" }}>{item?.name}</strong><span style={{ display: "block", marginTop: 3, minHeight: "1.25em", paddingBottom: 2, fontSize: ".7em", lineHeight: 1.25, opacity: .6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{artistText(item)}</span></span>
+        <span style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: ".86em" }}>{item?.name}</strong><span style={{ display: "block", marginTop: 3, minHeight: "1.25em", paddingBottom: 2, fontSize: "max(12px, .7em)", lineHeight: 1.25, opacity: .6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{artistText(item)}</span></span>
       </span>
     </DialogButton>
   );
@@ -777,19 +777,19 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
     return <>
       <DialogButton className="npLocalMinimalButton" style={{ ...qamButton, marginTop: 18 }} onClick={goBack}><span style={{ display: "flex", gap: 7, alignItems: "center", justifyContent: "center", fontSize: ".8em" }}><FaArrowLeft /> {t.back}</span></DialogButton>
       <div style={{ height: 8 }} />
-      <div style={{ display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(224,49,74,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.20))" }}><LocalArtwork item={item} size={70} round={detail?.kind === "artist"} /><div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}><strong>{item?.name}</strong><span style={{ marginTop: 4, fontSize: ".7em", opacity: .58 }}>{artistText(item)}</span></div></div>
+      <div style={{ display: "flex", gap: 10, padding: 10, borderRadius: 10, background: themed ? THEME_CARD_BG : "var(--mix-surface, rgba(224,49,74,.10))", border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.20))" }}><LocalArtwork item={item} size={70} round={detail?.kind === "artist"} /><div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}><strong>{item?.name}</strong><span style={{ marginTop: 4, fontSize: "max(12px, .7em)", opacity: .58 }}>{artistText(item)}</span></div></div>
       {detail?.kind === "album" && albumArtist?.id ? <><div style={{ height: 7 }} /><DialogButton style={qamButton} onClick={() => void openDetail({ ...albumArtist, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaUser /> {t.artist}</span></DialogButton></> : null}
-      {detail?.kind === "artist" && albums.length ? <><div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.albums}</div>{albums.map((album: any) => <LocalItemRow key={album.id} item={album} onActivate={() => void openDetail(album)} />)}</> : null}
-      <div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.tracks}</div>
+      {detail?.kind === "artist" && albums.length ? <><div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.albums}</div>{albums.map((album: any) => <LocalItemRow key={album.id} item={album} onActivate={() => void openDetail(album)} />)}</> : null}
+      <div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.tracks}</div>
       {tracks.map((track: any, index: number) => <LocalTrackRow key={track.id} track={track} onActivate={() => void playTracks(tracks, index)} />)}
     </>;
   }
 
   function renderHome() {
     return <>
-      {home.albums?.length ? <><div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.recentAlbums}</div>{home.albums.map((item: any) => <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</> : null}
-      {home.artists?.length ? <><div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.artists}</div>{home.artists.map((item: any) => <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</> : null}
-      {!home.albums?.length && !home.artists?.length && !loading ? <div style={{ padding: 12, fontSize: ".72em", opacity: .56 }}>{t.nothingHere}</div> : null}
+      {home.albums?.length ? <><div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.recentAlbums}</div>{home.albums.map((item: any) => <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</> : null}
+      {home.artists?.length ? <><div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.artists}</div>{home.artists.map((item: any) => <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</> : null}
+      {!home.albums?.length && !home.artists?.length && !loading ? <div style={{ padding: 12, fontSize: "max(12px, .72em)", opacity: .56 }}>{t.nothingHere}</div> : null}
     </>;
   }
 
@@ -806,8 +806,8 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
       <TextField label={t.searchMusic} value={search} onChange={(value: any) => setSearch(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event.key === "Enter") { event.preventDefault(); void executeSearch(); } }} />
       <div style={{ height: 6 }} />
       <DialogButton style={qamButton} onClick={() => void executeSearch()} disabled={search.trim().length < 2}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><FaSearch /> {t.search}</span></DialogButton>
-      {groups.map(([label, items]) => items.length ? <div key={label}><div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{label}</div>{items.map((item: any, index: number) => itemType(item) === "track" ? <LocalTrackRow key={item.id} track={item} onActivate={() => void playTracks(items, index)} /> : <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</div> : null)}
-      {results && !groups.some(([, items]) => items.length) ? <div style={{ padding: 12, fontSize: ".72em", opacity: .56 }}>{t.noResults}</div> : null}
+      {groups.map(([label, items]) => items.length ? <div key={label}><div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{label}</div>{items.map((item: any, index: number) => itemType(item) === "track" ? <LocalTrackRow key={item.id} track={item} onActivate={() => void playTracks(items, index)} /> : <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}</div> : null)}
+      {results && !groups.some(([, items]) => items.length) ? <div style={{ padding: 12, fontSize: "max(12px, .72em)", opacity: .56 }}>{t.noResults}</div> : null}
     </>;
   }
 
@@ -819,27 +819,27 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
       <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6, width: "100%" }}>
         {(Object.keys(labels) as LibrarySection[]).map((key) => (
           <DialogButton key={key} style={{ ...qamButton, minWidth: 0, padding: 0, opacity: section === key ? 1 : .58 }} onClick={() => void loadLibrary(key)}>
-            <span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: 0, fontSize: ".74em", lineHeight: 1, textAlign: "center", whiteSpace: "nowrap" }}>
+            <span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: 0, fontSize: "max(12px, .74em)", lineHeight: 1, textAlign: "center", whiteSpace: "nowrap" }}>
               {key === "tracks" ? <FaMusic size={12} /> : key === "albums" ? <FaCompactDisc size={12} /> : <FaUser size={12} />}
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>{labels[key]}</span>
             </span>
           </DialogButton>
         ))}
       </Focusable>
-      <div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{labels[section]}</div>
+      <div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{labels[section]}</div>
       {section === "tracks" && items.length ? <Focusable flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 7 }}>
-        <DialogButton style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => void playTracks(items, 0)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: ".74em", lineHeight: 1 }}><FaPlay size={12} /> {t.play}</span></DialogButton>
-        <DialogButton style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => { const shuffled = [...items].sort(() => Math.random() - .5); void playTracks(shuffled, 0); }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: ".74em", lineHeight: 1 }}><FaRandom size={12} /> {t.shuffle}</span></DialogButton>
+        <DialogButton style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => void playTracks(items, 0)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .74em)", lineHeight: 1 }}><FaPlay size={12} /> {t.play}</span></DialogButton>
+        <DialogButton style={{ ...qamButton, flex: 1, minWidth: 0 }} onClick={() => { const shuffled = [...items].sort(() => Math.random() - .5); void playTracks(shuffled, 0); }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .74em)", lineHeight: 1 }}><FaRandom size={12} /> {t.shuffle}</span></DialogButton>
       </Focusable> : null}
       {items.map((item: any, index: number) => section === "tracks" ? <LocalTrackRow key={item.id} track={item} onActivate={() => void playTracks(items, index)} /> : <LocalItemRow key={item.id} item={item} onActivate={() => void openDetail(item)} />)}
-      {!items.length && !loading ? <div style={{ padding: 12, fontSize: ".72em", opacity: .56 }}>{t.nothingHere}</div> : null}
+      {!items.length && !loading ? <div style={{ padding: 12, fontSize: "max(12px, .72em)", opacity: .56 }}>{t.nothingHere}</div> : null}
     </>;
   }
 
   function renderQueue() {
     const upcoming = audioState.index >= 0 ? audioState.queue.slice(audioState.index + 1, audioState.index + 11) : [];
     return <>
-      <div style={{ margin: "12px 4px 6px", fontSize: ".7em", fontWeight: 700, opacity: .62 }}>{t.queue}</div>
+      <div style={{ margin: "12px 4px 6px", fontSize: "max(12px, .7em)", fontWeight: 700, opacity: .62 }}>{t.queue}</div>
       {upcoming.map((track: any, index: number) => (
         <LocalTrackRow
           key={`${track?.id ?? index}-${index}`}
@@ -847,7 +847,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
           onActivate={() => void localAudioPlayer.playIndex(audioState.index + index + 1).catch((error: any) => showError(error?.message ?? String(error)))}
         />
       ))}
-      {!upcoming.length ? <div style={{ padding: 12, fontSize: ".72em", opacity: .56 }}>{t.queueEmpty}</div> : null}
+      {!upcoming.length ? <div style={{ padding: 12, fontSize: "max(12px, .72em)", opacity: .56 }}>{t.queueEmpty}</div> : null}
     </>;
   }
 
@@ -871,7 +871,7 @@ export const LocalMusicBrowser = memo(function LocalMusicBrowser({ openAlbumRequ
         setTab(key);
         if (key === "home" && !home.albums?.length) void loadHome();
         if (key === "library" && !library.items?.length) void loadLibrary(section);
-      }}><span style={{ width: "100%", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, fontSize: ".68em", lineHeight: 1, whiteSpace: "nowrap" }}>{key === "home" ? <FaHome /> : key === "search" ? <FaSearch /> : key === "library" ? <FaList /> : <FaListOl />}{key === "home" ? t.home : key === "search" ? t.search : key === "library" ? t.library : t.queue}</span></DialogButton>)}
+      }}><span style={{ width: "100%", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "max(12px, .68em)", lineHeight: 1, whiteSpace: "nowrap" }}>{key === "home" ? <FaHome /> : key === "search" ? <FaSearch /> : key === "library" ? <FaList /> : <FaListOl />}{key === "home" ? t.home : key === "search" ? t.search : key === "library" ? t.library : t.queue}</span></DialogButton>)}
     </Focusable>
     {detail ? <Focusable flow-children="vertical" onCancel={goBack} onCancelButton={goBack}>{renderDetail()}</Focusable> : tab === "home" ? renderHome() : tab === "search" ? renderSearch() : tab === "library" ? renderLibrary() : renderQueue()}
   </div>;
@@ -1278,7 +1278,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     const albumArtist = item?.artists?.[0];
     return <>
       {isArtist && background ? <div className="npLocalArtistHero" aria-hidden="true" style={{ backgroundImage: `url(${background})` }}><div /></div> : null}
-      <DialogButton className="npLocalBackButton npLocalMinimalButton" onClick={navigateBack} style={{ width: 108, minWidth: 108, height: 34, minHeight: 34, padding: 0, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: ".72em", fontWeight: 430 }}><FaArrowLeft size={11} /> {t.back}</span></DialogButton>
+      <DialogButton className="npLocalBackButton npLocalMinimalButton" onClick={navigateBack} style={{ width: 108, minWidth: 108, height: 34, minHeight: 34, padding: 0, border: "1px solid var(--mix-line, rgba(255,255,255,.075))", background: "var(--mix-surface, rgba(255,255,255,.025))" }}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: "max(12px, .72em)", fontWeight: 430 }}><FaArrowLeft size={11} /> {t.back}</span></DialogButton>
       <div style={{ display: "grid", gridTemplateColumns: isArtist ? "1fr" : "250px minmax(0,1fr)", gap: 30, marginTop: isArtist ? 220 : 20, alignItems: "end", position: "relative" }}>
         {!isArtist ? <LocalArtwork item={item} size={250} /> : null}
         <div style={{ minWidth: 0 }}><h1 style={{ fontSize: isArtist ? "clamp(62px,7vw,104px)" : 54, lineHeight: 1, margin: 0, letterSpacing: "-.045em" }}>{item?.name}</h1>{!isArtist ? <div style={{ marginTop: 12, opacity: .62 }}>{artistText(item)}{item?.year ? ` · ${item.year}` : ""}</div> : null}<Focusable flow-children="horizontal" style={{ display: "flex", gap: 10, marginTop: 20 }}><DialogButton style={{ width: 170, minWidth: 170, height: 48 }} onClick={() => void playTracks(tracks, 0)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaPlay /> {t.play}</span></DialogButton>{!isArtist && albumArtist?.id ? <DialogButton style={{ width: 160, minWidth: 160, height: 48 }} onClick={() => void openDetail({ ...albumArtist, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaUser /> {t.artist}</span></DialogButton> : null}</Focusable></div>

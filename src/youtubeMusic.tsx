@@ -17,7 +17,8 @@ import {
 import { SiYoutubemusic } from "react-icons/si";
 import { FiArrowLeft, FiBookOpen, FiClock, FiGrid, FiHome, FiList, FiPlay, FiRadio, FiSearch, FiSettings, FiShuffle, FiStar, FiTv, FiUser } from "react-icons/fi";
 import { CORE } from "./corePalette";
-import { CORE_PARTS_CSS, coreShoulderCss, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, u, type PeerTab } from "./coreParts";
+import { CORE_PARTS_CSS, coreShoulderCss, CoreRow, NowPlayingHero, PeerTabs, SignInNotice, u, uMin, type PeerTab } from "./coreParts";
+import { focusCssText } from "./coreFocus";
 import { displayTrackNames, needsSignIn, recallLastPlayed, recallRecentSearches, recallRecentTracks, rememberSearch, resumeTiming, ytmVisibility } from "./qamModel";
 import { announceSignedIn, refreshAuthState, startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import * as python from "./python";
@@ -406,27 +407,27 @@ export function YouTubeMusicSettingsPanel({ selectedService = "youtubeMusic" }: 
       <style>{`.npYtmSettings button,.npYtmSettings button *{${themed ? "" : "color:#fff!important;"}text-align:left!important}.npYtmSettings button{font-size:.82em!important;transition:background 120ms ease,border-color 120ms ease,box-shadow 120ms ease!important}.npYtmSettings button span{font-size:1em!important}.npYtmSettings button>span{width:100%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;padding:0 10px!important;gap:7px!important;line-height:1.15!important}${themed ? "" : `.npYtmSettings button:hover,.npYtmSettings button:focus,.npYtmSettings button.gpfocus{color:#fff!important;background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.28),0 0 18px rgba(255,0,51,.15))!important}`}.npYtmSettings input{box-sizing:border-box!important}`}</style>
       <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
         <SiYoutubemusic size={24} color="#fff" style={{ flexShrink: 0 }} />
-        <span style={{ minWidth: 0 }}><strong style={{ display: "block", fontSize: "1em", lineHeight: 1.1, fontWeight: 620 }}>YouTube Music</strong><span style={{ display: "block", fontSize: ".72em", opacity: .62, marginTop: "2px" }}>{settings.authenticated ? String(settings.displayName || t.connected) : t.yourMusicInsideSteam}</span></span>
+        <span style={{ minWidth: 0 }}><strong style={{ display: "block", fontSize: "1em", lineHeight: 1.1, fontWeight: 620 }}>YouTube Music</strong><span style={{ display: "block", fontSize: "max(12px, .72em)", opacity: .62, marginTop: "2px" }}>{settings.authenticated ? String(settings.displayName || t.connected) : t.yourMusicInsideSteam}</span></span>
       </div>
       {!settings.authenticated ? <>
-        <p style={{ fontSize: ".72em", lineHeight: 1.42, opacity: .72, margin: "10px 2px 7px" }}>{authRunning ? t.completeSignIn : t.automaticSignInDescription}</p>
+        <p style={{ fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .72, margin: "10px 2px 7px" }}>{authRunning ? t.completeSignIn : t.automaticSignInDescription}</p>
         <DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy} onClick={() => void startAutomaticAuth()}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>{authRunning ? t.loadingYouTubeMusic : t.connect}</span></DialogButton>
         {authError ? <>
-          <div style={{ marginTop: "7px", fontSize: ".7em", lineHeight: 1.35, color: "var(--mix-error-text, #ff9aaa)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" }}>{authError}</div>
+          <div style={{ marginTop: "7px", fontSize: "max(12px, .7em)", lineHeight: 1.35, color: "var(--mix-error-text, #ff9aaa)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" }}>{authError}</div>
           <DialogButton style={{ ...fullButton, marginTop: "7px" }} onClick={() => setShowManualAuth((value) => !value)}><span style={{ width: "100%", display: "flex", justifyContent: "center", textAlign: "center" }}>{showManualAuth ? t.hideDetails : t.showDetails}</span></DialogButton>
         </> : null}
         {showManualAuth ? <div style={{ marginTop: "9px" }}>
-          <p style={{ fontSize: ".72em", lineHeight: 1.42, opacity: .72, margin: "0 0 7px" }}>{t.browserHeadersDescription}</p>
+          <p style={{ fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .72, margin: "0 0 7px" }}>{t.browserHeadersDescription}</p>
           <TextField value={headers} label={t.browserHeaders} onChange={(value: any) => setHeaders(typeof value === "string" ? value : String(value?.target?.value ?? ""))} />
           <DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy || !headers.trim()} onClick={() => void run(async () => { const result = await python.connectYouTubeMusic(headers); if (result.ok) clearYouTubeMusicLibrarySessionCache(); return result; }, t.connected)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>{t.connect}</span></DialogButton>
         </div> : null}
       </> : <>{authState === "expired" ? <>
-        <div role="status" style={{ marginTop: "10px", fontSize: ".74em", lineHeight: 1.4, color: "var(--mix-error-text, #ff9aaa)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" }}>{getTranslations("qam").signInExpired}</div>
-        <p style={{ fontSize: ".72em", lineHeight: 1.42, opacity: .72, margin: "8px 2px 0" }}>{authRunning ? t.completeSignIn : t.automaticSignInDescription}</p>
+        <div role="status" style={{ marginTop: "10px", fontSize: "max(12px, .74em)", lineHeight: 1.4, color: "var(--mix-error-text, #ff9aaa)", boxShadow: "var(--mix-error-bar, none)", paddingLeft: "var(--mix-error-pad, 0)" }}>{getTranslations("qam").signInExpired}</div>
+        <p style={{ fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .72, margin: "8px 2px 0" }}>{authRunning ? t.completeSignIn : t.automaticSignInDescription}</p>
         <DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy} onClick={() => void startAutomaticAuth()}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>{authRunning ? t.loadingYouTubeMusic : getTranslations("qam").signIn}</span></DialogButton>
-        {authError ? <div style={{ marginTop: "7px", fontSize: ".7em", lineHeight: 1.35, color: "var(--mix-error-text, #ff9aaa)" }}>{authError}</div> : null}
+        {authError ? <div style={{ marginTop: "7px", fontSize: "max(12px, .7em)", lineHeight: 1.35, color: "var(--mix-error-text, #ff9aaa)" }}>{authError}</div> : null}
       </> : null}<DialogButton style={{ ...fullButton, marginTop: "7px" }} disabled={busy} onClick={() => void run(async () => { const result = await python.disconnectYouTubeMusic(); if (result.ok) { clearYouTubeMusicLibrarySessionCache(); forgetYouTubeMusicHome(); } return result; }, t.disconnected)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", textAlign: "center" }}><FaSignOutAlt />{t.disconnect}</span></DialogButton></>}
-      <div style={{ marginTop: "12px", fontSize: ".76em", fontWeight: 700, opacity: .72 }}>{t.audioQuality}</div>
+      <div style={{ marginTop: "12px", fontSize: "max(12px, .76em)", fontWeight: 700, opacity: .72 }}>{t.audioQuality}</div>
       {(["low", "medium", "high"] as const).map((quality) => <DialogButton key={quality} className={`amChoice${settings.audioQuality === quality ? " amSelected" : ""}`} style={{ ...fullButton, marginTop: "6px", border: settings.audioQuality === quality ? `1px solid ${themed ? THEME_ACCENT : YOUTUBE_RED}` : undefined }} disabled={busy} onClick={() => void run(() => python.setYouTubeMusicAudioQuality(quality))}><span style={{ width: "100%", padding: "0 10px", boxSizing: "border-box", display: "flex", justifyContent: "space-between" }}><span>{{ low: t.qualityLow, medium: t.qualityMedium, high: t.qualityHigh }[quality]}</span>{settings.audioQuality === quality ? <span style={{ color: themed ? THEME_ACCENT : YOUTUBE_RED }}>{"\u25cf"}</span> : null}</span></DialogButton>)}
       <DialogButton style={{ ...fullButton, marginTop: "10px" }} onClick={() => void python.refreshYouTubeMusicCache().then((result) => { if (!result.ok) throw new Error(result.error); clearYouTubeMusicLibrarySessionCache(); toaster.toast({ title: "YouTube Music", body: t.refreshed, duration: 2000 }); }).catch(notifyError)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaSyncAlt />{t.refresh}</span></DialogButton>
       <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid var(--mix-line, rgba(255,255,255,0.08))" }}>
@@ -444,7 +445,7 @@ export function YouTubeMusicSettingsPanel({ selectedService = "youtubeMusic" }: 
             </div>
           </div>
         ) : null}
-        <div style={{ marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "grid", gap: 5, fontSize: ".72em" }}>
+        <div style={{ marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "grid", gap: 5, fontSize: "max(12px, .72em)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ opacity: .58 }}>{st.cacheSize}</span><strong>{(Math.max(0, Number(artistCacheStats.bytes || 0)) / (1024 * 1024)).toFixed(2)} MB</strong></div>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ opacity: .58 }}>{st.manualBackgrounds}</span><strong>{(Math.max(0, Number(artistCacheStats.manualBytes || 0)) / (1024 * 1024)).toFixed(2)} MB</strong></div>
         </div>
@@ -611,7 +612,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
 
   const rowSubtitle = (item: any) => { const status = episodeStatus(t, item); return status ? `${status.label} · ${artistText(item)}` : artistText(item); };
   const renderRows = (items: any[], tracksAsQueue = false, pick: PickKind = "list", playlistId = "") => items.map((item, index) => <MediaRow key={`${item?.type}-${item?.id}-${index}`} item={item} subtitle={rowSubtitle(item)} roundImage={itemType(item) === "artist"} onFocus={() => prefetchTrack(item)} onActivate={() => tracksAsQueue && itemType(item) === "track" ? void playItems(items, index, pick, playlistId) : openDetail(item)} />);
-  const empty = () => (!loading ? <div style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }}>{t.nothingHere}</div> : null);
+  const empty = () => (!loading ? <div style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.nothingHere}</div> : null);
   const label = (text: string) => <div className="amLabel" style={{ margin: `${u(18)} 0 ${u(8)}` }}>{text}</div>;
 
   const renderDetail = () => {
@@ -627,8 +628,8 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         <MediaArtwork url={imageUrl(item)} size={64} round={false} />
         <div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <span className="amLabel">{String(item?.isPodcast ? t.podcast : (t as any)[detail.kind] ?? detail.kind)}</span>
-          <strong className="amOneLine" style={{ marginTop: u(6), color: CORE.steel, fontSize: u(18) }}>{String(item?.name ?? detail.title)}</strong>
-          <span className="amOneLine" style={{ marginTop: u(4), fontSize: u(14), color: CORE.hint }}>{detail.kind === "artist" ? t.artist : artistText(item)}</span>
+          <strong className="amOneLine" style={{ marginTop: u(6), color: CORE.steel, fontSize: uMin(18, 15) }}>{String(item?.name ?? detail.title)}</strong>
+          <span className="amOneLine" style={{ marginTop: u(4), fontSize: uMin(14, 13), color: CORE.hint }}>{detail.kind === "artist" ? t.artist : artistText(item)}</span>
         </div>
       </div>
       <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>
@@ -636,7 +637,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         {detail.kind === "album" && primaryArtist ? <CoreRow icon={<FiUser />} label={t.artist} onActivate={() => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" })} /> : null}
       </Focusable>
       {tracks.length ? <>{label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks)}{renderRows(tracks, true, "list", watchId)}</> : null}
-      {unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: u(13) }}>{unavailableNote(t, detail.data)}</div> : null}
+      {unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: uMin(13, 12) }}>{unavailableNote(t, detail.data)}</div> : null}
       {albums.length ? <>{label(t.albumsAndSingles)}{renderRows(albums)}</> : null}
       {!tracks.length && !albums.length ? empty() : null}
     </>;
@@ -662,11 +663,11 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     </div>
     {!searchResults && !query.trim() ? <div className="npYtmRecentMusic">
       {label(q.recentMusic)}
-      {recentTracks.length ? renderRows(recentTracks, true, "song") : <div style={{ padding: `${u(6)} ${u(4)}`, color: CORE.hint, fontSize: u(14) }}>{q.recentMusicEmpty}</div>}
+      {recentTracks.length ? renderRows(recentTracks, true, "song") : <div style={{ padding: `${u(6)} ${u(4)}`, color: CORE.hint, fontSize: uMin(14, 13) }}>{q.recentMusicEmpty}</div>}
       {recentSearches.length ? <>{label(t.recentSearches)}<Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>{recentSearches.map((entry) => <CoreRow key={entry} icon={<FiClock />} label={entry} onActivate={() => searchFor(entry)} />)}</Focusable></> : null}
     </div> : null}
     {SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? <div key={key}>{label(String((t as any)[key]))}{renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")}</div> : null; })}
-    {searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: u(15) }}>{t.noResults}</div> : null}
+    {searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.noResults}</div> : null}
   </>;
 
   const renderLibrary = (sections: LibrarySection[]) => {
@@ -674,7 +675,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     return <>
       <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: u(8), width: "100%" }}>
         {sections.map((section) => (
-          <Focusable key={section} className={`amFocus amRow amButton amChoice${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)} style={{ minHeight: u(44), fontSize: u(15), justifyContent: "center" }}>
+          <Focusable key={section} className={`amFocus amRow amButton amChoice${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)} style={{ minHeight: u(44), fontSize: uMin(15, 13), justifyContent: "center" }}>
             <span style={{ textTransform: "capitalize" }}>{String((t as any)[section])}</span>
           </Focusable>
         ))}
@@ -735,7 +736,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     <Focusable className="npYtmBrowser" flow-children="vertical" onCancel={back} onCancelButton={back} style={{ width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
       <style>{`.npYtmBrowser .npMediaResultButton{scroll-margin-top:${u(60)}}`}</style>
       {showBack ? <CoreRow className="amButton" icon={<FiArrowLeft />} label={<><span style={{ color: CORE.hint }}>{t.back} · </span>{detail ? String(detail.data?.item?.name ?? detail.title) : titleOf[view]}</>} chevron={false} onActivate={() => void back()} /> : null}
-      {loading ? <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px", fontSize: u(14), color: CORE.hint }}><FaSyncAlt className="npYtmSpin" />{t.loadingYouTubeMusic}</div> : null}
+      {loading ? <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px", fontSize: uMin(14, 13), color: CORE.hint }}><FaSyncAlt className="npYtmSpin" />{t.loadingYouTubeMusic}</div> : null}
       <div style={{ height: u(10) }} />
       {body()}
     </Focusable>
@@ -744,17 +745,15 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
 
 export const YouTubeMusicQamView = memo(YouTubeMusicQamViewContent);
 
-// The full view in Core's look: cards whose cover art (10 px corners) lifts on focus with a
-// crimson bar under it, track rows with 9 px corners, no rings.
+// The full view in Core's look: cards whose cover art (10 px corners) takes Core's art focus
+// (the crimson ring following its corners; no lift, no glow), track rows with 9 px corners.
 const FULL_VIEW_CSS = [
   `.npYtmTvRoot .npMediaTvCard{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important}`,
-  `.npYtmTvRoot .npMediaTvArt{border-radius:10px!important;overflow:hidden!important;box-shadow:none!important;transition:transform 120ms ease,box-shadow 120ms ease,filter 120ms ease}`,
-  `.npYtmTvRoot .npMediaTvArt::after{content:"";position:absolute;left:30%;right:30%;bottom:${u(6)};height:3px;border-radius:2px;background:transparent}`,
+  `.npYtmTvRoot .npMediaTvArt{border-radius:10px!important;overflow:hidden!important;box-shadow:none!important;transition:box-shadow 120ms ease}`,
   `.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus{transform:none!important;background:transparent!important;box-shadow:none!important}`,
-  `.npYtmTvRoot .npMediaTvCard:focus .npMediaTvArt,.npYtmTvRoot .npMediaTvCard.gpfocus .npMediaTvArt{transform:translateY(-6px);box-shadow:0 10px 22px rgba(0,0,0,.6)!important;filter:brightness(1.15)}`,
-  `.npYtmTvRoot .npMediaTvCard:focus .npMediaTvArt::after,.npYtmTvRoot .npMediaTvCard.gpfocus .npMediaTvArt::after{background:${CORE.crimson}}`,
-  `.npYtmTvRoot .npMediaTvCard strong{margin-top:${u(8)}!important;font-size:${u(15)}!important;font-weight:500!important;color:${CORE.steel}}`,
-  `.npYtmTvRoot .npMediaTvCard strong+span{font-size:${u(13)}!important;color:${CORE.hint};opacity:1!important}`,
+  `.npYtmTvRoot .npMediaTvCard:focus .npMediaTvArt,.npYtmTvRoot .npMediaTvCard.gpfocus .npMediaTvArt{${focusCssText("tile", { important: true })}}`,
+  `.npYtmTvRoot .npMediaTvCard strong{margin-top:${u(8)}!important;font-size:${uMin(15, 13)}!important;font-weight:500!important;color:${CORE.steel}}`,
+  `.npYtmTvRoot .npMediaTvCard strong+span{font-size:${uMin(13, 12)}!important;color:${CORE.hint};opacity:1!important}`,
   `.npYtmTvRoot .npMediaTvCard:focus strong,.npYtmTvRoot .npMediaTvCard.gpfocus strong{color:${CORE.white}}`,
   `.npYtmTvRoot .npMediaTvTrack{border-radius:9px!important}`,
 ].join("\n");

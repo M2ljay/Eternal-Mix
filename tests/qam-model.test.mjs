@@ -116,8 +116,9 @@ test("Quick Access (Core 3.4.8): Now Playing hero, then the five peer tabs; no f
     assert.ok(next > at, `${marker} out of order`);
     at = next;
   }
-  // The hero takes about 55% of the panel's height; Music volume sits right under the controls.
-  assert.match(root, /minHeight="55vh"/);
+  // Core's 3.4.11 tour 53: the hero is as tall as what it holds (a 55vh minimum left ~85 px of empty card between the
+  // track's text and the scrubber); Music volume sits right under the controls.
+  assert.doesNotMatch(root, /minHeight=/);
   assert.match(root, /label: qT\.musicVolume/);
   // Game soundtrack is not in the panel any more (the user asked); the toast stays.
   assert.doesNotMatch(content, /GameSoundtrack/);
@@ -186,7 +187,9 @@ test("Core look: no outline ring on focus, Core page class kept, Glow stays the 
   const parts = read("coreParts.tsx");
   assert.doesNotMatch(parts, /outline:\s*\d+px solid/);
   assert.doesNotMatch(parts, /box-shadow:0 0 0 2px/);
-  assert.match(parts, /translateY\(-3px\)/);
+  // Core's one focus standard (coreFocus.ts, copied from Core): no lift, no brightness filter, no glow.
+  assert.doesNotMatch(parts, /translateY\(|brightness\(/);
+  assert.match(parts, /from "\.\/coreFocus"/);
   for (const color of ["#1A1D21", "#2A2F36", "#E0314A", "#EA5A68", "#D6DCE4", "#9AA4AE"]) {
     assert.ok(read("corePalette.ts").includes(color), color);
   }
@@ -295,10 +298,52 @@ test("tour 47: the tab's title is Awesome Mix; the source is a quieter label aft
 test("tour 47: the L1 / R1 page hints are shoulder pills (radius half the height), in every view", () => {
   const parts = read("coreParts.tsx");
   assert.match(parts, /export function coreShoulderCss\(selector: string\): string \{/);
-  assert.match(parts, /border-radius:\$\{Math\.round\(chip\.heightPx \/ 2\)\}px/);
+  assert.match(parts, /border-radius:\$\{Math\.round\(height \/ 2\)\}px/);
+  assert.match(parts, /Math\.round\(chip\.fontPx \* 1\.6\)/, "the pill is sized to its text, never taller than the chip");
   for (const [file, selector] of [["speedDialPanel.tsx", ".npSpeedDialPadHint"], ["localMusic.tsx", ".npLocalPadHint"], ["youtubeMusic.tsx", ".npYtmPadHint"]]) {
     const text = read(file);
     assert.ok(text.includes(`<style>{coreShoulderCss("${selector}")}</style>`), `${file}: ${selector} is a pill`);
     assert.ok(!text.includes(`coreChipCss("${selector}")`), `${file}: no square chip`);
   }
+});
+
+test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and title on one row", () => {
+  const focusSource = read("coreFocus.ts");
+  const coreCopy = focusSource.split("\n").slice(3).join("\n");
+  assert.match(focusSource, /fill: "#4B545D"/);
+  assert.match(focusSource, /bar: "#E0314A"/);
+  assert.ok(coreCopy.includes("export function focusDeclarations(kind: CoreFocusKind"), "the standard's builder is Core's");
+  const parts = read("coreParts.tsx");
+  // Rows and sliders: the row form; tabs, control buttons and Sign in: the line form; art: the ring.
+  for (const [selector, kind] of [[".amRow", "ROW_FOCUS"], [".amScrub", "ROW_FOCUS"], [".amVolume", "ROW_FOCUS"], [".amAction", "UNDER_FOCUS"], [".amIcon", "UNDER_FOCUS"], [".amWide", "UNDER_FOCUS"], [".amPlay", "PRIMARY_FOCUS"], [".amTile", "TILE_FOCUS"]]) {
+    assert.ok(parts.includes("`" + selector + "${FOCUS}") && parts.includes(`{\${${kind}}}`), `${selector} uses ${kind}`);
+  }
+  assert.match(parts, /const PRIMARY_FOCUS = focusCssText\("under", \{ fill: CORE\.crimson, bar: CORE\.white/);
+  assert.match(parts, /className="amFocus amTile amHeroCover"/);
+  // The play button: the control radius, crimson, no glow.
+  assert.match(parts, /\.amPlay\{border-radius:\$\{R\.control\}px;background:\$\{CORE\.crimson\}[^`]*box-shadow:none\}/);
+  assert.doesNotMatch(parts, /rgba\(224,49,74/);
+  // Text never shrinks below Core's floors in Quick Access (12 px labels and times, 13 px body).
+  assert.match(parts, /export function uMin\(n: number, minPx: number\): string \{\n  return `max\(\$\{minPx\}px, \$\{u\(n\)\}\)`;/);
+  for (const name of ["coreParts.tsx", "speedDialPanel.tsx"]) {
+    for (const match of read(name).matchAll(/font-?[sS]ize:? ?\$?\{?uMin\([\d.* a-zA-Z+]+, (\d+)\)/g)) assert.ok(Number(match[1]) >= 10, `${name}: ${match[0]}`);
+    assert.doesNotMatch(read(name), /font-?[sS]ize:? ?\$?\{?u\(\d+\)/, `${name}: a text size without a floor`);
+  }
+  assert.match(parts, /fontSize: uMin\(13, 12\), color: CORE\.hint, fontVariantNumeric: "tabular-nums"/, "the times");
+  // Speed Dial tiles: the ring, no lift.
+  const dial = read("speedDialPanel.tsx");
+  assert.match(dial, /\.npSpeedDialTile:focus,\.npSpeedDialTile\.gpfocus\{\$\{focusCssText\("tile", \{ important: true \}\)\};z-index:2\}/);
+  assert.doesNotMatch(dial, /translateY|brightness\(1/);
+  // The Core palette: one crimson, no pink, the standard's grey for focus.
+  for (const name of ["index.tsx", "youtubeMusic.tsx", "localMusic.tsx", "mediaRows.tsx", "coreParts.tsx", "corePalette.ts", "speedDialPanel.tsx"]) {
+    assert.doesNotMatch(read(name), /#FF567D|255,\s*86,\s*125/i, name);
+  }
+  const palette = read("corePalette.ts");
+  assert.match(palette, /"--mix-focus-bg": CORE_FOCUS\.fill/);
+  assert.match(palette, /"--mix-cover-focus": focusRingValue\(\)/);
+  assert.doesNotMatch(palette, /translateY|0 6px 14px/);
+  // Back and title on one row: the title leaves room for the Back button and is Steam's 22 px bold.
+  assert.equal(m.QAM_TITLE_STYLE.maxWidth, `calc(100% - ${m.QAM_TITLE_BACK_ROOM_PX}px)`);
+  assert.equal(m.QAM_TITLE_STYLE.fontSize, "22px");
+  assert.ok(m.QAM_TITLE_BACK_ROOM_PX >= 56);
 });

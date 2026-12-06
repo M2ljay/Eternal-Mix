@@ -11,7 +11,8 @@ function load(file, modules = {}) {
   return mod.exports;
 }
 
-const palette = load("corePalette.ts");
+const focus = load("coreFocus.ts");
+const palette = load("corePalette.ts", { "./coreFocus": focus });
 const store = new Map();
 globalThis.window = {
   localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
@@ -43,7 +44,8 @@ test("the chosen theme is stored under the nowPlaying prefix and wins", () => {
 });
 
 test("Core variables use only the approved palette", () => {
-  const allowed = new Set(["#000000", "#1A1D21", "#2A2F36", "#D6DCE4", "#9AA4AE", "#FFFFFF", "#E6EAEE", "#E0314A", "#EA5A68", "#6FA37F", "#C98B4A"]);
+  // #4B545D: Core's focus grey (coreFocus.ts).
+  const allowed = new Set(["#000000", "#1A1D21", "#2A2F36", "#4B545D", "#D6DCE4", "#9AA4AE", "#FFFFFF", "#E6EAEE", "#E0314A", "#EA5A68", "#6FA37F", "#C98B4A"]);
   const text = JSON.stringify(palette.CORE_VARS) + palette.CORE_ROOT_CSS;
   for (const hex of text.match(/#[0-9A-Fa-f]{6}\b/g)) assert.ok(allowed.has(hex.toUpperCase()), hex);
   assert.doesNotMatch(text, /#d4a72c|#d9a337|#ffc83c|#66c0f4|#ff0033|#1db954/i);

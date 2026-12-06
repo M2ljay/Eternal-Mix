@@ -238,11 +238,20 @@ export function displayTrackNames(track: any): { title: string; artist: string }
 // the tab's column flex box above the content; in Decky's own panel it sits in a title row.
 // It must never grow: a flex-grow there (1.1.5's `flex: 0.9`, basis 0) took 0.9 / 1.9 of the
 // panel's height and pushed the player to the bottom. Shrinks (ellipsis) in a row.
+// Core wraps the title row (flex-wrap, so other tabs' buttons never run off the panel): a title whose
+// natural width (name plus source label) left no room beside the Back button went to a row of its own
+// (Core's 3.4.11 tour 53). It is capped to the row minus the Back button, so it stays beside it like
+// Armory's and The Collector's and ellipsizes instead; Steam's Quick Access title size (22 px, bold).
+export const QAM_TITLE_BACK_ROOM_PX = 64;
 export const QAM_TITLE_STYLE = {
   flex: "0 1 auto",
   minWidth: 0,
+  maxWidth: `calc(100% - ${QAM_TITLE_BACK_ROOM_PX}px)`,
+  alignSelf: "center",
   textAlign: "left",
+  fontSize: "22px",
   fontWeight: "bold",
+  lineHeight: 1.2,
   whiteSpace: "nowrap",
   overflow: "hidden",
   textOverflow: "ellipsis",

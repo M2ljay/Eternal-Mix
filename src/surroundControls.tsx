@@ -93,11 +93,11 @@ export function SurroundUpmixControls({ accent = "var(--np-accent, var(--mix-acc
                   aria-valuenow={volumes[index]}
                   style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr) 40px", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "7px", border: "1px solid var(--mix-line, rgba(255,255,255,.10))", background: "var(--mix-surface, rgba(255,255,255,.03))" }}
                 >
-                  <span style={{ fontSize: ".76em", fontWeight: 700 }}>{label}</span>
+                  <span style={{ fontSize: "max(12px, .76em)", fontWeight: 700 }}>{label}</span>
                   <div style={{ position: "relative", height: "6px", borderRadius: "999px", background: "var(--mix-track, rgba(255,255,255,.15))", overflow: "hidden" }}>
                     <div style={{ position: "absolute", inset: 0, width: `${volumes[index]}%`, background: accent, borderRadius: "999px" }} />
                   </div>
-                  <strong style={{ fontSize: ".72em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{volumes[index]}</strong>
+                  <strong style={{ fontSize: "max(12px, .72em)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{volumes[index]}</strong>
                 </Focusable>
               ))}
             </Focusable>

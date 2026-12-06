@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { CORE_FOCUS, focusCssText, focusEdgeLayers, focusRingValue } from "./coreFocus";
 
 // The Core palette (Core by Eternal), shared by every view of the plugin.
 // Colours are applied as CSS variables on each view's root while the Core
@@ -40,12 +41,15 @@ export const CORE_VARS = {
   "--mix-hint": CORE.hint,
   // Unfilled part of every track and progress bar; the filled part is crimson.
   "--mix-track": CORE.gunmetal,
-  // Focus: raised gunmetal, lifted, with a crimson bar; never an outline ring.
-  "--mix-focus": `inset 3px 0 0 ${CORE.crimson}, 0 6px 14px rgba(0,0,0,.5)`,
-  "--mix-focus-bg": CORE.gunmetalRaised,
+  // Focus (Core's standard, coreFocus.ts): the focus grey with a crimson bar at the left; no lift, no
+  // shadow, never an outline ring. Views that draw focus through these variables get the bar as an
+  // inset edge; the shared parts (coreParts.tsx) draw the standard's exact bar.
+  "--mix-focus": `inset 3px 0 0 ${CORE_FOCUS.bar}`,
+  "--mix-focus-bg": CORE_FOCUS.fill,
   "--mix-shadow": "none",
   "--mix-divider": CORE.gunmetalRaised,
-  "--mix-cover-focus": `inset 0 -4px 0 ${CORE.crimson}, 0 10px 22px rgba(0,0,0,.6)`,
+  // Art: Core's ring, following the art's corners.
+  "--mix-cover-focus": focusRingValue(),
   "--mix-filter-glow": "none",
   "--mix-backdrop": "none",
   "--mix-glow-warm": CORE.crimson,
@@ -69,26 +73,28 @@ export const CORE_ROOT_CLASS = "npCore";
 const BOOST = ":not(#am-core-boost-a):not(#am-core-boost-b)";
 const ROOT = `.${CORE_ROOT_CLASS}${BOOST}`;
 const FOCUS = ":is(:hover,:focus,.gpfocus)";
-const LIFT = "transform:translateY(-2px)!important";
+const ROW_FOCUS = focusCssText("row", { important: true });
+const UNDER_FOCUS = focusCssText("under", { important: true });
+const SELECTED = Object.entries({ "background-color": CORE.gunmetalRaised, ...focusEdgeLayers() }).map(([key, value]) => `${key}:${value}!important`).join(";");
 
 // Steam's DialogButtons inside a Core view: raised gunmetal, platinum text, 9 px corners, no
-// border; focused, a small lift and a crimson bar on the left
-// (never an outline ring). List rows (npMediaResultButton) are gunmetal like Core's rows.
+// border; focused, Core's row form (the focus grey, the crimson bar inside the left edge; never a
+// lift or an outline ring). List rows (npMediaResultButton) are gunmetal like Core's rows.
 // A selected choice (amSelected) keeps the crimson bar on its raised fill. Cover-art
 // glows and blurred backdrops (`npCoreNoGlow`) are left out: Core has no glow backgrounds.
 export const CORE_ROOT_CSS = [
   `${ROOT} .DialogButton{background:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}`,
-  `${ROOT} .DialogButton${FOCUS}{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5)!important;${LIFT}}`,
-  `${ROOT} .DialogButton.amSelected{background:${CORE.gunmetalRaised}!important;color:${CORE.white}!important;box-shadow:inset 3px 0 0 ${CORE.crimson}!important;opacity:1!important}`,
-  `${ROOT} .DialogButton.amSelected${FOCUS}{box-shadow:inset 3px 0 0 ${CORE.crimson},0 6px 14px rgba(0,0,0,.5)!important;${LIFT}}`,
+  `${ROOT} .DialogButton${FOCUS}{${ROW_FOCUS}}`,
+  `${ROOT} .DialogButton.amSelected:not(:hover):not(:focus):not(.gpfocus){${SELECTED};color:${CORE.white}!important;opacity:1!important}`,
+  `${ROOT} .DialogButton.amSelected{opacity:1!important}`,
   `${ROOT} .DialogButton.amChoice{opacity:1!important}`,
   `${ROOT} .DialogButton.amChoice:not(.amSelected):not(:hover):not(:focus):not(.gpfocus){color:${CORE.hint}!important}`,
   `${ROOT} .DialogButton.npMediaResultButton{background:${CORE.gunmetal}!important}`,
-  `${ROOT} .DialogButton.npMediaResultButton${FOCUS}{background:${CORE.gunmetalRaised}!important}`,
-  // Text fields: a rounded gunmetal field, platinum text, a hint-grey line under it that turns
-  // into a 2px crimson line when focused.
+  `${ROOT} .DialogButton.npMediaResultButton${FOCUS}{${ROW_FOCUS}}`,
+  // Text fields: a rounded gunmetal field, platinum text, a hint-grey line under it; focused, Core's
+  // line form (the focus grey, the crimson line along the bottom).
   `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]){background:${CORE.gunmetal}!important;color:${CORE.steel}!important;border:0!important;border-radius:${CORE_RADII.control}px!important;box-shadow:inset 0 -1px 0 ${CORE.hint}!important;caret-color:${CORE.crimson}}`,
-  `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]):focus{background:${CORE.gunmetalRaised}!important;box-shadow:inset 0 -2px 0 ${CORE.crimson}!important;outline:none!important}`,
+  `${ROOT} input:not([type=range]):not([type=checkbox]):not([type=radio]):focus{${UNDER_FOCUS}}`,
   `${ROOT} input::placeholder{color:${CORE.hint}!important}`,
   // Settings pages: gunmetal cards (10 px corners) with no border, shadow or blur, and
   // nothing nested in a second bordered box (Surround upmix included).

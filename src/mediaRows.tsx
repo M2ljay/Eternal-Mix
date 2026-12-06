@@ -146,7 +146,8 @@ export function MediaRow({
           display: "flex",
           alignItems: "center",
           gap: "9px",
-          padding: "5px 8px",
+          // Room on the left for Core's focus bar (6 px in, 3 px wide).
+          padding: "5px 8px 5px 14px",
           textAlign: "left",
         }}
       >
@@ -170,7 +171,7 @@ export function MediaRow({
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
-              fontSize: "0.72em",
+              fontSize: "max(12px, 0.72em)",
               lineHeight: 1.25,
               minHeight: "1.25em",
               paddingBottom: "2px",

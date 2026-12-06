@@ -2483,11 +2483,11 @@ function SettingsView(props: {
             <div style={{ height: "12px" }} />
             <SurroundUpmixControls />
             <div style={{ height: "12px" }} />
-            <div style={{ margin: "12px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }}>{t.autoLaunchSourcesDescription}</div>
+            <div style={{ margin: "12px 3px 6px", fontSize: "max(12px, .72em)", lineHeight: 1.4, opacity: .58 }}>{t.autoLaunchSourcesDescription}</div>
             <DialogButton className="amToggle" style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}>
               <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.autoLaunchSources}</span><span style={settingsCheckStyle}><SettingMark on={sourceBehavior.autoLaunch} /></span></span>
             </DialogButton>
-            <div style={{ margin: "8px 3px 6px", fontSize: ".72em", lineHeight: 1.4, opacity: .58 }}>{t.closeSourcesOnSwitchDescription}</div>
+            <div style={{ margin: "8px 3px 6px", fontSize: "max(12px, .72em)", lineHeight: 1.4, opacity: .58 }}>{t.closeSourcesOnSwitchDescription}</div>
             <DialogButton className="amToggle" style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}>
               <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.closeSourcesOnSwitch}</span><span style={settingsCheckStyle}><SettingMark on={sourceBehavior.closeOnSwitch} /></span></span>
             </DialogButton>
@@ -3579,8 +3579,9 @@ function Content() {
           {/* Core has no glow backgrounds: the cover halo is left out. */}
           {coreClass ? null : <QamGlowLayer artUrl={coverUrl || coverUrlRef.current} playing={isPlaying} bottomFadeTop={bottomGlowFadeTop} />}
           <Focusable flow-children="vertical" style={{ position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }}>
-            {/* Now Playing is the hero (~55% of the panel's height) and stays at the top in every
-                state. Nothing playing: the last song (Resume) with its length, the saved position
+            {/* Now Playing is the hero and stays at the top in every state. It is as tall as what it
+                holds: the scrubber follows the track's text directly (a 55vh minimum used to leave about
+                85 px of empty card between them). Nothing playing: the last song (Resume) with its length, the saved position
                 when one is known, and a play button that resumes it; with no last song, a quiet
                 title and no actions. The Music volume slider sits right under the controls. */}
             <div style={mediaTransitionStyle}>
@@ -3591,7 +3592,6 @@ function Content() {
                 subtitle={(hasTrack ? [current?.artist, current?.album] : [lastPlayed?.artist, lastPlayed?.album]).filter((part) => part && String(part).trim()).join(" · ")}
                 playing={hasTrack && isPlaying}
                 artWidth="min(74%, 34vh)"
-                minHeight="55vh"
                 titleSize={23}
                 padding={20}
                 onCover={coverAction?.onCover}

@@ -35,7 +35,8 @@ test("the short form: grey fill and a short crimson line underneath, inside the 
 
 test("compact items take the short form everywhere; wide rows keep the left bar in their gutter", () => {
   const parts = read("coreParts.tsx");
-  for (const selector of [".amAction", ".amIcon", ".amPlay", ".amTile", ".amWide"]) assert.ok(parts.includes(`shortFocusRules("${selector}"`), selector);
+  for (const selector of [".amAction", ".amIcon", ".amTile", ".amWide"]) assert.ok(parts.includes(`shortFocusRules("${selector}"`), selector);
+  assert.ok(parts.includes('primaryFocusRules(".amPlay"'), ".amPlay: the primary form (the short line, white, on crimson)");
   assert.doesNotMatch(parts, /TILE_FOCUS|UNDER_FOCUS|focusCssText\("tile"/);
   assert.match(read("speedDialPanel.tsx"), /shortFocusRules\("\.npSpeedDialTile", \{ art: true \}\)/);
   const full = read("youtubeMusic.tsx");
@@ -126,7 +127,7 @@ test("item 17: a neighbour is an item past the edge that shares the row; contain
     node.contains = (other) => other === node || children.some((child) => child.contains(other));
     return node;
   };
-  const parts = load("coreParts.tsx", { "@decky/ui": { GamepadButton: {} }, react: {}, "react-icons/fi": {}, "./corePalette": { CORE: {}, CORE_RADII: {} }, "./coreFocus": { focusCssText: () => "" }, "./mixFocus": { MIX_BOOST: "", shortFocusRules: () => "" }, "./qamModel": {}, "./smoothProgress": {}, "react/jsx-runtime": {} });
+  const parts = load("coreParts.tsx", { "@decky/ui": { GamepadButton: {} }, react: {}, "react-icons/fi": {}, "./corePalette": { CORE: {}, CORE_RADII: {} }, "./coreFocus": { focusCssText: () => "" }, "./mixFocus": { MIX_BOOST: "", shortFocusRules: () => "", primaryFocusRules: () => "" }, "./qamModel": {}, "./smoothProgress": {}, "react/jsx-runtime": {} });
   const first = element(box(700, 300, 200, 260));
   const second = element(box(920, 300, 200, 260));
   const below = element(box(700, 600, 1000, 52));

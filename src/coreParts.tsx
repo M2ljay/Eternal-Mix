@@ -16,7 +16,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
 import { CORE, CORE_RADII } from "./corePalette";
 import { focusCssText } from "./coreFocus";
-import { MIX_BOOST, shortFocusRules } from "./mixFocus";
+import { MIX_BOOST, primaryFocusRules, shortFocusRules } from "./mixFocus";
 import { formatClock, type AuthState } from "./qamModel";
 import { SmoothProgressFill, SmoothProgressTime } from "./smoothProgress";
 
@@ -86,17 +86,17 @@ export const CORE_PARTS_CSS = [
   shortFocusRules(".amAction", { selected: ".amTabActive", selectedFill: CORE.gunmetalRaised }),
   // The heading under the tab bar: the open section's name in small grey caps.
   `.amSectionTitle{margin:${uMin(12, 10)} 0 ${uMin(4, 4)};font-size:${uMin(13, 12)};font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${CORE.hint}}`,
-  // The control row: platinum icons on 9 px plates (the short line on focus) and the crimson play button (9 px corners,
-  // the control radius; it keeps its crimson on focus and takes a short white line).
+  // The control row: platinum icons on 9 px plates (the short line on focus) and the play button (9 px corners, the
+  // control radius). 1.3.4: the play button rests on the raised gunmetal plate like every other button (no crimson
+  // fill) and turns crimson only on focus, with the short white line (primaryFocusRules: no gradient, no ring).
   `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${uMin(8, 8)} ${uMin(8, 8)} ${uMin(12, 12)};border-radius:${R.control}px}`,
   `.amIcon${B}{background-color:transparent!important;background-image:none!important}`,
   shortFocusRules(".amIcon"),
   `.amIconDim{color:${CORE.steel}}`,
   `.amIconOn{color:${CORE.crimsonText}}`,
   `.amIconOff{opacity:.55}`,
-  `.amPlay{border-radius:${R.control}px;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:none}`,
-  `.amPlay${B}{background-color:${CORE.crimson}!important;background-image:none!important}`,
-  shortFocusRules(".amPlay", { fill: CORE.crimson, bar: CORE.white }),
+  `.amPlay{border-radius:${R.control}px;background:${CORE.gunmetalRaised};color:${CORE.steel};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:none}`,
+  primaryFocusRules(".amPlay", { restFill: CORE.gunmetalRaised, restText: CORE.steel }),
   // Art that takes focus (the hero cover, a now-playing cover): no fill over the picture, the short crimson line over
   // its bottom edge.
   `.amTile{border-radius:${R.art}px}`,
@@ -244,7 +244,7 @@ export function ActionRow({ items }: { items: ActionItem[] }) {
   );
 }
 
-/** Solid play / pause glyphs for the crimson circle. */
+/** Solid play / pause glyphs for the play button. */
 export function PlayGlyph({ playing, size, minPx = 0 }: { playing: boolean; size: number; minPx?: number }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em" style={{ fontSize: minPx ? uMin(size, minPx) : u(size), display: "block" }} fill="currentColor">
@@ -455,7 +455,7 @@ function repeatOne(mode: string) {
   return mode === "Track" || mode === "One";
 }
 
-/** One control row: shuffle, previous, play/pause in a crimson circle, next, repeat. */
+/** One control row: shuffle, previous, play/pause (crimson when focused), next, repeat. */
 export function ControlRow(props: ControlRowProps) {
   const { playSize = 56, iconSize = 26, padding = 44, labels = {} } = props;
   const repeatOn = !["", "None", "Off"].includes(props.repeatMode || "Off");

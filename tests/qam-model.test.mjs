@@ -316,12 +316,13 @@ test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and t
   const parts = read("coreParts.tsx");
   // Rows and sliders: the row form (left bar in its gutter); everything compact: the short line (Core 3.4.15).
   for (const selector of [".amRow", ".amScrub", ".amVolume"]) assert.ok(parts.includes("`" + selector + "${FOCUS}") && parts.includes("{${ROW_FOCUS}}"), `${selector} uses the row form`);
-  for (const selector of [".amAction", ".amIcon", ".amPlay", ".amTile", ".amWide", ".amRow.amChoice"]) assert.ok(parts.includes(`shortFocusRules("${selector}"`), `${selector} uses the short form`);
-  assert.match(parts, /shortFocusRules\("\.amPlay", \{ fill: CORE\.crimson, bar: CORE\.white \}\)/);
+  for (const selector of [".amAction", ".amIcon", ".amTile", ".amWide", ".amRow.amChoice"]) assert.ok(parts.includes(`shortFocusRules("${selector}"`), `${selector} uses the short form`);
+  // 1.3.4: the play button is a primary button (gunmetal at rest, crimson and the white short line on focus).
+  assert.match(parts, /primaryFocusRules\("\.amPlay", \{ restFill: CORE\.gunmetalRaised, restText: CORE\.steel \}\)/);
   assert.match(parts, /shortFocusRules\("\.amTile", \{ art: true \}\)/);
   assert.match(parts, /className="amFocus amTile amHeroCover"/);
-  // The play button: the control radius, crimson, no glow.
-  assert.match(parts, /\.amPlay\{border-radius:\$\{R\.control\}px;background:\$\{CORE\.crimson\}[^`]*box-shadow:none\}/);
+  // The play button: the control radius, the raised gunmetal plate at rest, no glow.
+  assert.match(parts, /\.amPlay\{border-radius:\$\{R\.control\}px;background:\$\{CORE\.gunmetalRaised\}[^`]*box-shadow:none\}/);
   assert.doesNotMatch(parts, /rgba\(224,49,74/);
   // Text never shrinks below Core's floors in Quick Access (12 px labels and times, 13 px body).
   assert.match(parts, /export function uMin\(n: number, minPx: number\): string \{\n  return `max\(\$\{minPx\}px, \$\{u\(n\)\}\)`;/);

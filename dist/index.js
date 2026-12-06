@@ -6087,6 +6087,23 @@ function shortFocusRules(selectors, options = {}) {
     }
     return rules.join("\n");
 }
+// Awesome Mix 1.3.4 (owner decision for Core's three plugins): primary buttons (the play button, Add this folder) are
+// gunmetal at rest, the same resting look as the plugin's other buttons (raised gunmetal, platinum), with no crimson
+// fill. Focused, they turn flat crimson and show the short white line (28 x 3 px, centred, 4 px up from the bottom,
+// inside the button: MIX_SHORT_LINE). The line is a solid ::after; no gradient and no ring or outline.
+const MIX_PRIMARY = { fill: CORE_FOCUS.bar, line: "#FFFFFF", text: "#FFFFFF" };
+/** The rules of a primary button for `selectors` (each boosted): the button's resting plate, then crimson and the white
+ * short line on focus. */
+function primaryFocusRules(selectors, options) {
+    const list = (Array.isArray(selectors) ? selectors : [selectors]).filter(Boolean);
+    if (!list.length)
+        return "";
+    const rest = list.map((sel) => `${sel}${MIX_BOOST}`).join(",");
+    return [
+        `${rest}{background-color:${options.restFill}!important;background-image:none!important;color:${options.restText}!important;border:0!important;box-shadow:none!important;outline:none!important}`,
+        shortFocusRules(list, { fill: MIX_PRIMARY.fill, bar: MIX_PRIMARY.line, text: MIX_PRIMARY.text }),
+    ].join("\n");
+}
 
 // The Core palette (Core by Eternal), shared by every view of the plugin.
 // Colours are applied as CSS variables on each view's root while the Core
@@ -6677,17 +6694,17 @@ const CORE_PARTS_CSS = [
     shortFocusRules(".amAction", { selected: ".amTabActive", selectedFill: CORE.gunmetalRaised }),
     // The heading under the tab bar: the open section's name in small grey caps.
     `.amSectionTitle{margin:${uMin(12, 10)} 0 ${uMin(4, 4)};font-size:${uMin(13, 12)};font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${CORE.hint}}`,
-    // The control row: platinum icons on 9 px plates (the short line on focus) and the crimson play button (9 px corners,
-    // the control radius; it keeps its crimson on focus and takes a short white line).
+    // The control row: platinum icons on 9 px plates (the short line on focus) and the play button (9 px corners, the
+    // control radius). 1.3.4: the play button rests on the raised gunmetal plate like every other button (no crimson
+    // fill) and turns crimson only on focus, with the short white line (primaryFocusRules: no gradient, no ring).
     `.amIcon{display:inline-flex;align-items:center;justify-content:center;color:${CORE.steel};padding:${uMin(8, 8)} ${uMin(8, 8)} ${uMin(12, 12)};border-radius:${R.control}px}`,
     `.amIcon${B}{background-color:transparent!important;background-image:none!important}`,
     shortFocusRules(".amIcon"),
     `.amIconDim{color:${CORE.steel}}`,
     `.amIconOn{color:${CORE.crimsonText}}`,
     `.amIconOff{opacity:.55}`,
-    `.amPlay{border-radius:${R.control}px;background:${CORE.crimson};color:${CORE.white};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:none}`,
-    `.amPlay${B}{background-color:${CORE.crimson}!important;background-image:none!important}`,
-    shortFocusRules(".amPlay", { fill: CORE.crimson, bar: CORE.white }),
+    `.amPlay{border-radius:${R.control}px;background:${CORE.gunmetalRaised};color:${CORE.steel};display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:none}`,
+    primaryFocusRules(".amPlay", { restFill: CORE.gunmetalRaised, restText: CORE.steel }),
     // Art that takes focus (the hero cover, a now-playing cover): no fill over the picture, the short crimson line over
     // its bottom edge.
     `.amTile{border-radius:${R.art}px}`,
@@ -6790,7 +6807,7 @@ function CoreLabel({ children, style }) {
 function CoreRow({ icon, label, right, chevron = true, onActivate, preferredFocus, className }) {
     return (SP_JSX.jsxs(DFL.Focusable, { className: `amFocus amRow${className ? ` ${className}` : ""}`, noFocusRing: true, role: "button", preferredFocus: preferredFocus, onActivate: onActivate, onFocus: scrollOnFocus, children: [icon ? SP_JSX.jsx("span", { style: { display: "inline-flex", color: CORE.hint, fontSize: uMin(20, 18) }, children: icon }) : null, SP_JSX.jsx("span", { className: "amOneLine", style: { minWidth: 0 }, children: label }), right !== undefined || chevron ? (SP_JSX.jsxs("span", { className: "amRowRight", children: [right, chevron ? SP_JSX.jsx(FiChevronRight, { size: "1em" }) : null] })) : null] }));
 }
-/** Solid play / pause glyphs for the crimson circle. */
+/** Solid play / pause glyphs for the play button. */
 function PlayGlyph({ playing, size, minPx = 0 }) {
     return (SP_JSX.jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: "1em", height: "1em", style: { fontSize: minPx ? uMin(size, minPx) : u(size), display: "block" }, fill: "currentColor", children: playing ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("rect", { x: "6", y: "4.5", width: "4", height: "15", rx: "0.6" }), SP_JSX.jsx("rect", { x: "14", y: "4.5", width: "4", height: "15", rx: "0.6" })] }) : SP_JSX.jsx("path", { d: "M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.2-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z" }) }));
 }
@@ -6867,7 +6884,7 @@ function PeerSectionTitle({ tabs, current, style }) {
 function repeatOne(mode) {
     return mode === "Track" || mode === "One";
 }
-/** One control row: shuffle, previous, play/pause in a crimson circle, next, repeat. */
+/** One control row: shuffle, previous, play/pause (crimson when focused), next, repeat. */
 function ControlRow(props) {
     const { playSize = 56, iconSize = 26, padding = 44, labels = {} } = props;
     const repeatOn = !["", "None", "Off"].includes(props.repeatMode || "Off");
@@ -7041,6 +7058,248 @@ function useHeroBridge(fallback) {
     return { heroRef, contentRef, playRef, onContentButtonDown, onHeroButtonDown };
 }
 
+// Copied verbatim from Core (Eternal Core 3.4.15, Source/GamingModeDeckyPlugin/src/coreStarfield.ts): Core's one
+// high-resolution (Gemini) starfield, so Awesome Mix's full-screen black backgrounds drift with the same stars as Core's
+// own pages. Keep it equal to Core's copy; only these first lines differ (tests/starfield.test.mjs checks).
+//
+// Eternal Core: Core's one starfield (docs/eternal/CORE-UI.md, "Black means starfield"; 3.4.6 queue item 14d).
+//
+// One generator and one depth model for every place stars show: Core UI's backgrounds (coreUi.ts, CoreStars.tsx), the
+// boot sequence (coreBootPlayer.ts, and the agent's prelude through the stars tools/gen-core-marks.mjs copies into
+// BootPreludeArt.cs) and the screensaver (tools/gen-core-marks.mjs transpiles this file into screensaver/marks.js).
+//
+// The depth model is Gemini's screensaver (docs/eternal/brand/gemini-screensaver-2026-12-04.html): a seeded field of
+// stars at depths z in 0..1 flown through slowly; a star's place, size and brightness follow from its depth, so near
+// stars are larger, brighter and move faster than far ones (true depth, with parallax), about 4.8% are Core crimson,
+// a few twinkle and a few are larger and softer. Two profiles share it:
+// - "show" (boot, screensaver): Gemini's own sizes and brightness, warp streaks on a corner hit.
+// - "ui" (behind Core's text): the same stars and drift, slower, never brighter than STARFIELD_MAX_ALPHA so Core's
+//   dimmest text (#9AA4AE) keeps 4.5:1 over the brightest star pixel (tests/coreUi.test.mjs checks the sums).
+// Nothing stands still (the field keeps flying slowly, so nothing burns in).
+//
+// Self-contained (no imports, no DOM types at run time): tests load it alone and the screensaver runs it as a script.
+const STARFIELD_SEED = 23;
+const STARFIELD_COLOURS = { crimson: "224,49,74", steel: "214,220,228", white: "234,240,248" };
+// Gemini's mix: 4.8% crimson, then white, the rest platinum steel. Of the rest, a few are soft and a few twinkle.
+const STARFIELD_CRIMSON_SHARE = 0.048;
+const STARFIELD_WHITE_SHARE = 0.32;
+const STARFIELD_SOFT_SHARE = 0.03;
+const STARFIELD_TWINKLE_SHARE = 0.12;
+// The show profile: Gemini's numbers (depth per second, focal length as a share of the shorter side, the nearest
+// depth drawn, star radius and brightness at depth 0 for platinum/white and for crimson, and how fast brightness
+// rises from the far end).
+const STARFIELD_SHOW = { speed: 0.036, focal: 0.56, minZ: 0.03, radius: 1.75, radiusRed: 2.1, minRadius: 0.45, alpha: 0.76, alphaRed: 0.88, alphaRamp: 1.25 };
+// The UI profile flies slower (no busy motion behind lists).
+const STARFIELD_SPEED = 0.022;
+const STARFIELD_COUNT = 160;
+// 3.3.4 (TV: "stars are hard to see on full pages"): density follows the surface's area. A Steam-menu-sized panel
+// keeps its 160 stars; a full page gets proportionally more, up to STARFIELD_MAX_COUNT. A surface draws the first N of
+// the seeded sequence. Sized for the viewport Big Picture really has on the TV (1348 x 758 CSS px at 4K).
+const STARFIELD_AREA_PER_STAR = 1900;
+const STARFIELD_MIN_COUNT = 60;
+const STARFIELD_MAX_COUNT = 420;
+// One star in NEAR_EVERY is "near": larger and always at the readable ceiling, so a big page has a few stars that read
+// at TV distance. No star in the UI profile is ever brighter than STARFIELD_MAX_ALPHA.
+const STARFIELD_NEAR_EVERY = 9;
+const STARFIELD_MAX_ALPHA = 0.24;
+// 3.4.6: smooth 60 fps where it runs (it still holds still during a game and while hidden).
+const STARFIELD_FPS = 60;
+// The longest step one frame may take (seconds). A throttled window still moves at full speed; a long pause does not jump.
+const STARFIELD_MAX_STEP = 0.25;
+// Park-Miller from seed 23: four draws per star (colour, x, y, z: the screensaver's order since Mark III), then one more
+// that picks the few soft stars and the twinklers (and a twinkler's phase).
+function makeStars(count = STARFIELD_COUNT, seed = STARFIELD_SEED) {
+    let state = seed;
+    const rand = () => { state = (state * 16807) % 2147483647; return (state - 1) / 2147483646; };
+    return Array.from({ length: Math.max(0, Math.min(STARFIELD_MAX_COUNT, Math.floor(count))) }, () => {
+        const c = rand(), x = rand(), y = rand(), z = rand(), k = rand();
+        const red = c < STARFIELD_CRIMSON_SHARE;
+        const soft = !red && k < STARFIELD_SOFT_SHARE;
+        const twinkle = !soft && k >= STARFIELD_SOFT_SHARE && k < STARFIELD_SOFT_SHARE + STARFIELD_TWINKLE_SHARE ? (k - STARFIELD_SOFT_SHARE) / STARFIELD_TWINKLE_SHARE * Math.PI * 2 : -1;
+        return { x, y, z, red, soft, twinkle, c: red ? STARFIELD_COLOURS.crimson : c < STARFIELD_WHITE_SHARE ? STARFIELD_COLOURS.white : STARFIELD_COLOURS.steel };
+    });
+}
+// Where a star is at field depth `zoff`, on a surface w x h: x, y, its depth now, and whether it is on the surface.
+function project(star, zoff, width, height) {
+    const z = Math.max(STARFIELD_SHOW.minZ, (((star.z - zoff) % 1) + 1) % 1), f = Math.min(width, height) * STARFIELD_SHOW.focal;
+    return { x: width / 2 + (star.x - 0.5) * f / z, y: height / 2 + (star.y - 0.5) * f / z, z };
+}
+// Gemini's size and brightness at depth z (show profile), with the gentle twinkle (0.78..1) at `time` seconds.
+function showRadius(star, z) {
+    return Math.max(STARFIELD_SHOW.minRadius, (1 - z) * (star.red ? STARFIELD_SHOW.radiusRed : STARFIELD_SHOW.radius)) * (star.soft ? 2.1 : 1);
+}
+function showAlpha(star, z, time = 0) {
+    const base = Math.min(1, (1 - z) * STARFIELD_SHOW.alphaRamp) * (star.red ? STARFIELD_SHOW.alphaRed : STARFIELD_SHOW.alpha);
+    return base * twinkleAt(star, time) * (star.soft ? 0.42 : 1);
+}
+const twinkleAt = (star, time) => star.twinkle < 0 ? 1 : 0.78 + 0.22 * Math.sin(time * 2.1 + star.twinkle);
+// How many stars a UI surface of width x height draws.
+function starsForArea(width, height) {
+    const area = Math.max(0, width) * Math.max(0, height);
+    return Math.max(STARFIELD_MIN_COUNT, Math.min(STARFIELD_MAX_COUNT, Math.round(area / STARFIELD_AREA_PER_STAR)));
+}
+const isNearStar = (index) => index % STARFIELD_NEAR_EVERY === 4;
+function createStarfield(count = STARFIELD_MAX_COUNT, profile = "ui") {
+    const stars = makeStars(count);
+    const speed = profile === "show" ? STARFIELD_SHOW.speed : STARFIELD_SPEED;
+    let zoff = 0, seconds = 0, clock;
+    const advance = (step, boost = 1) => {
+        if (!(step > 0))
+            return;
+        const s = Math.min(STARFIELD_MAX_STEP, step);
+        seconds += s;
+        zoff = (zoff + s * speed * (boost > 0 ? boost : 1)) % 1;
+    };
+    return {
+        stars, profile, advance,
+        advanceTo(time) {
+            if (!Number.isFinite(time))
+                return;
+            if (clock !== undefined && time > clock)
+                advance((time - clock) / 1000);
+            if (clock === undefined || time > clock)
+                clock = time;
+        },
+        setDepth(value, at) { if (Number.isFinite(value))
+            zoff = ((value % 1) + 1) % 1; if (at !== undefined && Number.isFinite(at))
+            seconds = at; },
+        depth: () => zoff,
+        draw(context, width, height, options = {}) {
+            if (!(width > 0) || !(height > 0))
+                return 0;
+            if (options.clear !== false)
+                context.clearRect(0, 0, width, height);
+            const show = profile === "show", warp = show ? Math.max(0, Math.min(1, options.warp ?? 0)) : 0, fade = options.alpha ?? 1;
+            const limit = show ? stars.length : Math.min(stars.length, starsForArea(width, height));
+            const f = Math.min(width, height) * STARFIELD_SHOW.focal;
+            let drawn = 0;
+            for (let index = 0; index < limit; index++) {
+                const s = stars[index], p = project(s, zoff, width, height);
+                if (p.x < -10 || p.x > width + 10 || p.y < -10 || p.y > height + 10)
+                    continue;
+                let r, a;
+                if (show) {
+                    r = showRadius(s, p.z);
+                    a = showAlpha(s, p.z, seconds);
+                }
+                else {
+                    const near = isNearStar(index);
+                    a = (near ? STARFIELD_MAX_ALPHA : starAlpha(p.z)) * twinkleAt(s, seconds);
+                    r = near ? Math.max(1.3, (1 - p.z) * 2.4) : Math.max(0.5, (1 - p.z) * 1.5) * (s.soft ? 1.8 : 1);
+                    if (s.soft)
+                        a *= 0.7;
+                }
+                a *= fade;
+                if (warp > 0.08 && context.moveTo && context.lineTo && context.stroke) {
+                    // A corner hit: radial speed streaks (the star's path over the last stretch of depth).
+                    const back = Math.min(1, p.z + 0.045 * warp);
+                    context.strokeStyle = `rgba(${s.c},${(a * 0.7).toFixed(3)})`;
+                    context.lineWidth = r * 0.9;
+                    context.beginPath();
+                    context.moveTo(width / 2 + (s.x - 0.5) * f / back, height / 2 + (s.y - 0.5) * f / back);
+                    context.lineTo(p.x, p.y);
+                    context.stroke();
+                }
+                else {
+                    context.fillStyle = `rgba(${s.c},${a.toFixed(3)})`;
+                    context.beginPath();
+                    context.arc(p.x, p.y, r, 0, Math.PI * 2);
+                    context.fill();
+                }
+                drawn++;
+            }
+            return drawn;
+        },
+    };
+}
+// One field for every Core UI surface (Core UI's canvases and Core's own black pages).
+let shared;
+function sharedStarfield() { return shared ?? (shared = createStarfield()); }
+// The UI profile's brightness with depth: the show curve scaled down to the readable ceiling.
+function starAlpha(z) {
+    return Math.max(0, Math.min(1, (1 - z) * 1.5)) * STARFIELD_MAX_ALPHA;
+}
+
+const MIX_STARS_ATTRIBUTE = "data-mix-stars";
+const MIX_STARS_CSS = `[data-core-ui-host="1"]>[${MIX_STARS_ATTRIBUTE}]{display:none!important}`;
+/** Device pixels for a CSS size at `ratio` (never below 1, and a missing or bad ratio counts as 1). */
+function starCanvasSize(cssWidth, cssHeight, ratio) {
+    const r = Math.max(1, Number(ratio) || 1);
+    const width = Math.max(1, Math.round(Math.max(0, cssWidth) * r));
+    const height = Math.max(1, Math.round(Math.max(0, cssHeight) * r));
+    return { width, height, scaleX: cssWidth > 0 ? width / cssWidth : r, scaleY: cssHeight > 0 ? height / cssHeight : r };
+}
+function MixStars() {
+    const canvas = SP_REACT.useRef(null);
+    SP_REACT.useEffect(() => {
+        const element = canvas.current;
+        if (!element)
+            return;
+        const view = element.ownerDocument?.defaultView ?? window;
+        const field = sharedStarfield();
+        let frame, last, stopped = false;
+        const still = () => {
+            try {
+                const running = Number(window.SteamUIStore?.MainRunningAppID ?? 0) > 0;
+                return running || view.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+            }
+            catch {
+                return false;
+            }
+        };
+        const paint = () => {
+            const width = element.clientWidth, height = element.clientHeight;
+            // Hidden (Core's starfield is behind the page): nothing to draw.
+            if (!(width > 0) || !(height > 0))
+                return;
+            const size = starCanvasSize(width, height, view.devicePixelRatio);
+            if (element.width !== size.width)
+                element.width = size.width;
+            if (element.height !== size.height)
+                element.height = size.height;
+            const context = element.getContext("2d");
+            if (!context)
+                return;
+            context.setTransform(size.scaleX, 0, 0, size.scaleY, 0, 0);
+            field.draw(context, width, height);
+        };
+        const tick = (time) => {
+            frame = undefined;
+            if (stopped)
+                return;
+            if (element.ownerDocument?.visibilityState === "hidden") {
+                frame = view.requestAnimationFrame(tick);
+                return;
+            }
+            if (last === undefined || time - last >= 1000 / STARFIELD_FPS - 1) {
+                last = time;
+                if (!still())
+                    field.advanceTo(time);
+                paint();
+            }
+            // Held still: check again twice a second instead of every frame.
+            if (still()) {
+                const timer = view.setTimeout(() => { if (!stopped)
+                    frame = view.requestAnimationFrame(tick); }, 500);
+                frame = -timer;
+            }
+            else
+                frame = view.requestAnimationFrame(tick);
+        };
+        frame = view.requestAnimationFrame(tick);
+        return () => {
+            stopped = true;
+            if (frame !== undefined) {
+                if (frame < 0)
+                    view.clearTimeout(-frame);
+                else
+                    view.cancelAnimationFrame(frame);
+            }
+        };
+    }, []);
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("style", { children: MIX_STARS_CSS }), SP_JSX.jsx("canvas", { ref: canvas, "aria-hidden": "true", [MIX_STARS_ATTRIBUTE]: "1", style: { position: "fixed", inset: 0, width: "100%", height: "100%", zIndex: -1, pointerEvents: "none", background: "transparent" } })] }));
+}
+
 /** One press of left/right on a volume control moves this many percent. */
 const VOLUME_STEP = 5;
 /**
@@ -7163,6 +7422,9 @@ function keyboardOnTopSelectors() {
 }
 // Your Music has no brand colour: Core's crimson in every theme (gold is retired).
 const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
+// The folder picker's Add this folder is a primary button (1.3.4): the plugin's raised gunmetal plate at rest (no
+// crimson fill), crimson with the short white line only on focus; no white ring.
+const PICKER_CONFIRM_CSS = primaryFocusRules(".npLocalPicker button.npLocalPickerConfirm", { restFill: CORE.gunmetalRaised, restText: CORE.steel });
 const COVER_CACHE = new Map();
 const ARTIST_PROFILE_CACHE = new Map();
 function setBoundedImageCache(cache, key, value, limit) {
@@ -7386,8 +7648,7 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }) {
         .npLocalPicker button.npLocalPickerGo{position:relative!important;width:84px!important;min-width:84px!important;max-width:84px!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo>span{position:static!important;width:100%!important;height:100%!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo span.npLocalPickerGoLabel{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;pointer-events:none!important}
-        .npLocalPicker button.npLocalPickerConfirm{color:#fff!important;background:#E0314A!important;border:1px solid #E0314A!important;box-shadow:none!important}
-        .npLocalPicker button.npLocalPickerConfirm:hover,.npLocalPicker button.npLocalPickerConfirm:focus,.npLocalPicker button.npLocalPickerConfirm.gpfocus{background:#E0314A!important;border-color:#FFFFFF!important;box-shadow:0 0 0 2px #FFFFFF!important}
+        ${PICKER_CONFIRM_CSS}
       ` }), SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsxs(DFL.Focusable, { className: `npLocalPicker${coreClass}`, "flow-children": "vertical", style: { ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }, children: [SP_JSX.jsx("div", { style: { fontSize: "1.25rem", fontWeight: 700, marginBottom: 12 }, children: t.pickerTitle }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 8 }, children: [SP_JSX.jsx(DFL.DialogButton, { className: "amCompact npLocalPickerBack", style: { width: 46, minWidth: 46, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: loading || adding, onClick: () => void load(parentWindowsPath(listing.path)), children: SP_JSX.jsx("span", { children: SP_JSX.jsx(FaArrowLeft, {}) }) }), SP_JSX.jsx(DFL.TextField, { value: manualPath, onChange: (value) => setManualPath(typeof value === "string" ? value : String(value?.target?.value ?? "")), style: { width: "100%" } }), SP_JSX.jsx(DFL.DialogButton, { className: "amCompact npLocalPickerGo", style: { width: 84, minWidth: 84, maxWidth: 84, padding: 0 }, disabled: loading || adding, onClick: () => void load(manualPath), children: SP_JSX.jsx("span", { className: "npLocalPickerGoLabel", children: t.openPath }) })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalPickerConfirm", style: { width: "100%", marginTop: 10 }, disabled: loading || adding, onClick: () => void add("folder", listing.path), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 9 }, children: [SP_JSX.jsx(FaCheck, {}), t.addCurrentFolder] }) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column", gap: 6, padding: "2px 5px 2px 2px" }, children: [listing.dirs.map((dir) => (SP_JSX.jsx(DFL.DialogButton, { disabled: loading || adding, onClick: () => void load(joinWindowsPath(listing.path, dir)), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 9, minWidth: 0 }, children: [SP_JSX.jsx(FaFolder, {}), SP_JSX.jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: dir })] }) }, `dir:${dir}`))), listing.files.map((file) => (SP_JSX.jsx(DFL.DialogButton, { disabled: loading || adding, onClick: () => void add("file", joinWindowsPath(listing.path, file)), children: SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: 9, minWidth: 0 }, children: [SP_JSX.jsx(FaFileAudio, {}), SP_JSX.jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: file })] }) }, `file:${file}`))), !loading && !listing.dirs.length && !listing.files.length ? SP_JSX.jsx("div", { style: { padding: 14, opacity: .62 }, children: t.noAudioFiles }) : null] })] })] }));
 }
 function FanartSettingsPanel() {
@@ -8255,7 +8516,7 @@ function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, render
     return (SP_JSX.jsxs(DFL.Focusable, { className: `npLocalBig npFullscreenRoot${coreClass}`, "flow-children": "vertical", onCancel: navigateBack, onCancelButton: navigateBack, onButtonDown: handleRootButtonDown, onOptionsButton: (event) => { event?.preventDefault?.(); if (hasCurrent)
             void command("play_pause");
         else
-            resume(); }, onOptionsActionDescription: q.playPause, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #090806)", color: "#fff", overflow: "hidden", ...coreVars }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: coreShoulderCss(".npLocalPadHint") }), SP_JSX.jsx("style", { children: `
+            resume(); }, onOptionsActionDescription: q.playPause, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #090806)", color: "#fff", overflow: "hidden", ...coreVars }, children: [coreClass ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: coreShoulderCss(".npLocalPadHint") }), SP_JSX.jsx("style", { children: `
         .npLocalBig,.npLocalBig *{box-sizing:border-box}
         .npLocalBig button{transition:background 120ms ease,border-color 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}
         .npLocalBig button:focus,.npLocalBig button.gpfocus{transform:none!important;z-index:12}
@@ -8322,7 +8583,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.3.3";
+var version = "1.3.4";
 var packageInfo = {
 	version: version};
 
@@ -9833,7 +10094,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, spee
         { key: "settings", icon: SP_JSX.jsx(FiSettings, {}), label: t.settings },
     ];
     const backgroundImage = detail?.kind === "artist" ? (artistHero || imageUrl(detail?.data?.item)) : (imageUrl(detail?.data?.item) || currentCover);
-    return SP_JSX.jsxs(DFL.Focusable, { className: `npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`, "flow-children": "vertical", onButtonDown: handleRootButtonDown, onCancel: handleRootCancel, onCancelButton: handleRootCancel, onCancelActionDescription: q.back, onOptionsButton: (event) => { event?.preventDefault?.(); playPause(); }, onOptionsActionDescription: q.playPause, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu"]: "calc(100vw / 1920)" }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULL_VIEW_CSS }), SP_JSX.jsx("style", { children: coreShoulderCss(".npYtmPadHint") }), SP_JSX.jsx("style", { children: TRACK_ROW_CSS }), SP_JSX.jsx("style", { children: `.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}.awesome-mix-core-page.npYtmTvHome[data-core-ui-host="1"]>.npYtmBackdrop{display:none!important}` }), SP_JSX.jsx("style", { children: `.npYtmTvRoot,.npYtmTvRoot *{box-sizing:border-box}.npYtmTvRoot button{transition:background 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}.npYtmTvRoot button:focus,.npYtmTvRoot button.gpfocus{transform:none!important;z-index:12}.npYtmTvRoot .npYtmCoverButton:focus,.npYtmTvRoot .npYtmCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(255,0,51,.48),0 24px 70px rgba(0,0,0,.42))!important}.npYtmTabs{z-index:200!important;isolation:isolate}.npYtmTvScroll{z-index:10!important;position:absolute!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}.npYtmTvScroll::-webkit-scrollbar{width:7px}.npYtmTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}.npYtmTvRow::-webkit-scrollbar{display:none}.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus,.npYtmTvRoot .npMediaTvTrack:focus,.npYtmTvRoot .npMediaTvTrack.gpfocus{transform:none!important}.npYtmTab,.npYtmTab *,.npYtmMinimalButton,.npYtmMinimalButton *{color:#fff!important}.npYtmTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}.npYtmTab:hover,.npYtmTab:focus,.npYtmTab.gpfocus,.npYtmMinimalButton:hover,.npYtmMinimalButton:focus,.npYtmMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))!important}.npYtmTabActive{background:var(--mix-surface-2, rgba(255,0,51,.18))!important;border-color:var(--mix-accent, rgba(255,0,51,.46))!important}.npYtmPlayerGlow{animation:npYtmGlow 5.6s ease-in-out infinite alternate}.npYtmActiveDot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:999px;background:${YOUTUBE_RED};box-shadow:var(--mix-shadow, 0 0 8px ${YOUTUBE_RED})}.npYtmAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--mix-line, rgba(255,255,255,.075));background:var(--mix-surface, rgba(255,255,255,.025));font-size:15px;overflow:hidden}.npYtmAppVolumeFocused,.npYtmAppVolume:focus-visible{border-color:var(--mix-line, rgba(255,255,255,.25));background:var(--mix-focus-bg, rgba(255,255,255,.13));box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))}.npYtmAppVolume input{min-width:0;width:100%;accent-color:${YOUTUBE_RED}}.npYtmAppVolume strong{text-align:right}@keyframes npYtmGlow{from{transform:scale(1.02);opacity:.28}to{transform:scale(1.12);opacity:.42}}` }), backgroundImage ? SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: "-34% -22% -30% -10%", background: `url(${backgroundImage}) center/cover no-repeat`, filter: "blur(138px) saturate(1.58)", opacity: .52, transform: "scale(1.34)", pointerEvents: "none", zIndex: 0 } }) : null, SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: 0, zIndex: 0, background: detail?.kind === "artist" ? "#000" : "linear-gradient(90deg,rgba(7,7,7,.66),rgba(7,7,7,.26) 46%,rgba(7,7,7,.2)),linear-gradient(180deg,rgba(7,7,7,.03),rgba(7,7,7,.5) 76%,#070707)", pointerEvents: "none" } }), SP_JSX.jsxs(DFL.Focusable, { className: "npYtmPage", "flow-children": "horizontal", style: { position: "absolute", inset: 0, zIndex: 10 }, children: [SP_JSX.jsx("aside", { className: "npYtmHeroColumn", style: { position: "absolute", left: u(56), top: u(56), bottom: u(56), width: u(540), zIndex: 20, display: "flex", flexDirection: "column" }, children: hero() }), SP_JSX.jsxs(DFL.Focusable, { ref: bridge.contentRef, className: "npYtmContent", "flow-children": "vertical", onButtonDown: bridge.onContentButtonDown, style: { position: "absolute", left: u(636), right: 0, top: 0, bottom: 0 }, children: [!detail ? SP_JSX.jsxs(DFL.Focusable, { className: "npYtmTabs", "flow-children": "horizontal", onButtonDown: (event) => { if (event?.detail?.button === DFL.GamepadButton.DIR_UP) {
+    return SP_JSX.jsxs(DFL.Focusable, { className: `npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`, "flow-children": "vertical", onButtonDown: handleRootButtonDown, onCancel: handleRootCancel, onCancelButton: handleRootCancel, onCancelActionDescription: q.back, onOptionsButton: (event) => { event?.preventDefault?.(); playPause(); }, onOptionsActionDescription: q.playPause, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu"]: "calc(100vw / 1920)" }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULL_VIEW_CSS }), SP_JSX.jsx("style", { children: coreShoulderCss(".npYtmPadHint") }), SP_JSX.jsx("style", { children: TRACK_ROW_CSS }), coreClass ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: `.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}.awesome-mix-core-page.npYtmTvHome[data-core-ui-host="1"]>.npYtmBackdrop{display:none!important}` }), SP_JSX.jsx("style", { children: `.npYtmTvRoot,.npYtmTvRoot *{box-sizing:border-box}.npYtmTvRoot button{transition:background 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}.npYtmTvRoot button:focus,.npYtmTvRoot button.gpfocus{transform:none!important;z-index:12}.npYtmTvRoot .npYtmCoverButton:focus,.npYtmTvRoot .npYtmCoverButton.gpfocus{box-shadow:var(--mix-cover-focus, 0 0 0 3px rgba(255,255,255,.88),0 0 0 6px rgba(255,0,51,.48),0 24px 70px rgba(0,0,0,.42))!important}.npYtmTabs{z-index:200!important;isolation:isolate}.npYtmTvScroll{z-index:10!important;position:absolute!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}.npYtmTvScroll::-webkit-scrollbar{width:7px}.npYtmTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}.npYtmTvRow::-webkit-scrollbar{display:none}.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus,.npYtmTvRoot .npMediaTvTrack:focus,.npYtmTvRoot .npMediaTvTrack.gpfocus{transform:none!important}.npYtmTab,.npYtmTab *,.npYtmMinimalButton,.npYtmMinimalButton *{color:#fff!important}.npYtmTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}.npYtmTab:hover,.npYtmTab:focus,.npYtmTab.gpfocus,.npYtmMinimalButton:hover,.npYtmMinimalButton:focus,.npYtmMinimalButton.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))!important}.npYtmTabActive{background:var(--mix-surface-2, rgba(255,0,51,.18))!important;border-color:var(--mix-accent, rgba(255,0,51,.46))!important}.npYtmPlayerGlow{animation:npYtmGlow 5.6s ease-in-out infinite alternate}.npYtmActiveDot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:999px;background:${YOUTUBE_RED};box-shadow:var(--mix-shadow, 0 0 8px ${YOUTUBE_RED})}.npYtmAppVolume{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--mix-line, rgba(255,255,255,.075));background:var(--mix-surface, rgba(255,255,255,.025));font-size:15px;overflow:hidden}.npYtmAppVolumeFocused,.npYtmAppVolume:focus-visible{border-color:var(--mix-line, rgba(255,255,255,.25));background:var(--mix-focus-bg, rgba(255,255,255,.13));box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,0,51,.3),0 0 20px rgba(255,0,51,.17))}.npYtmAppVolume input{min-width:0;width:100%;accent-color:${YOUTUBE_RED}}.npYtmAppVolume strong{text-align:right}@keyframes npYtmGlow{from{transform:scale(1.02);opacity:.28}to{transform:scale(1.12);opacity:.42}}` }), backgroundImage ? SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: "-34% -22% -30% -10%", background: `url(${backgroundImage}) center/cover no-repeat`, filter: "blur(138px) saturate(1.58)", opacity: .52, transform: "scale(1.34)", pointerEvents: "none", zIndex: 0 } }) : null, SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: 0, zIndex: 0, background: detail?.kind === "artist" ? "#000" : "linear-gradient(90deg,rgba(7,7,7,.66),rgba(7,7,7,.26) 46%,rgba(7,7,7,.2)),linear-gradient(180deg,rgba(7,7,7,.03),rgba(7,7,7,.5) 76%,#070707)", pointerEvents: "none" } }), SP_JSX.jsxs(DFL.Focusable, { className: "npYtmPage", "flow-children": "horizontal", style: { position: "absolute", inset: 0, zIndex: 10 }, children: [SP_JSX.jsx("aside", { className: "npYtmHeroColumn", style: { position: "absolute", left: u(56), top: u(56), bottom: u(56), width: u(540), zIndex: 20, display: "flex", flexDirection: "column" }, children: hero() }), SP_JSX.jsxs(DFL.Focusable, { ref: bridge.contentRef, className: "npYtmContent", "flow-children": "vertical", onButtonDown: bridge.onContentButtonDown, style: { position: "absolute", left: u(636), right: 0, top: 0, bottom: 0 }, children: [!detail ? SP_JSX.jsxs(DFL.Focusable, { className: "npYtmTabs", "flow-children": "horizontal", onButtonDown: (event) => { if (event?.detail?.button === DFL.GamepadButton.DIR_UP) {
                                     event?.preventDefault?.();
                                     event?.stopPropagation?.();
                                 } }, style: { position: "absolute", top: u(56), left: 0, right: u(56), zIndex: 200, display: "flex", alignItems: "center", gap: u(12) }, children: [SP_JSX.jsx("span", { className: "npYtmPadHint", onClick: () => handleRootButtonDown({ detail: { button: DFL.GamepadButton.BUMPER_LEFT } }), children: "L1" }), SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(PeerTabs, { tabs: pageTabs, current: tab, onSelect: (key) => switchTab(key), tabRef: (key, element) => { tabRefs.current[key] = element; } }) }), SP_JSX.jsx("span", { className: "npYtmPadHint", onClick: () => handleRootButtonDown({ detail: { button: DFL.GamepadButton.BUMPER_RIGHT } }), children: "R1" })] }) : null, SP_JSX.jsx("main", { ref: scrollRef, className: "npYtmTvScroll", style: { padding: detail ? `${u(56)} ${u(56)} ${u(240)} 0` : `${u(170)} ${u(56)} ${u(240)} 0`, scrollPaddingTop: detail ? u(40) : u(170), scrollPaddingBottom: u(200) }, children: SP_JSX.jsxs("div", { style: { position: "relative", zIndex: 1, width: "100%" }, children: [!detail && tab !== "speedDial" ? SP_JSX.jsx(PeerSectionTitle, { tabs: pageTabs, current: tab, style: { margin: `0 0 ${u(14)}` } }) : null, detail ? renderDetail() : tab === "speedDial" ? renderSpeedDial() : tab === "search" ? renderSearch() : tab === "library" ? renderLibrary() : tab === "podcasts" ? renderLibrary(["podcasts", "episodes"]) : (renderSettings ? renderSettings() : null)] }) })] })] })] });
@@ -44109,7 +44370,7 @@ function FullscreenRoute() {
             min-height: 448px;
           }
         }
-      ` }), SP_JSX.jsxs("div", { className: `npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`, style: { ["--amu"]: "calc(100vw / 1920)", ["--np-cover"]: coverMode === "small" ? u(320) : u(500) }, children: [SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULLSCREEN_CORE_CSS }), SP_JSX.jsx(EffectLayerBoundary, { children: SP_JSX.jsx(FullscreenEffectLayer, { effect: fullscreenEffect, coverUrl: coverUrl, isPlaying: isPlaying, useLocalAudio: localMusicFullscreen }) }, fullscreenEffect), fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (SP_JSX.jsx("div", { className: "npFullscreenBackdrop", "aria-hidden": "true", children: SP_JSX.jsx("img", { src: artistBackdrop || coverUrl, alt: "", referrerPolicy: "no-referrer", style: artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" } }) })) : null, fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (SP_JSX.jsx("div", { className: "npFullscreenNoise", "aria-hidden": "true" })) : null, SP_JSX.jsxs("div", { className: "npFullscreenStatus", children: [fullscreenWeather ? SP_JSX.jsxs("span", { className: "npFullscreenStatusWeather", children: [fullscreenWeather, " \u00B7 "] }) : null, SP_JSX.jsx("span", { children: fullscreenTime })] }), SP_JSX.jsx("div", { className: `npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`, "aria-hidden": "true", children: effectToastLabel }), SP_JSX.jsx("div", { className: "npFullscreenCover", children: coverUrl && coverUrl.trim() ? (SP_JSX.jsx("img", { src: coverUrl, alt: "", style: { width: "100%", height: "100%", display: "block", objectFit: "cover" } })) : (SP_JSX.jsx("div", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(80) } }) })) }), SP_JSX.jsxs("div", { className: "npFullscreenMain", children: [SP_JSX.jsxs("div", { className: "npFullscreenMeta", children: [SP_JSX.jsx("div", { className: "npFullscreenLabel", children: current ? qT.nowPlaying : " " }), SP_JSX.jsx("h1", { className: "npFullscreenTitle amTwoLines", children: title }), SP_JSX.jsx("p", { className: "npFullscreenText amOneLine", children: artist }), SP_JSX.jsx("p", { className: "npFullscreenText npFullscreenAlbum amOneLine", children: album })] }), SP_JSX.jsxs("div", { className: "npFullscreenControls", children: [SP_JSX.jsx(ThinProgress, { position: Number(current?.position || 0), length: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1 }), SP_JSX.jsxs(DFL.Focusable, { className: "npFullscreenControlChain", "flow-children": "horizontal", onButtonDown: (event) => {
+      ` }), SP_JSX.jsxs("div", { className: `npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`, style: { ["--amu"]: "calc(100vw / 1920)", ["--np-cover"]: coverMode === "small" ? u(320) : u(500) }, children: [coreClass ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULLSCREEN_CORE_CSS }), SP_JSX.jsx(EffectLayerBoundary, { children: SP_JSX.jsx(FullscreenEffectLayer, { effect: fullscreenEffect, coverUrl: coverUrl, isPlaying: isPlaying, useLocalAudio: localMusicFullscreen }) }, fullscreenEffect), fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (SP_JSX.jsx("div", { className: "npFullscreenBackdrop", "aria-hidden": "true", children: SP_JSX.jsx("img", { src: artistBackdrop || coverUrl, alt: "", referrerPolicy: "no-referrer", style: artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" } }) })) : null, fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (SP_JSX.jsx("div", { className: "npFullscreenNoise", "aria-hidden": "true" })) : null, SP_JSX.jsxs("div", { className: "npFullscreenStatus", children: [fullscreenWeather ? SP_JSX.jsxs("span", { className: "npFullscreenStatusWeather", children: [fullscreenWeather, " \u00B7 "] }) : null, SP_JSX.jsx("span", { children: fullscreenTime })] }), SP_JSX.jsx("div", { className: `npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`, "aria-hidden": "true", children: effectToastLabel }), SP_JSX.jsx("div", { className: "npFullscreenCover", children: coverUrl && coverUrl.trim() ? (SP_JSX.jsx("img", { src: coverUrl, alt: "", style: { width: "100%", height: "100%", display: "block", objectFit: "cover" } })) : (SP_JSX.jsx("div", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(80) } }) })) }), SP_JSX.jsxs("div", { className: "npFullscreenMain", children: [SP_JSX.jsxs("div", { className: "npFullscreenMeta", children: [SP_JSX.jsx("div", { className: "npFullscreenLabel", children: current ? qT.nowPlaying : " " }), SP_JSX.jsx("h1", { className: "npFullscreenTitle amTwoLines", children: title }), SP_JSX.jsx("p", { className: "npFullscreenText amOneLine", children: artist }), SP_JSX.jsx("p", { className: "npFullscreenText npFullscreenAlbum amOneLine", children: album })] }), SP_JSX.jsxs("div", { className: "npFullscreenControls", children: [SP_JSX.jsx(ThinProgress, { position: Number(current?.position || 0), length: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1 }), SP_JSX.jsxs(DFL.Focusable, { className: "npFullscreenControlChain", "flow-children": "horizontal", onButtonDown: (event) => {
                                             // Up and down rotate the 3D effect; focus never leaves this row for
                                             // elements hidden behind the full-screen page.
                                             const button = event?.detail?.button;
@@ -44357,7 +44618,7 @@ function FullscreenSettingsBody({ inline = false, onSourceChanged }) {
     const optionContent = { width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "0 12px", boxSizing: "border-box", textAlign: "left" };
     return (SP_JSX.jsxs(DFL.Focusable, { className: `${inline ? "" : "npFullscreenRoot "}npFullscreenSettings${inline ? " npFullscreenSettingsInline" : ""}${coreClass}`, "flow-children": "vertical", onCancel: inline ? undefined : leaveSettings, onCancelButton: inline ? undefined : leaveSettings, style: inline
             ? { width: "100%", color: "#fff", ...coreVars }
-            : { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(224,49,74,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: `
+            : { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(224,49,74,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }, children: [!inline && core ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: `
         .npFullscreenSettings,.npFullscreenSettings *{box-sizing:border-box}
         .npFullscreenSettings button{transition:background 120ms ease,border-color 120ms ease,box-shadow 120ms ease!important}
         .npFullscreenSettings button:focus,.npFullscreenSettings button.gpfocus{transform:none!important;background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.26))!important;box-shadow:var(--mix-focus, 0 0 0 2px rgba(255,255,255,.72),0 0 22px rgba(255,255,255,.12))!important}

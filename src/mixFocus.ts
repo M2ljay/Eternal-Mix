@@ -77,3 +77,28 @@ export function shortFocusRules(selectors: string | string[], options: ShortFocu
   }
   return rules.join("\n");
 }
+
+// Awesome Mix 1.3.4 (owner decision for Core's three plugins): primary buttons (the play button, Add this folder) are
+// gunmetal at rest, the same resting look as the plugin's other buttons (raised gunmetal, platinum), with no crimson
+// fill. Focused, they turn flat crimson and show the short white line (28 x 3 px, centred, 4 px up from the bottom,
+// inside the button: MIX_SHORT_LINE). The line is a solid ::after; no gradient and no ring or outline.
+export const MIX_PRIMARY = { fill: CORE_FOCUS.bar, line: "#FFFFFF", text: "#FFFFFF" } as const;
+
+export type PrimaryFocusOptions = {
+  /** The resting fill: the plugin's button plate (raised gunmetal). */
+  restFill: string;
+  /** The resting text and glyph colour (platinum). */
+  restText: string;
+};
+
+/** The rules of a primary button for `selectors` (each boosted): the button's resting plate, then crimson and the white
+ * short line on focus. */
+export function primaryFocusRules(selectors: string | string[], options: PrimaryFocusOptions): string {
+  const list = (Array.isArray(selectors) ? selectors : [selectors]).filter(Boolean);
+  if (!list.length) return "";
+  const rest = list.map((sel) => `${sel}${MIX_BOOST}`).join(",");
+  return [
+    `${rest}{background-color:${options.restFill}!important;background-image:none!important;color:${options.restText}!important;border:0!important;box-shadow:none!important;outline:none!important}`,
+    shortFocusRules(list, { fill: MIX_PRIMARY.fill, bar: MIX_PRIMARY.line, text: MIX_PRIMARY.text }),
+  ].join("\n");
+}

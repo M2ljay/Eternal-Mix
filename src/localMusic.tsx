@@ -31,7 +31,8 @@ import type { LocalMusicTranslation } from "./i18n";
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, THEME_DIVIDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS } from "./corePalette";
 import { CORE_PARTS_CSS, coreShoulderCss, NowPlayingHero, PeerSectionTitle, PeerTabs, u, useHeroBridge, type PeerTab } from "./coreParts";
-import { shortFocusRules } from "./mixFocus";
+import { primaryFocusRules, shortFocusRules } from "./mixFocus";
+import { MixStars } from "./mixStars";
 import { recallLastPlayed, recallRecentTracks, resumeTiming } from "./qamModel";
 import { steppedVolume } from "./volumeStep";
 import { scopedSelectorList, steamClassSelectors } from "./steamClasses";
@@ -47,6 +48,9 @@ function keyboardOnTopSelectors(): string {
 
 // Your Music has no brand colour: Core's crimson in every theme (gold is retired).
 const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
+// The folder picker's Add this folder is a primary button (1.3.4): the plugin's raised gunmetal plate at rest (no
+// crimson fill), crimson with the short white line only on focus; no white ring.
+const PICKER_CONFIRM_CSS = primaryFocusRules(".npLocalPicker button.npLocalPickerConfirm", { restFill: CORE.gunmetalRaised, restText: CORE.steel });
 const COVER_CACHE = new Map<string, string>();
 const ARTIST_PROFILE_CACHE = new Map<string, string>();
 
@@ -268,8 +272,7 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }: {
         .npLocalPicker button.npLocalPickerGo{position:relative!important;width:84px!important;min-width:84px!important;max-width:84px!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo>span{position:static!important;width:100%!important;height:100%!important;padding:0!important}
         .npLocalPicker button.npLocalPickerGo span.npLocalPickerGoLabel{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;pointer-events:none!important}
-        .npLocalPicker button.npLocalPickerConfirm{color:#fff!important;background:#E0314A!important;border:1px solid #E0314A!important;box-shadow:none!important}
-        .npLocalPicker button.npLocalPickerConfirm:hover,.npLocalPicker button.npLocalPickerConfirm:focus,.npLocalPicker button.npLocalPickerConfirm.gpfocus{background:#E0314A!important;border-color:#FFFFFF!important;box-shadow:0 0 0 2px #FFFFFF!important}
+        ${PICKER_CONFIRM_CSS}
       `}</style>
       <style>{CORE_ROOT_CSS}</style>
       <Focusable className={`npLocalPicker${coreClass}`} flow-children="vertical" style={{ ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }}>
@@ -1363,6 +1366,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
 
   return (
     <Focusable className={`npLocalBig npFullscreenRoot${coreClass}`} flow-children="vertical" onCancel={navigateBack} onCancelButton={navigateBack} onButtonDown={handleRootButtonDown} onOptionsButton={(event: any) => { event?.preventDefault?.(); if (hasCurrent) void command("play_pause"); else resume(); }} onOptionsActionDescription={q.playPause} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #090806)", color: "#fff", overflow: "hidden", ...coreVars }}>
+      {coreClass ? <MixStars /> : null}
       <style>{CORE_ROOT_CSS}</style>
       <style>{CORE_PARTS_CSS}</style>
       <style>{coreShoulderCss(".npLocalPadHint")}</style>

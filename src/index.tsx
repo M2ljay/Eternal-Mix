@@ -25,6 +25,7 @@ import { ReactiveParticlesLayer, PARTICLE_RESOLUTION_KEY, PARTICLE_RESOLUTION_EV
 import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
+import { MixStars } from "./mixStars";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
 import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerSectionTitle, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
 import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
@@ -1744,6 +1745,7 @@ function FullscreenRoute() {
         className={`npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`}
         style={{ ["--amu" as any]: "calc(100vw / 1920)", ["--np-cover" as any]: coverMode === "small" ? u(320) : u(500) } as CSSProperties}
       >
+        {coreClass ? <MixStars /> : null}
         <style>{CORE_PARTS_CSS}</style>
         <style>{FULLSCREEN_CORE_CSS}</style>
         <EffectLayerBoundary key={fullscreenEffect}>
@@ -2164,6 +2166,7 @@ function FullscreenSettingsBody({ inline = false, onSourceChanged }: { inline?: 
         ? { width: "100%", color: "#fff", ...coreVars }
         : { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, overflowY: "auto", overflowX: "hidden", background: "var(--mix-bg, radial-gradient(circle at 10% 0%, rgba(224,49,74,.16), transparent 34%), #090909)", color: "#fff", padding: "28px 48px 120px", scrollPaddingBottom: 100, ...coreVars }}
     >
+      {!inline && core ? <MixStars /> : null}
       <style>{CORE_ROOT_CSS}</style>
       <style>{`
         .npFullscreenSettings,.npFullscreenSettings *{box-sizing:border-box}

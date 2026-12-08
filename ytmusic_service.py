@@ -1814,23 +1814,64 @@ class YouTubeMusicService:
                 self._image_cache.pop(next(iter(self._image_cache)))
         return result
 
+    PODCAST_ART_EPISODES = 3
+
     def get_podcast_art(self, browse_id: Any) -> Dict[str, Any]:
-        """A podcast show's own pictures from its page, for a library tile whose pictures did not load:
-        {"images": [...]} (each with "url" and maybe "fallback")."""
+        """A podcast show's pictures, for a library tile whose own pictures did not load: {"images": [...]} (each with
+        "url" and maybe "fallback"), best first.
+
+        Where ytmusicapi puts them (vendor/ytmusicapi/parsers/podcasts.py): the show page's header art is
+        get_podcast()["thumbnails"] (parse_base_header), and every episode row carries its own
+        get_podcast()["episodes"][i]["thumbnails"] (parse_episode: the episode's video frame on i.ytimg.com, the same
+        pictures the Episodes list shows). A library show (parse_podcast) has only its grid "thumbnails", which for most
+        shows did not load on the TV (tour 3.4.23, 70-plugin-mix-podcasts). So the header comes first and the newest
+        episodes' frames after it, as further pictures to try. A show built on a YouTube playlist
+        (MPSP + PL...) whose page cannot be read falls back to that playlist's own art and first tracks."""
         show = re.sub(r"[^A-Za-z0-9_-]", "", str(browse_id or ""))[:80]
         if show.startswith("VL"):
             show = show[2:]
         if not show.startswith("MPSP"):
             return {"images": []}
 
+        def collect(images: List[Dict[str, Any]], seen: set, value: Any) -> None:
+            for image in self._images(value if isinstance(value, dict) else {}):
+                if image["url"] not in seen:
+                    seen.add(image["url"])
+                    images.append(image)
+
         def produce() -> Dict[str, Any]:
             client = self._independent_client_for_request()
-            with self._request_context(client):
-                value = client.get_podcast(show, limit=1)
-            return {"images": self._images(value if isinstance(value, dict) else {})}
+            images: List[Dict[str, Any]] = []
+            seen: set = set()
+            try:
+                with self._request_context(client):
+                    value = client.get_podcast(show, limit=self.PODCAST_ART_EPISODES)
+                value = value if isinstance(value, dict) else {}
+                collect(images, seen, value)
+                episodes = value.get("episodes") if isinstance(value.get("episodes"), list) else []
+                for episode in episodes[: self.PODCAST_ART_EPISODES]:
+                    collect(images, seen, episode)
+            except Exception as exc:
+                if mix_speed_dial.is_auth_failure(exc):
+                    raise
+                self._log(f"YouTube Music podcast page unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
+            playlist = show[4:]
+            if not images and playlist.startswith("PL"):
+                with self._request_context(client):
+                    value = client.get_playlist(playlist, limit=self.PODCAST_ART_EPISODES)
+                value = value if isinstance(value, dict) else {}
+                collect(images, seen, value)
+                tracks = value.get("tracks") if isinstance(value.get("tracks"), list) else []
+                for track in tracks[: self.PODCAST_ART_EPISODES]:
+                    collect(images, seen, track)
+            if not images:
+                # Not kept: an answer with no pictures would hold the tile on its placeholder for a day.
+                raise LookupError("no pictures")
+            return {"images": images}
 
         try:
-            return self._cached(f"podcast-art:{show}", 86400.0, produce)
+            # v2: episode frames and the playlist fallback; a day-old v1 answer may hold no pictures at all.
+            return self._cached(f"podcast-art2:{show}", 86400.0, produce)
         except Exception as exc:
             self._log(f"YouTube Music podcast picture unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
             return {"images": []}

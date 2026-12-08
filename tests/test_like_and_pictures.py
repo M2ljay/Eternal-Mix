@@ -169,6 +169,58 @@ class PictureTests(unittest.TestCase):
         self.assertTrue(art["images"] and art["images"][0]["url"].startswith("https://yt3.googleusercontent.com/show="))
         self.assertEqual(service.get_podcast_art("PLnotashow"), {"images": []})
 
+    def test_podcast_art_adds_the_newest_episode_frames_after_the_show_art(self):
+        class EpisodeClient(FakeClient):
+            def get_podcast(self, playlistId, limit=100):
+                self.calls.append(("podcast", playlistId, limit))
+                return {
+                    "thumbnails": [],
+                    "episodes": [
+                        {"thumbnails": [{"url": f"https://i.ytimg.com/vi/ep{n}/hqdefault.jpg", "width": 480, "height": 360}]}
+                        for n in range(5)
+                    ],
+                }
+
+        service = self.make_service()
+        client = EpisodeClient()
+        service._independent_client_for_request = lambda authenticated=None: client
+        art = service.get_podcast_art("MPSPPLshow2")
+        self.assertEqual(client.calls, [("podcast", "MPSPPLshow2", 3)])
+        self.assertEqual([image["url"] for image in art["images"]],
+                         [f"https://i.ytimg.com/vi/ep{n}/hqdefault.jpg" for n in range(3)])
+
+    def test_podcast_art_falls_back_to_the_shows_playlist_when_its_page_cannot_be_read(self):
+        class BrokenPageClient(FakeClient):
+            def get_podcast(self, playlistId, limit=100):
+                self.calls.append(("podcast", playlistId))
+                raise KeyError("header")
+
+            def get_playlist(self, playlistId, limit=100):
+                self.calls.append(("playlist", playlistId))
+                return {"thumbnails": [{"url": "https://i.ytimg.com/vi/pl/hqdefault.jpg", "width": 480, "height": 360}],
+                        "tracks": [{"thumbnails": [{"url": "https://i.ytimg.com/vi/t1/hqdefault.jpg"}]}]}
+
+        service = self.make_service()
+        client = BrokenPageClient()
+        service._independent_client_for_request = lambda authenticated=None: client
+        art = service.get_podcast_art("MPSPPLshow3")
+        self.assertEqual(client.calls, [("podcast", "MPSPPLshow3"), ("playlist", "PLshow3")])
+        self.assertEqual([image["url"] for image in art["images"]],
+                         ["https://i.ytimg.com/vi/pl/hqdefault.jpg", "https://i.ytimg.com/vi/t1/hqdefault.jpg"])
+
+    def test_podcast_art_with_no_pictures_is_not_kept(self):
+        class EmptyClient(FakeClient):
+            def get_podcast(self, playlistId, limit=100):
+                self.calls.append(("podcast", playlistId))
+                return {"thumbnails": [], "episodes": []}
+
+        service = self.make_service()
+        client = EmptyClient()
+        service._independent_client_for_request = lambda authenticated=None: client
+        self.assertEqual(service.get_podcast_art("MPSPRDshow4"), {"images": []})
+        self.assertEqual(service.get_podcast_art("MPSPRDshow4"), {"images": []})
+        self.assertEqual(client.calls, [("podcast", "MPSPRDshow4"), ("podcast", "MPSPRDshow4")])
+
 
 if __name__ == "__main__":
     unittest.main()

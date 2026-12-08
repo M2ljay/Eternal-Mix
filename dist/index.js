@@ -8757,7 +8757,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.4.1";
+var version = "1.4.2";
 var packageInfo = {
 	version: version};
 

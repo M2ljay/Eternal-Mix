@@ -30,6 +30,9 @@ test("every gamepad/key volume nudge goes through steppedVolume", () => {
   for (const file of ["index.tsx", "youtubeMusic.tsx", "localMusic.tsx"]) {
     const text = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /[Vv]olume\w*\([^)]*(?:volumeRef|volumeValueRef)\.current \+ /, file);
-    assert.match(text, /steppedVolume\(/, file);
+    // 1.4.0: the full-screen pages have no volume slider (Quick Access and the Now Playing page do).
+    if (/onStep=|onStep:/.test(text)) assert.match(text, /steppedVolume\(/, file);
   }
+  const index = readFileSync(new URL("../src/index.tsx", import.meta.url), "utf8");
+  assert.equal((index.match(/steppedVolume\(/g) || []).length >= 2, true, "Quick Access and the Now Playing page");
 });

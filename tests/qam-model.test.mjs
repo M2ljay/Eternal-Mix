@@ -105,7 +105,7 @@ test("Up next: the tracks after the current one", () => {
   assert.equal(m.formatClock(221000), "3:41");
 });
 
-test("Quick Access (Core 3.4.8): Now Playing hero, then the five peer tabs; no fullscreen or Big Picture controls", () => {
+test("Quick Access (1.4.0): Now Playing hero, then the five peer tabs (Up next first); no Settings tab, no Big Picture row", () => {
   const index = read("index.tsx");
   const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
   const root = content.slice(content.indexOf('className={`npQamRoot'));
@@ -124,12 +124,18 @@ test("Quick Access (Core 3.4.8): Now Playing hero, then the five peer tabs; no f
   assert.doesNotMatch(content, /GameSoundtrack/);
   assert.doesNotMatch(read("gameSoundtrackPanel.tsx"), /export function GameSoundtrackEntry/);
   assert.match(index, /startGameSoundtrack\(/);
-  // The peer tabs: Speed Dial, Search, Library, Podcasts, Settings (Settings is a tab, not a Back-only page).
+  // The peer tabs (Option B): Up next (first and open by default), Speed Dial, Search, Library, Podcasts. Settings is
+  // not a Quick Access tab any more: it is a tab of the full-screen pages, which carry every setting (Appearance too).
   const tabs = content.slice(content.indexOf("const tabs: PeerTab[]"), content.indexOf("const shownTab"));
   const keys = [...tabs.slice(0, tabs.indexOf("] : activeServiceKey")).matchAll(/key: "([a-zA-Z]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(keys, ["speedDial", "search", "library", "podcasts", "settings"]);
-  assert.match(content, /<SettingsView\s+embedded/);
+  assert.deepEqual(keys, ["upNext", "speedDial", "search", "library", "podcasts"]);
+  assert.match(content, /useState<QamTab>\("upNext"\)/);
+  assert.doesNotMatch(tabs, /key: "settings"/);
+  assert.doesNotMatch(index, /function SettingsView\(|<SettingsView/);
   assert.doesNotMatch(content, /showSettings|setShowSettings/);
+  const settings = index.slice(index.indexOf("function FullscreenSettingsBody("), index.indexOf("type QamTab"));
+  assert.match(settings, /<h2 style=\{heading\}>\{t\.appearanceSection\}<\/h2>/);
+  assert.match(settings, /onSelect=\{\(key\) => setMixTheme\(key as MixTheme\)\}/);
   // No fullscreen icon in the player and no Big Picture row at the bottom; the cover opens the full-screen page.
   assert.doesNotMatch(content, /FiMaximize2|FiTv|ytT\.bigPicture|key: "fullscreen"|<ActionRow/);
   assert.match(content, /onCover: navigateToYouTubeMusicBigPicture, label: qT\.fullScreen/);
@@ -156,34 +162,45 @@ test("Search shows Recent music before anything is typed (panel and full-screen 
   assert.match(read("index.tsx"), /rememberRecentTrack\(safeStorage\(\)/);
 });
 
-test("the full-screen page: a left hero card, the same five peer tabs, Settings inline, no Fullscreen button", () => {
+test("the full-screen page (1.4.0): four text tabs, no L1 / R1 glyphs on them, the mini player, Settings inline", () => {
   const ytm = read("youtubeMusic.tsx");
   const page = ytm.slice(ytm.indexOf("export function YouTubeMusicBigPicture"));
-  assert.match(ytm, /const PAGE_TABS: BrowserTab\[\] = \["speedDial", "search", "library", "podcasts", "settings"\];/);
-  assert.match(page, /className="npYtmHeroColumn"[\s\S]*?\{hero\(\)\}/);
-  assert.match(page, /<NowPlayingHero/);
-  assert.match(page, /label: q\.musicVolume/);
+  assert.match(ytm, /const PAGE_TABS: BrowserTab\[\] = \["home", "library", "podcasts", "settings"\];/);
+  assert.match(page, /<TextTabs tabs=\{pageTabs\}/);
+  assert.doesNotMatch(page, /npYtmPadHint|>L1<|>R1</, "no glyphs on the tab row");
+  assert.match(page, /\{miniPlayer\(\)\}/);
   assert.match(page, /renderSettings \? renderSettings\(\)/);
-  assert.doesNotMatch(page, /amWide[^\n]*onOpenVisualizer|FaExpandArrowsAlt/);
+  assert.doesNotMatch(page, /amWide[^\n]*onOpenVisualizer|FaExpandArrowsAlt|className="npYtmHeroColumn"/);
+  // Home: Speed Dial, Keep listening (16:9 cards), YouTube Music's own shelves, Explore, then the rest.
+  const home = page.slice(page.indexOf("const renderHome = () =>"), page.indexOf("const searchFor ="));
+  const order = ["speedDial(signedOut)", "t.keepListening", "homeSections.map", "t.explore", "t.yourPlaylists", "t.newReleases, newReleases", "q.recentMusic"];
+  let at = -1;
+  for (const marker of order) { const next = home.indexOf(marker); assert.ok(next > at, `${marker} out of order`); at = next; }
+  // Library: the five filters, the sort toggle and the search field in one row; recent searches under the empty field.
+  const library = page.slice(page.indexOf("const renderLibrary = () =>"), page.indexOf("const renderPodcasts = () =>"));
+  assert.match(library, /\["playlists", "tracks", "albums", "artists", "podcasts"\]/);
+  assert.match(library, /\{sortPill\(\)\}/);
+  assert.match(library, /className="npYtmSearchBox"/);
+  assert.match(library, /!searchResults && !query\.trim\(\) && recentSearches\.length/);
+  assert.match(library, /\.\.\.liked, \.\.\.items\.filter\(\(item\) => !isLiked\(item\)\)/, "Liked Music and New episodes pinned");
   assert.match(read("index.tsx"), /renderSettings=\{\(\) => <FullscreenSettingsBody inline/);
 });
 
-test("Your Music's full-screen page has the same layout: left hero card, five peer tabs, Settings inline", () => {
+test("Your Music's full-screen page has the same layout: text tabs, the mini player, Settings inline", () => {
   const local = read("localMusic.tsx");
   const page = local.slice(local.indexOf("export function LocalMusicBigPicture"));
-  assert.match(local, /const PAGE_TABS: PageTab\[\] = \["home", "search", "library", "queue", "settings"\];/);
-  assert.match(page, /className="npLocalHeroColumn"[\s\S]*?\{hero\(\)\}/);
-  assert.match(page, /<NowPlayingHero/);
-  assert.match(page, /<PeerTabs tabs=\{pageTabs\}/);
-  assert.match(page, /label: q\.musicVolume/);
+  assert.match(local, /const PAGE_TABS: PageTab\[\] = \["home", "library", "queue", "settings"\];/);
+  assert.match(page, /<TextTabs tabs=\{pageTabs\}/);
+  assert.match(page, /\{miniPlayer\(\)\}/);
   assert.match(page, /renderSettings \? renderSettings\(\)/);
   assert.match(page, /q\.recentMusic/);
-  // No homemade player card, Fullscreen button or square-ish pills left.
-  assert.doesNotMatch(page, /function playerCard|FaExpandArrowsAlt|npLocalAppVolume"|borderRadius: 999, opacity/);
+  assert.match(page, /className="npLocalSearchBox"/);
+  // No homemade player card, hero column, Fullscreen button, L1 / R1 glyphs or square-ish pills left; no fade-in on mount.
+  assert.doesNotMatch(page, /function playerCard|FaExpandArrowsAlt|npLocalAppVolume"|borderRadius: 999, opacity|npLocalHeroColumn|npLocalPadHint|npLocalTabEnter/);
   assert.match(read("index.tsx"), /<LocalMusicBigPicture[^\n]*renderSettings=\{\(\) => <FullscreenSettingsBody inline/);
 });
 
-test("Core look: no outline ring on focus, Core page class kept, Glow stays the default effect", () => {
+test("Core look: no outline ring on focus, Core page class kept, Core Starfield is the default effect", () => {
   const parts = read("coreParts.tsx");
   assert.doesNotMatch(parts, /outline:\s*\d+px solid/);
   assert.doesNotMatch(parts, /box-shadow:0 0 0 2px/);
@@ -203,7 +220,10 @@ test("Core look: no outline ring on focus, Core page class kept, Glow stays the 
   assert.match(parts, /\.amRow\{[^`]*border-radius:\$\{R\.control\}px/);
   assert.match(parts, /\.amHero\{[^`]*border-radius:\$\{R\.card\}px/);
   assert.match(read("youtubeMusic.tsx"), /npYtmTvRoot npFullscreenRoot awesome-mix-core-page/);
-  assert.match(read("index.tsx"), /const defaultFullscreenEffect: FullscreenEffectKey = "glow";/);
+  // 1.4.0: Core's starfield is the default backdrop; Glow and the particles stay as choices.
+  assert.match(read("index.tsx"), /const defaultFullscreenEffect: FullscreenEffectKey = "starfield";/);
+  assert.match(read("index.tsx"), /\{ key: "starfield" \},\r?\n\s*\{ key: "particleField" \}/);
+  assert.match(read("index.tsx"), /\{ key: "glow" \}/);
   assert.doesNotMatch(read("corePalette.ts"), /"--mix-focus": `0 0 0 2px/);
 });
 
@@ -291,7 +311,7 @@ test("tour 47: the tab's title is Awesome Mix; the source is a quieter label aft
   const index = read("index.tsx");
   const title = index.slice(index.indexOf("function NowPlayingTitle()"), index.indexOf("function duckForGamesEnabled()"));
   assert.match(title, /qamTitleParts\(PLUGIN_DISPLAY_NAME, app \? appDisplayLabel\(app, t\) : ""\)/);
-  assert.match(title, /<span style=\{QAM_TITLE_NAME_STYLE\}>\{title\}<\/span>\{source \? <span style=\{QAM_TITLE_SOURCE_STYLE\}>\{source\}<\/span> : null\}/);
+  assert.match(title, /<span style=\{QAM_TITLE_NAME_STYLE\}><CassetteIcon size="0\.95em" style=\{QAM_TITLE_ICON_STYLE\} \/>\{title\}<\/span>\{source \? <span style=\{QAM_TITLE_SOURCE_STYLE\}>\{source\}<\/span> : null\}/);
   assert.doesNotMatch(title, /: PLUGIN_DISPLAY_NAME;/, "the source no longer replaces the name");
 });
 
@@ -300,11 +320,13 @@ test("tour 47: the L1 / R1 page hints are shoulder pills (radius half the height
   assert.match(parts, /export function coreShoulderCss\(selector: string\): string \{/);
   assert.match(parts, /border-radius:\$\{Math\.round\(height \/ 2\)\}px/);
   assert.match(parts, /Math\.round\(chip\.fontPx \* 1\.6\)/, "the pill is sized to its text, never taller than the chip");
-  for (const [file, selector] of [["speedDialPanel.tsx", ".npSpeedDialPadHint"], ["localMusic.tsx", ".npLocalPadHint"], ["youtubeMusic.tsx", ".npYtmPadHint"]]) {
+  for (const [file, selector] of [["speedDialPanel.tsx", ".npSpeedDialPadHint"]]) {
     const text = read(file);
     assert.ok(text.includes(`<style>{coreShoulderCss("${selector}")}</style>`), `${file}: ${selector} is a pill`);
     assert.ok(!text.includes(`coreChipCss("${selector}")`), `${file}: no square chip`);
   }
+  // 1.4.0: no L1 / R1 glyphs on tab rows (the shelf's page badges stay).
+  for (const [file, selector] of [["localMusic.tsx", "npLocalPadHint"], ["youtubeMusic.tsx", "npYtmPadHint"]]) assert.ok(!read(file).includes(selector), file);
 });
 
 test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and title on one row", () => {

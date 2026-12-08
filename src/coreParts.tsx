@@ -11,7 +11,7 @@
 // Core 3.4.15 (Vonn): no large gunmetal container boxes: items sit straight on the starfield under small grey caps
 // headings, and only the focused item gets the grey plate with its crimson marker (the Now Playing card stays a card).
 import { Focusable, GamepadButton } from "@decky/ui";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
 import { CORE, CORE_RADII } from "./corePalette";
@@ -139,6 +139,36 @@ export const CORE_PARTS_CSS = [
   // A Core placeholder for art that has no picture or whose picture failed to load: Core's gunmetal gradient and a
   // platinum glyph (never the browser's broken-image box).
   `.amArtPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2E3A48 0%,#0E1216 100%);color:rgba(214,220,228,.42)}`,
+  // 1.4.0 (Option B). Text tabs (the full-screen pages' top row): uppercase words straight on the starfield, no L1 / R1
+  // glyphs beside them. One marker per tab: the open tab is white with the short crimson line inside it (no plate); a
+  // focused tab takes the grey plate with the same line.
+  `.amTextTabs{display:flex;align-items:center;gap:${u(6)};box-sizing:border-box}`,
+  `.amTextTab{display:inline-flex;align-items:center;justify-content:center;padding:${uMin(12, 10)} ${uMin(20, 14)} ${uMin(17, 15)};border-radius:${R.control}px;color:${CORE.hint};font-size:${uMin(17, 14)};font-weight:650;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}`,
+  `.amTextTab${B}{background-color:transparent!important;background-image:none!important}`,
+  `.amTextTab.amTabActive${B}{color:${CORE.white}}`,
+  shortFocusRules(".amTextTab", { selected: ".amTabActive" }),
+  // Ghost links (the Now Playing page's top bar): icon and word, no box at rest; focused, the grey plate and the short
+  // line.
+  `.amGhost{display:inline-flex;align-items:center;gap:${u(10)};padding:${uMin(10, 8)} ${uMin(16, 12)} ${uMin(15, 13)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(18, 14)};font-weight:600;white-space:nowrap}`,
+  `.amGhost${B}{background-color:transparent!important;background-image:none!important}`,
+  shortFocusRules(".amGhost"),
+  // Pills (filters, sort, recent searches, the Like-less heart's neighbours): pill-shaped, raised gunmetal when chosen
+  // (one marker: the same short line), otherwise only their words until focused.
+  `.amPill{display:inline-flex;align-items:center;justify-content:center;gap:${u(8)};min-height:${uMin(44, 34)};padding:0 ${uMin(20, 14)};border-radius:999px;color:${CORE.hint};font-size:${uMin(16, 13)};font-weight:600;white-space:nowrap;box-sizing:border-box}`,
+  `.amPill${B}{background-color:transparent!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(214,220,228,.14)!important}`,
+  `.amPill.amSelected${B}{color:${CORE.white}}`,
+  shortFocusRules(".amPill", { selected: ".amSelected", selectedFill: CORE.gunmetalRaised }),
+  `.amPill${B}:is(:focus,.gpfocus),.amPill.amSelected${B}{box-shadow:none!important}`,
+  // Hairline lists: rows straight on the starfield, a 1 px line between them.
+  `.amHairList>*{box-shadow:inset 0 -1px 0 rgba(214,220,228,.08)}`,
+  `.amHairList>*:last-child{box-shadow:none}`,
+  // A small speed badge (1.5x) beside an episode's time.
+  `.amBadge{display:inline-flex;align-items:center;height:${uMin(22, 18)};padding:0 ${uMin(8, 6)};border-radius:6px;background:${CORE.gunmetalRaised};color:${CORE.steel};font-size:${uMin(13, 12)};font-weight:650;font-variant-numeric:tabular-nums}`,
+  // The persistent mini player (full-screen pages): a slim translucent black strip, the crimson progress line along its
+  // top edge, the cover and names at the left, the transport at the right.
+  `.amMini{position:absolute;left:0;right:0;bottom:0;z-index:300;height:${u(108)};display:flex;align-items:center;gap:${u(20)};padding:0 ${u(64)};box-sizing:border-box;background:rgba(0,0,0,.72)}`,
+  `.amMiniLine{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(214,220,228,.12);overflow:hidden}`,
+  `.amMiniCover{width:${u(68)};height:${u(68)};flex:none;padding:0;border-radius:${R.art}px}`,
 ].join("\n");
 
 // Core's chip (small square raised key, steel text), as Core publishes it in its game view
@@ -422,6 +452,117 @@ export function PeerTabs({ tabs, current, onSelect, tabRef }: { tabs: PeerTab[];
   );
 }
 
+export type TextTab = { key: string; label: string };
+
+/**
+ * The full-screen pages' top tabs (1.4.0): uppercase words, no L1 / R1 glyphs beside them (L1 / R1 still cycle them).
+ * One marker per tab: the open tab's short crimson line, the focused tab's grey plate with it.
+ */
+export function TextTabs({ tabs, current, onSelect, tabRef }: { tabs: TextTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void }) {
+  return (
+    <Focusable className="amTextTabs" flow-children="horizontal" role="tablist">
+      {tabs.map((tab) => (
+        <Focusable
+          key={tab.key}
+          ref={tabRef ? ((element: any) => tabRef(tab.key, element as HTMLElement | null)) : undefined}
+          className={`amFocus amTextTab${tab.key === current ? " amTabActive" : ""}`}
+          noFocusRing
+          role="tab"
+          aria-selected={tab.key === current}
+          onActivate={() => onSelect(tab.key)}
+          onOKActionDescription={tab.label}
+        >
+          {tab.label}
+        </Focusable>
+      ))}
+    </Focusable>
+  );
+}
+
+/** Awesome Mix's mark: a cassette, drawn as a crisp vector (Core crimson by default). */
+export function CassetteIcon({ size = "1em", color = CORE.crimson, style }: { size?: string; color?: string; style?: CSSProperties }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} style={{ display: "block", flex: "none", ...style }} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2.5" y="5" width="19" height="14" rx="2.2" />
+      <circle cx="8.3" cy="11" r="2" />
+      <circle cx="15.7" cy="11" r="2" />
+      <path d="M10.3 11h3.4" />
+      <path d="M6.5 19l1.6-3.2h7.8l1.6 3.2" />
+    </svg>
+  );
+}
+
+/** Expand (open full screen): four corner arrows, a crisp vector. */
+export function ExpandGlyph({ size = "1em" }: { size?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} style={{ display: "block", flex: "none" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.5 4H20v5.5" /><path d="M20 4l-6.2 6.2" />
+      <path d="M9.5 20H4v-5.5" /><path d="M4 20l6.2-6.2" />
+    </svg>
+  );
+}
+
+export type MiniPlayerProps = {
+  cover?: string;
+  title: string;
+  subtitle?: string;
+  playing: boolean;
+  position: number;
+  length: number;
+  sampledAt: number;
+  rate?: number;
+  canPrevious: boolean;
+  canNext: boolean;
+  canPlay: boolean;
+  onPrevious: () => void;
+  onPlayPause: () => void;
+  onNext: () => void;
+  onExpand: () => void;
+  /** The cover's press (the current album), when there is one. */
+  onCover?: () => void;
+  labels: { previous: string; playPause: string; next: string; expand: string; cover?: string };
+  playRef?: any;
+};
+
+/**
+ * The persistent mini player of the full-screen pages (1.4.0): the crimson progress line along its top edge, the cover
+ * (A: the album) and the names at the left, Prev / Play-Pause / Next / Expand at the right. Expand opens the Now Playing
+ * page (seek, shuffle, repeat and volume live there and in Quick Access).
+ */
+export function MiniPlayer(props: MiniPlayerProps) {
+  const total = Math.max(0, Number(props.length || 0));
+  const button = (key: string, glyph: ReactNode, label: string, onActivate: () => void, enabled: boolean) => (
+    <Focusable key={key} className={`amFocus amIcon${enabled ? "" : " amIconOff"}`} noFocusRing role="button" aria-label={label} aria-disabled={!enabled} onActivate={() => { if (enabled) onActivate(); }} onOKActionDescription={label}>{glyph}</Focusable>
+  );
+  const art = (
+    <div className="amArt" style={{ position: "relative", width: "100%", height: "100%", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)" }}>
+      <CoverImage urls={[props.cover]} glyph={<FiMusic size="40%" />} />
+    </div>
+  );
+  return (
+    <Focusable className="amMini" flow-children="horizontal">
+      <div className="amMiniLine" aria-hidden="true">
+        {total > 0 ? <SmoothProgressFill position={props.position} duration={total} playing={props.playing} sampledAt={props.sampledAt} rate={props.rate ?? 1} style={{ height: "100%", background: CORE.crimson }} /> : null}
+      </div>
+      {props.onCover ? (
+        <Focusable className="amFocus amTile amMiniCover" noFocusRing role="button" aria-label={props.labels.cover} onActivate={props.onCover} onOKActionDescription={props.labels.cover}>{art}</Focusable>
+      ) : <div className="amMiniCover">{art}</div>}
+      <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: u(4) }}>
+        <div className="amOneLine" style={{ fontSize: uMin(19, 15), fontWeight: 650, color: CORE.white }}>{props.title}</div>
+        <div className="amOneLine" style={{ fontSize: uMin(15, 13), color: CORE.hint }}>{props.subtitle || " "}</div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: u(10), flex: "none" }}>
+        {button("previous", <FiSkipBack size="1em" style={{ fontSize: uMin(24, 20) }} />, props.labels.previous, props.onPrevious, props.canPrevious)}
+        <Focusable ref={props.playRef} className={`amFocus amPlay${props.canPlay ? "" : " amIconOff"}`} noFocusRing role="button" aria-label={props.labels.playPause} onActivate={() => { if (props.canPlay) props.onPlayPause(); }} onOKActionDescription={props.labels.playPause} style={{ width: uMin(60, 44), height: uMin(60, 44) }}>
+          <PlayGlyph playing={props.playing} size={26} minPx={20} />
+        </Focusable>
+        {button("next", <FiSkipForward size="1em" style={{ fontSize: uMin(24, 20) }} />, props.labels.next, props.onNext, props.canNext)}
+        {button("expand", <span style={{ display: "inline-flex", fontSize: uMin(22, 19) }}><ExpandGlyph /></span>, props.labels.expand, props.onExpand, true)}
+      </div>
+    </Focusable>
+  );
+}
+
 /** The open section's name under the icon-only tab bar, in small grey caps. */
 export function PeerSectionTitle({ tabs, current, style }: { tabs: PeerTab[]; current: string; style?: CSSProperties }) {
   const tab = tabs.find((entry) => entry.key === current);
@@ -449,6 +590,9 @@ export type ControlRowProps = {
   playRef?: any;
   labels?: { shuffle?: string; previous?: string; playPause?: string; next?: string; repeat?: string };
   onButtonDown?: (event: any) => void;
+  /** 1.4.0: the five buttons as one centred, symmetrical group (`gap` board units apart) instead of spread edge to edge. */
+  centered?: boolean;
+  gap?: number;
 };
 
 function repeatOne(mode: string) {
@@ -477,7 +621,7 @@ export function ControlRow(props: ControlRowProps) {
     <Focusable
       flow-children="horizontal"
       onButtonDown={props.onButtonDown}
-      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }}
+      style={{ display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }}
     >
       {icon("shuffle", <FiShuffle size="1em" style={{ fontSize: uMin(iconSize, 20) }} />, props.onShuffle, props.canShuffle !== false, props.shuffleActive ? " amIconOn" : " amIconDim", labels.shuffle)}
       {icon("previous", <FiSkipBack size="1em" style={{ fontSize: uMin(iconSize + 4, 22) }} />, props.onPrevious, props.canPrevious, "", labels.previous)}
@@ -585,9 +729,11 @@ export type HeroProps = {
   controls: ControlRowProps;
   volume: { value: number; enabled?: boolean; label: string; onStep?: (direction: number) => void; onSet?: (value: number) => void; wrapperRef?: any };
   children?: ReactNode;
-  /** The card's element and its button handler (the full-screen pages' bridge to the content, `useHeroBridge`). */
+  /** The card's element and its button handler. */
   heroRef?: any;
   onButtonDown?: (event: any) => void;
+  /** 1.4.0 Quick Access: "compact" puts a cover thumb beside the label and names (`artWidth` is then the thumb's). */
+  layout?: "stacked" | "compact";
 };
 
 /**
@@ -619,6 +765,37 @@ export function NowPlayingHero(props: HeroProps) {
       {artInner}
     </Focusable>
   ) : <div style={{ width: props.artWidth }}>{artInner}</div>;
+  const label = (
+    <div style={{ display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(13, 12), fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: CORE.crimsonText }}>
+      <Equalizer playing={props.playing} />
+      <span>{props.label}</span>
+    </div>
+  );
+  const transport = (
+    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }}>
+      <ThinProgress {...props.progress} />
+      <ControlRow {...props.controls} />
+      <SlimVolume {...props.volume} />
+    </div>
+  );
+  if (props.layout === "compact") {
+    // The compact hero (Option B Quick Access): the thumb at the left, "Now playing", the title and the artist beside it,
+    // then the scrubber, the five transport buttons and the speaker slider.
+    return (
+      <Focusable ref={props.heroRef} className="amHero amHeroCompact" flow-children="vertical" onButtonDown={props.onButtonDown} style={{ padding: u(padding), gap: u(12), minHeight: props.minHeight }}>
+        <div style={{ display: "flex", alignItems: "center", gap: u(18), minWidth: 0 }}>
+          <div style={{ flex: "none" }}>{art}</div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            {label}
+            <div className="amTwoLines" style={{ marginTop: u(6), fontSize: uMin(titleSize, 15), fontWeight: 650, lineHeight: 1.22, color: CORE.white }}>{props.title}</div>
+            <div className="amOneLine" style={{ marginTop: u(4), fontSize: uMin(titleSize * 0.72, 13), color: CORE.hint }}>{props.subtitle || "\u00a0"}</div>
+          </div>
+        </div>
+        {transport}
+        {props.children}
+      </Focusable>
+    );
+  }
   return (
     <Focusable ref={props.heroRef} className="amHero" flow-children="vertical" onButtonDown={props.onButtonDown} style={{ padding: u(padding), gap: u(14), minHeight: props.minHeight }}>
       <div style={{ display: "flex", justifyContent: "center" }}>{art}</div>
@@ -658,95 +835,4 @@ export function SignInNotice({ state, expiredText, signedOutText, buttonText, on
       <Focusable className="amFocus amWide" noFocusRing role="button" onActivate={onSignIn} onFocus={scrollOnFocus}>{buttonText}</Focusable>
     </div>
   );
-}
-
-// ---- The full-screen pages: the Now Playing card beside the content (Core 3.4.15, queue item 17) ----
-
-const NAV_ITEMS = ".Focusable,[role=button],[role=slider],[role=tab],.DialogButton,button";
-
-/**
- * Whether `scope` holds a focusable item beside `from` in `direction` (-1 left, 1 right): one whose box lies past
- * `from`'s edge and shares a good part of its height. Items scrolled out of a row count (left in a scrolled shelf goes
- * to the previous card). Containers of `from` and items inside it are not neighbours.
- */
-export function hasNeighbourToward(scope: Element, from: Element, direction: -1 | 1): boolean {
-  let a: DOMRect;
-  try { a = from.getBoundingClientRect(); } catch { return true; }
-  if (!a.width && !a.height) return true;
-  let candidates: Element[] = [];
-  try { candidates = Array.from(scope.querySelectorAll(NAV_ITEMS)); } catch { return true; }
-  for (const element of candidates) {
-    if (element === from || element.contains(from) || from.contains(element)) continue;
-    const r = element.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
-    const overlap = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
-    if (overlap < Math.min(r.height, a.height) * 0.35) continue;
-    if (direction < 0 ? r.right <= a.left + 2 : r.left >= a.right - 2) return true;
-  }
-  return false;
-}
-
-function focusedIn(event: any, scope: HTMLElement | null): HTMLElement | null {
-  if (!scope) return null;
-  const target = event?.target;
-  if (target && typeof target.getBoundingClientRect === "function" && scope.contains(target) && target !== scope) return target as HTMLElement;
-  try {
-    const active = scope.ownerDocument?.activeElement as HTMLElement | null;
-    if (active && active !== scope && scope.contains(active)) return active;
-  } catch { /* no document */ }
-  return null;
-}
-
-function focusElement(element: HTMLElement | null | undefined): boolean {
-  if (!element || !element.isConnected) return false;
-  try { element.focus(); return true; } catch { return false; }
-}
-
-/**
- * Steam's own navigation did not carry the controller from the content into the Now Playing card at the left of the
- * full-screen pages (Vonn's photo 17: focus never entered it). This bridge does it explicitly: left from an item with
- * nothing further left in the content focuses the card's play button; right from an item with nothing further right in
- * the card goes back to the last item focused in the content (else `fallback`, the open tab). Every other press is
- * left to Steam.
- */
-export function useHeroBridge(fallback: () => HTMLElement | null | undefined) {
-  const heroRef = useRef<HTMLElement | null>(null);
-  const contentRef = useRef<HTMLElement | null>(null);
-  const playRef = useRef<HTMLElement | null>(null);
-  const lastContent = useRef<HTMLElement | null>(null);
-  const fallbackRef = useRef(fallback);
-  fallbackRef.current = fallback;
-  useEffect(() => {
-    const content = contentRef.current;
-    if (!content) return;
-    const remember = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      if (target && target !== content) lastContent.current = target;
-    };
-    content.addEventListener("focusin", remember);
-    return () => content.removeEventListener("focusin", remember);
-  }, []);
-  const onContentButtonDown = useCallback((event: any) => {
-    if (event?.detail?.button !== GamepadButton.DIR_LEFT || event?.defaultPrevented) return;
-    const content = contentRef.current;
-    const from = focusedIn(event, content);
-    if (!content || !from || hasNeighbourToward(content, from, -1)) return;
-    const hero = heroRef.current;
-    const target = playRef.current ?? (hero?.querySelector?.(NAV_ITEMS) as HTMLElement | null);
-    if (!focusElement(target)) return;
-    event?.preventDefault?.();
-    event?.stopPropagation?.();
-  }, []);
-  const onHeroButtonDown = useCallback((event: any) => {
-    if (event?.detail?.button !== GamepadButton.DIR_RIGHT || event?.defaultPrevented) return;
-    const hero = heroRef.current;
-    const from = focusedIn(event, hero);
-    if (!hero || !from || hasNeighbourToward(hero, from, 1)) return;
-    const content = contentRef.current;
-    const remembered = lastContent.current && content?.contains(lastContent.current) ? lastContent.current : null;
-    if (!focusElement(remembered) && !focusElement(fallbackRef.current() ?? null)) return;
-    event?.preventDefault?.();
-    event?.stopPropagation?.();
-  }, []);
-  return { heroRef, contentRef, playRef, onContentButtonDown, onHeroButtonDown };
 }

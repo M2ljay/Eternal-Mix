@@ -66,15 +66,18 @@ test("no large gunmetal containers: the tab strip, the Speed Dial card and setti
   assert.match(palette, /\.DialogButton:is\(\.npMediaResultButton,\.npMediaTvTrack,\.npLocalTvTrack\)\{background:transparent!important\}/);
 });
 
-test("item 25: the tab bar is icons only; each tab keeps its name for screen readers; the open section is the heading", () => {
+test("item 25: the Quick Access tab bar is icons only; each tab keeps its name for screen readers; the open section is the heading", () => {
   const parts = read("coreParts.tsx");
-  const tabs = parts.slice(parts.indexOf("export function PeerTabs("), parts.indexOf("export function PeerSectionTitle("));
+  const tabs = parts.slice(parts.indexOf("export function PeerTabs("), parts.indexOf("export type TextTab"));
   assert.match(tabs, /aria-label=\{tab\.label\}/);
   assert.doesNotMatch(tabs, /<span>\{tab\.label\}<\/span>/);
   assert.match(parts, /export function PeerSectionTitle\(/);
   assert.match(read("index.tsx"), /shownTab !== "speedDial" \? <PeerSectionTitle tabs=\{tabs\} current=\{shownTab\} \/> : null/);
-  assert.match(read("youtubeMusic.tsx"), /<PeerSectionTitle tabs=\{pageTabs\} current=\{tab\}/);
-  assert.match(read("localMusic.tsx"), /<PeerSectionTitle tabs=\{pageTabs\} current=\{tab\}/);
+  // 1.4.0: the full-screen pages name their tabs in words (TextTabs), so they need no section heading under them.
+  for (const name of ["youtubeMusic.tsx", "localMusic.tsx"]) {
+    assert.match(read(name), /<TextTabs tabs=\{pageTabs\} current=\{tab\}/, name);
+    assert.doesNotMatch(read(name), /<PeerSectionTitle|<PeerTabs/, name);
+  }
 });
 
 test("items 15 and 24: the speaker alone (no Music volume words), the slider takes the width and its fill shows", () => {
@@ -93,7 +96,7 @@ test("items 15 and 24: the speaker alone (no Music volume words), the slider tak
 
 test("items 14 and 16: larger cards, fewer per row, names on two lines; art never shows a broken image", () => {
   const full = read("youtubeMusic.tsx");
-  assert.match(full, /gridAutoColumns: u\(216\)/);
+  assert.match(full, /gridAutoColumns: wide \? u\(360\) : u\(216\)/);
   assert.match(full, /gridTemplateColumns: "repeat\(4,minmax\(0,1fr\)\)"/);
   assert.match(full, /-webkit-line-clamp:2/);
   const parts = read("coreParts.tsx");
@@ -107,36 +110,16 @@ test("items 14 and 16: larger cards, fewer per row, names on two lines; art neve
   assert.deepEqual(mediaRows.imageCandidates({}), []);
 });
 
-test("item 17: the Now Playing card is reached from the content and back, and play / pause has a footer button", () => {
+test("1.4.0: the full-screen pages end in the persistent mini player; play / pause keeps its footer button", () => {
   const parts = read("coreParts.tsx");
-  assert.match(parts, /export function useHeroBridge\(/);
-  assert.match(parts, /export function hasNeighbourToward\(/);
+  assert.match(parts, /export function MiniPlayer\(/);
+  assert.doesNotMatch(parts, /useHeroBridge|hasNeighbourToward/, "no left-hand card to bridge to any more");
   for (const name of ["youtubeMusic.tsx", "localMusic.tsx"]) {
     const page = read(name);
-    assert.match(page, /onButtonDown=\{bridge\.onContentButtonDown\}/, name);
-    assert.match(page, /onButtonDown=\{bridge\.onHeroButtonDown\}/, name);
-    assert.match(page, /playRef: bridge\.playRef/, name);
+    assert.match(page, /<MiniPlayer\b/, name);
+    assert.match(page, /onExpand=\{onOpenVisualizer\}/, name);
+    assert.match(page, /onCover=\{openAlbum\}/, name);
     assert.match(page, /onOptionsActionDescription=\{q\.playPause\}/, name);
+    assert.doesNotMatch(page, /<NowPlayingHero|useHeroBridge/, name);
   }
-});
-
-test("item 17: a neighbour is an item past the edge that shares the row; containers and items inside do not count", () => {
-  const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
-  const element = (rect, children = []) => {
-    const node = { rect, children, getBoundingClientRect: () => rect };
-    node.contains = (other) => other === node || children.some((child) => child.contains(other));
-    return node;
-  };
-  const parts = load("coreParts.tsx", { "@decky/ui": { GamepadButton: {} }, react: {}, "react-icons/fi": {}, "./corePalette": { CORE: {}, CORE_RADII: {} }, "./coreFocus": { focusCssText: () => "" }, "./mixFocus": { MIX_BOOST: "", shortFocusRules: () => "", primaryFocusRules: () => "" }, "./qamModel": {}, "./smoothProgress": {}, "react/jsx-runtime": {} });
-  const first = element(box(700, 300, 200, 260));
-  const second = element(box(920, 300, 200, 260));
-  const below = element(box(700, 600, 1000, 52));
-  const scrolledOut = element(box(480, 300, 200, 260));
-  const row = element(box(700, 300, 1200, 260), [first, second]);
-  const scope = (items) => ({ querySelectorAll: () => items });
-  assert.equal(parts.hasNeighbourToward(scope([row, first, second, below]), first, -1), false, "the first card: the card is next");
-  assert.equal(parts.hasNeighbourToward(scope([row, first, second, below]), second, -1), true, "a card before it");
-  assert.equal(parts.hasNeighbourToward(scope([row, first, second, scrolledOut]), first, -1), true, "a card scrolled out of the shelf");
-  assert.equal(parts.hasNeighbourToward(scope([row, first, second, below]), below, -1), false, "a full-width track row");
-  assert.equal(parts.hasNeighbourToward(scope([row, first, second]), first, 1), true);
 });

@@ -221,6 +221,17 @@ function readPodcastSpeed(): number {
   }
 }
 
+/** The podcast playback speed (one setting for every episode; music always plays at 1x). */
+export function podcastSpeed(): number {
+  return typeof window === "undefined" ? 1 : readPodcastSpeed();
+}
+
+/** "1.5×" for a speed other than 1x, else "". */
+export function speedBadge(rate: number): string {
+  const value = Number(rate);
+  return Number.isFinite(value) && value > 0 && Math.abs(value - 1) > 0.001 ? `${Number(value.toFixed(2))}×` : "";
+}
+
 // Playback events are written to NowPlaying.log by the backend.
 function logPlayback(event: string, track: any, details: Record<string, unknown> = {}) {
   const id = String(track?.videoId ?? track?.id ?? "");

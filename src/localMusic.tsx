@@ -24,17 +24,18 @@ import {
 import * as python from "./python";
 import { localAudioPlayer, useLocalAudioState } from "./localAudio";
 import { ArtistBackgroundPicker } from "./artistBackground";
-import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } from "./sourceVolume";
+import { getSavedSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } from "./sourceVolume";
 import type { LocalMusicCacheProgress, LocalMusicSettings } from "./python";
 import { formatTranslation, getTranslations, localizeRuntimeMessage } from "./i18n";
 import type { LocalMusicTranslation } from "./i18n";
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, THEME_DIVIDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE, CORE_ROOT_CSS } from "./corePalette";
-import { CORE_PARTS_CSS, coreShoulderCss, NowPlayingHero, PeerSectionTitle, PeerTabs, u, useHeroBridge, type PeerTab } from "./coreParts";
-import { primaryFocusRules, shortFocusRules } from "./mixFocus";
+import { CassetteIcon, CORE_PARTS_CSS, MiniPlayer, TextTabs, u, uMin, type TextTab } from "./coreParts";
+import { focusCssText } from "./coreFocus";
+import { MIX_BOOST, primaryFocusRules, shortFocusRules } from "./mixFocus";
+import { takePageTabRequest } from "./pageRequest";
 import { MixStars } from "./mixStars";
 import { recallLastPlayed, recallRecentTracks, resumeTiming } from "./qamModel";
-import { steppedVolume } from "./volumeStep";
 import { scopedSelectorList, steamClassSelectors } from "./steamClasses";
 
 // Readable names match Decky 3.3.1's Steam; class maps add Decky 4.0's renamed classes.
@@ -50,6 +51,15 @@ function keyboardOnTopSelectors(): string {
 const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
 // The folder picker's Add this folder is a primary button (1.3.4): the plugin's raised gunmetal plate at rest (no
 // crimson fill), crimson with the short white line only on focus; no white ring.
+// 1.4.0 (Option B): the page's top bar (the cassette, "Your Music" and the four text tabs) and the library's search
+// field (Core's row form when focused: the grey plate and the 3 px crimson bar at its left).
+const LOCAL_PAGE_CSS = [
+  `.npLocalTop{position:absolute;top:0;left:0;right:0;height:${u(132)};z-index:200;display:flex;align-items:center;gap:${u(28)};padding:0 ${u(96)};box-sizing:border-box}`,
+  `.npLocalBrand{display:flex;align-items:center;gap:${u(12)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+  `.npLocalSearchBox{flex:1 1 ${u(420)};min-width:${u(320)};max-width:${u(640)}}`,
+  `.npLocalSearchBox input:not([type=range]){width:100%!important}`,
+  `.npLocalBig${MIX_BOOST}${MIX_BOOST} .npLocalSearchBox input:not([type=range]):focus{${focusCssText("row", { important: true })}}`,
+].join("\n");
 const PICKER_CONFIRM_CSS = primaryFocusRules(".npLocalPicker button.npLocalPickerConfirm", { restFill: CORE.gunmetalRaised, restText: CORE.steel });
 const COVER_CACHE = new Map<string, string>();
 const ARTIST_PROFILE_CACHE = new Map<string, string>();
@@ -916,23 +926,25 @@ function TvTrack({ track, index, onActivate, showArtwork = true, onFocus }: { tr
   );
 }
 
-// The full-screen page's peer tabs, in order (L1 / R1 cycle them).
-type PageTab = "home" | "search" | "library" | "queue" | "settings";
-const PAGE_TABS: PageTab[] = ["home", "search", "library", "queue", "settings"];
+// The full-screen page's top tabs, in order (L1 / R1 cycle them; 1.4.0: search lives in Library).
+type PageTab = "home" | "library" | "queue" | "settings";
+const PAGE_TABS: PageTab[] = ["home", "library", "queue", "settings"];
 
 /**
- * Your Music's full-screen page (Core 3.4.8), laid out like YouTube Music's: Now Playing is a
- * hero card on the left (the same card as Quick Access, Music volume synced with it); on the
- * right the five peer tabs (Home, Search, Library, Queue, Settings; L1 / R1 cycle them) and
- * their content. Settings is a tab here too (`renderSettings`). A on the cover opens the
- * visualizer, Y the album.
+ * Your Music's full-screen page (1.4.0, Option B), laid out like YouTube Music's: four text tabs across the top (Home,
+ * Library, Up next, Settings; L1 / R1 cycle them, no glyphs on the tab row), the content full width on the starfield
+ * and the persistent mini player at the bottom (A on its cover: the album; Expand: the Now Playing page). Library pairs
+ * the filters with the search field. Settings is a tab here too (`renderSettings`).
  */
 export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, renderSettings }: { onExit: () => void; onOpenVisualizer: () => void; onOpenSettings: () => void; renderSettings?: () => React.ReactNode }) {
   const { coreVars, coreClass } = useCoreRoot();
   const t = useLocalTranslations();
   const coreT = useMemo(() => getTranslations("core"), []);
   const q = useMemo(() => getTranslations("qam"), []);
-  const [tab, setTab] = useState<PageTab>("home");
+  // The Now Playing page's ghost links (Search, Library) open this page on a tab (pageRequest.ts).
+  const [entry] = useState(() => takePageTabRequest());
+  const [tab, setTab] = useState<PageTab>(() => (entry && (PAGE_TABS as string[]).includes(entry.tab) ? entry.tab as PageTab : "home"));
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const [section, setSection] = useState<LibrarySection>("tracks");
   const [home, setHome] = useState<any>({ albums: [], artists: [] });
   const [library, setLibrary] = useState<any>({ items: [] });
@@ -942,18 +954,10 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
   const [detailData, setDetailData] = useState<any>(null);
   const [history, setHistory] = useState<Detail[]>([]);
   const state = useLocalAudioState();
-  const [volume, setVolume] = useState(() => state.volume);
   const [loading, setLoading] = useState(false);
   const [libraryTrackVisibleCount, setLibraryTrackVisibleCount] = useState(120);
   const [detailTrackVisibleCount, setDetailTrackVisibleCount] = useState(120);
-  const volumeRef = useRef(100);
-  const volumeTimer = useRef<number>(0);
-  const volumeInteractionAtRef = useRef(0);
   const tabRefs = useRef<Partial<Record<PageTab, HTMLElement | null>>>({});
-  const shownTabRef = useRef<PageTab>("home");
-  shownTabRef.current = tab;
-  // Left from the content enters the Now Playing card; right from the card returns (useHeroBridge).
-  const bridge = useHeroBridge(() => tabRefs.current[shownTabRef.current] ?? null);
   const rootDetailFocusKeyRef = useRef("");
   const restoringTabRef = useRef<PageTab | null>(null);
   const restoringTabUntilRef = useRef(0);
@@ -968,15 +972,18 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
   const loadHome = useCallback(async () => setHome(await python.getLocalMusicHome()), []);
   const loadLibrary = useCallback(async (next: LibrarySection) => { setSection(next); setLibrary(await python.getLocalMusicLibrary(next, 0, 100000)); }, []);
 
-  // Focus the Home tab on entry so the user never lands on hidden elements.
+  // Focus the open tab on entry (the search field when the Search link opened the page) so the user never lands on
+  // hidden elements. A page opened on Library loads its list.
   useEffect(() => {
+    if (tab === "library") void loadLibrary(section);
     let tries = 0;
-    const focusHome = () => {
-      const element = tabRefs.current.home ?? null;
+    const focusEntry = () => {
+      const field = entry?.search ? (searchBoxRef.current?.querySelector("input") as HTMLElement | null) : null;
+      const element = field ?? tabRefs.current[tab] ?? null;
       if (element && typeof element.focus === "function") { try { element.focus(); return; } catch { /* retry */ } }
-      if (tries++ < 20) window.requestAnimationFrame(focusHome);
+      if (tries++ < 20) window.requestAnimationFrame(focusEntry);
     };
-    focusHome();
+    focusEntry();
   }, []);
 
   const clearRestoreFocusTimers = useCallback(() => {
@@ -1029,34 +1036,21 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     return data;
   }, []);
 
+  // The page has no volume slider (Quick Access and the Now Playing page do), but it keeps the player at the saved Your
+  // Music volume and follows changes made there.
   useEffect(() => {
     const saved = getSavedSourceVolume("localMusic", state.volume);
-    volumeRef.current = saved;
-    setVolume(saved);
     void localAudioPlayer.initialize().then(() => localAudioPlayer.setVolume(saved));
     void loadHome();
     const syncVolume = (event: Event) => {
       const detail = event instanceof CustomEvent ? event.detail : null;
       if (detail?.source !== "localMusic") return;
-      const next = Math.max(0, Math.min(100, Number(detail.volume ?? saved)));
-      if (detail.origin !== "observed") volumeInteractionAtRef.current = Date.now();
-      volumeRef.current = next;
-      setVolume(next);
-      localAudioPlayer.setVolume(next);
+      localAudioPlayer.setVolume(Math.max(0, Math.min(100, Number(detail.volume ?? saved))));
     };
     window.addEventListener(SOURCE_VOLUME_CHANGED_EVENT, syncVolume);
     return () => window.removeEventListener(SOURCE_VOLUME_CHANGED_EVENT, syncVolume);
   }, [loadHome]);
-  useEffect(() => () => {
-    if (volumeTimer.current) window.clearTimeout(volumeTimer.current);
-    volumeTimer.current = 0;
-    clearRestoreFocusTimers();
-  }, [clearRestoreFocusTimers]);
-  useEffect(() => {
-    if (Date.now() - volumeInteractionAtRef.current <= 1200) return;
-    volumeRef.current = state.volume;
-    setVolume(state.volume);
-  }, [state.volume]);
+  useEffect(() => () => clearRestoreFocusTimers(), [clearRestoreFocusTimers]);
 
   const navigateBack = useCallback((event?: any) => {
     event?.preventDefault?.();
@@ -1080,9 +1074,14 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
       restoreRootCardFocus();
       return true;
     }
+    if (tab === "library" && results) {
+      setResults(null);
+      setSearch("");
+      return true;
+    }
     onExit();
     return true;
-  }, [backgroundSettingsOpen, detail, history, loadBigPictureDetail, onExit, restoreRootCardFocus]);
+  }, [backgroundSettingsOpen, detail, history, loadBigPictureDetail, onExit, restoreRootCardFocus, tab, results]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => { if (event.key === "Escape") navigateBack(event); };
@@ -1124,16 +1123,6 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     }
   }
 
-  function changeVolume(next: number) {
-    const value = Math.max(0, Math.min(100, Math.round(next)));
-    volumeInteractionAtRef.current = Date.now();
-    volumeRef.current = value;
-    setVolume(value);
-    saveSourceVolume("localMusic", value);
-    if (volumeTimer.current) window.clearTimeout(volumeTimer.current);
-    volumeTimer.current = window.setTimeout(() => localAudioPlayer.setVolume(volumeRef.current), 24);
-  }
-
   const current = state?.track;
   const hasCurrent = Boolean(current?.name);
   const currentCover = useLocalCover(current?.coverId);
@@ -1153,63 +1142,32 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     </section>
   ) : null;
 
-  // The hero: the same Now Playing card as Quick Access. Nothing playing: the last song (Resume)
-  // with its length and a play button that resumes it.
+  // The mini player: the current song, or the last one (Resume) when nothing plays.
   const lastPlayed = hasCurrent ? null : recallLastPlayed(typeof window !== "undefined" ? window.localStorage : undefined, "localMusic");
   const resumeTimes = resumeTiming(lastPlayed);
   const resume = () => { if (lastPlayed) void playTracks([lastPlayed.track], 0); };
-  const heroCover = hasCurrent ? currentCover : "";
-  const heroSub = hasCurrent ? [artistText(current), currentAlbum?.name].filter(Boolean).join(" · ") : [lastPlayed?.artist, lastPlayed?.album].filter(Boolean).join(" · ");
+  const playerSub = hasCurrent ? [artistText(current), currentAlbum?.name].filter(Boolean).join(" · ") : [lastPlayed?.artist, lastPlayed?.album].filter(Boolean).join(" · ");
   const openAlbum = currentAlbum?.id ? () => void openDetail(currentAlbum) : undefined;
-  function hero() {
+  function miniPlayer() {
     return (
-      <NowPlayingHero
-        cover={heroCover}
-        label={hasCurrent ? t.nowPlaying : lastPlayed ? q.resume : "\u00a0"}
+      <MiniPlayer
+        cover={hasCurrent ? currentCover : ""}
         title={hasCurrent ? String(current?.name ?? "") : (lastPlayed?.name || t.chooseSomething)}
-        subtitle={heroSub}
+        subtitle={playerSub}
         playing={hasCurrent && state?.status === "Playing"}
-        artWidth="min(100%, 44vh)"
-        minHeight="100%"
-        titleSize={30}
-        padding={30}
-        onCover={hasCurrent || !lastPlayed ? onOpenVisualizer : resume}
-        coverActionLabel={hasCurrent || !lastPlayed ? t.fullscreen : q.resume}
-        onCoverSecondary={openAlbum}
-        coverSecondaryLabel={q.openAlbum}
-        progress={{
-          position: hasCurrent ? position : resumeTimes.position,
-          length: hasCurrent ? length : resumeTimes.length,
-          playing: state?.status === "Playing",
-          sampledAt: Date.now(),
-          rate: state.playbackRate,
-          onSeek: hasCurrent ? (direction) => localAudioPlayer.seekBy(direction * 10000) : undefined,
-          onSeekTo: hasCurrent ? (value) => localAudioPlayer.seek(value * length) : undefined,
-          label: t.nowPlaying,
-        }}
-        controls={{
-          playing: hasCurrent && state?.status === "Playing",
-          shuffleActive: state.shuffleActive,
-          repeatMode: state.repeatMode,
-          canPrevious: hasCurrent,
-          canNext: hasCurrent,
-          canPlay: hasCurrent || Boolean(lastPlayed),
-          canShuffle: hasCurrent,
-          canRepeat: hasCurrent,
-          onShuffle: () => void localAudioPlayer.command("shuffle"),
-          onPrevious: () => void command("previous"),
-          onPlayPause: () => { if (hasCurrent) void command("play_pause"); else resume(); },
-          onNext: () => void command("next"),
-          onRepeat: () => void localAudioPlayer.command("repeat"),
-          playSize: 76,
-          iconSize: 24,
-          padding: 14,
-          labels: { shuffle: t.shuffle, previous: q.previous, playPause: q.playPause, next: q.next, repeat: t.repeat },
-          playRef: bridge.playRef,
-        }}
-        volume={{ value: volume, label: q.musicVolume, onStep: (direction) => changeVolume(steppedVolume(volumeRef.current, direction)), onSet: changeVolume }}
-        heroRef={bridge.heroRef}
-        onButtonDown={bridge.onHeroButtonDown}
+        position={hasCurrent ? position : resumeTimes.position}
+        length={hasCurrent ? length : resumeTimes.length}
+        sampledAt={Date.now()}
+        rate={state.playbackRate}
+        canPrevious={hasCurrent}
+        canNext={hasCurrent}
+        canPlay={hasCurrent || Boolean(lastPlayed)}
+        onPrevious={() => void command("previous")}
+        onPlayPause={() => { if (hasCurrent) void command("play_pause"); else resume(); }}
+        onNext={() => void command("next")}
+        onExpand={onOpenVisualizer}
+        onCover={openAlbum}
+        labels={{ previous: q.previous, playPause: hasCurrent ? q.playPause : q.resume, next: q.next, expand: q.expand, cover: q.openAlbum }}
       />
     );
   }
@@ -1217,7 +1175,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
   function renderQueuePanel() {
     return (
       <section style={{ padding: "18px 0" }}>
-        <h2 style={{ margin: "0 0 13px", fontSize: 25, fontWeight: 650 }}>{t.queue}</h2>
+        <h2 style={{ margin: "0 0 13px", fontSize: 25, fontWeight: 650 }}>{q.upNext}</h2>
         <Focusable flow-children="vertical">
           {upcomingQueue.map((track: any, index: number) => (
             <TvTrack key={`${track?.id ?? index}-${index}`} track={track} index={index} onActivate={() => void localAudioPlayer.playIndex(state.index + index + 1)} />
@@ -1228,23 +1186,21 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     );
   }
 
+  const recentTracks = tab === "home" ? recallRecentTracks(typeof window !== "undefined" ? window.localStorage : undefined, "localMusic").map((record) => record.track) : [];
   function renderHome() {
     return <>
       {cardRow(t.recentAlbums, home.albums)}
       {cardRow(t.artists, home.artists, true)}
+      <section style={{ marginTop: 28 }}>
+        <h2 style={{ margin: "0 0 13px", fontSize: 25, fontWeight: 650 }}>{q.recentMusic}</h2>
+        {recentTracks.length ? <Focusable flow-children="vertical">{recentTracks.map((track: any, index: number) => <TvTrack key={`${track?.id}-${index}`} track={track} index={index} onActivate={() => void playTracks(recentTracks, index)} />)}</Focusable> : <div style={{ fontSize: 16, color: CORE.hint }}>{q.recentMusicEmpty}</div>}
+      </section>
     </>;
   }
 
-  const recentTracks = tab === "search" && !results ? recallRecentTracks(typeof window !== "undefined" ? window.localStorage : undefined, "localMusic").map((record) => record.track) : [];
   async function executeSearch() { if (search.trim().length >= 2) setResults(await python.searchLocalMusic(search)); }
-  function renderSearch() {
+  function renderSearchResults() {
     return <>
-      <TextField label={t.searchMusic} value={search} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setSearch(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event.key === "Enter") { event.preventDefault(); void executeSearch(); } }} />
-      <DialogButton className="amCompact" style={{ width: 180, minWidth: 180, height: 46, marginTop: 10 }} onClick={() => void executeSearch()}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaSearch /> {t.search}</span></DialogButton>
-      {!results && !search.trim() ? <section style={{ marginTop: 28 }}>
-        <div className="amLabel" style={{ marginBottom: 10 }}>{q.recentMusic}</div>
-        {recentTracks.length ? <Focusable flow-children="vertical">{recentTracks.map((track: any, index: number) => <TvTrack key={`${track?.id}-${index}`} track={track} index={index} onActivate={() => void playTracks(recentTracks, index)} />)}</Focusable> : <div style={{ fontSize: 16, color: CORE.hint }}>{q.recentMusicEmpty}</div>}
-      </section> : null}
       {cardRow(t.artists, results?.artists ?? [], true)}
       {cardRow(t.albums, results?.albums ?? [])}
       {results?.tracks?.length ? <section style={{ marginTop: 28 }}><h2>{t.tracks}</h2>{results.tracks.map((track: any, index: number) => <TvTrack key={track.id} track={track} index={index} onActivate={() => void playTracks(results.tracks, index)} />)}</section> : null}
@@ -1252,20 +1208,26 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
     </>;
   }
 
+  // Library (1.4.0): the filter pills and the search field in one row; a search's results take the list's place (B
+  // returns to the list).
   function renderLibrary() {
     const labels: Record<LibrarySection, string> = { tracks: t.tracks, albums: t.albums, artists: t.artists };
     const items = library.items ?? [];
     const visibleItems = section === "tracks" ? items.slice(0, libraryTrackVisibleCount) : items;
     return <>
-      <Focusable flow-children="horizontal" style={{ display: "flex", gap: 9 }}>
-        {(Object.keys(labels) as LibrarySection[]).map((key) => <DialogButton key={key} className={`amCompact amChoice${section === key ? " amSelected" : ""}`} style={{ width: 180, minWidth: 180, height: 46, borderRadius: 9, opacity: section === key ? 1 : .58 }} onClick={() => void loadLibrary(key)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>{key === "tracks" ? <FaMusic /> : key === "albums" ? <FaCompactDisc /> : <FaUser />}{labels[key]}</span></DialogButton>)}
+      <Focusable flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+        {(Object.keys(labels) as LibrarySection[]).map((key) => <Focusable key={key} className={`amFocus amPill${section === key && !results ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={section === key} onActivate={() => { setResults(null); void loadLibrary(key); }}>{key === "tracks" ? <FaMusic size="0.85em" /> : key === "albums" ? <FaCompactDisc size="0.85em" /> : <FaUser size="0.85em" />}{labels[key]}</Focusable>)}
+        <div ref={searchBoxRef} className="npLocalSearchBox"><TextField value={search} {...({ placeholder: t.searchMusic, "aria-label": t.searchMusic } as any)} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setSearch(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event.key === "Enter") { event.preventDefault(); void executeSearch(); } }} /></div>
+        <Focusable className="amFocus amPill" noFocusRing role="button" aria-label={t.search} onActivate={() => void executeSearch()}><FaSearch size="0.85em" />{t.search}</Focusable>
       </Focusable>
-      <h2 style={{ marginTop: 26 }}>{labels[section]}</h2>
+      <div style={{ height: 22 }} />
+      {results ? renderSearchResults() : <>
       {section === "tracks" ? <>{items.length ? <Focusable flow-children="horizontal" style={{ display: "flex", gap: 10, marginBottom: 14 }}>
         <DialogButton className="amCompact" style={{ width: 190, minWidth: 190, height: 46 }} onClick={() => void playTracks(items, 0)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaPlay /> {t.play}</span></DialogButton>
         <DialogButton className="amCompact" style={{ width: 190, minWidth: 190, height: 46 }} onClick={() => { const shuffled = [...items]; for (let index = shuffled.length - 1; index > 0; index -= 1) { const swap = Math.floor(Math.random() * (index + 1)); [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]]; } void playTracks(shuffled, 0); }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FaRandom /> {t.shuffle}</span></DialogButton>
       </Focusable> : null}{visibleItems.map((track: any, index: number) => <TvTrack key={track.id} track={track} index={index} onFocus={() => { if (index >= visibleItems.length - 18 && visibleItems.length < items.length) setLibraryTrackVisibleCount((current) => Math.min(items.length, current + 120)); }} onActivate={() => void playTracks(items, index)} />)}</> : <Focusable {...({ "data-np-six-grid": section } as any)} flow-children="grid" navEntryPreferPosition={restoreFocusKey ? NavEntryPositionPreferences.PREFERRED_CHILD : NavEntryPositionPreferences.MAINTAIN_X} onKeyDownCapture={(event: any) => moveSixColumnGridFocus(event, gridDirectionFromKey(event?.key))} onGamepadDirection={(event: any) => moveSixColumnGridFocus(event, gridDirectionFromGamepad(event?.detail?.button))} style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 16 }}>{visibleItems.map((item: any, index: number) => { const focusKey = `library:${section}:${itemType(item)}:${String(item?.id ?? index)}`; return <TvCard key={item.id} item={item} round={section === "artists"} gridIndex={index} focusKey={focusKey} preferredFocus={restoreFocusKey === focusKey} onActivate={() => void openDetail(item, focusKey)} />; })}</Focusable>}
       {!items.length && !loading ? <div style={{ opacity: .56 }}>{t.nothingHere}</div> : null}
+      </>}
     </>;
   }
 
@@ -1349,19 +1311,16 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
 
   const activeTabContent = tab === "home"
     ? renderHome()
-    : tab === "search"
-      ? renderSearch()
-      : tab === "library"
-        ? renderLibrary()
-        : tab === "queue"
-          ? renderQueuePanel()
-          : (renderSettings ? renderSettings() : null);
-  const pageTabs: PeerTab[] = [
-    { key: "home", icon: <FaHome />, label: t.home },
-    { key: "search", icon: <FaSearch />, label: t.search },
-    { key: "library", icon: <FaList />, label: t.library },
-    { key: "queue", icon: <FaListOl />, label: t.queue },
-    { key: "settings", icon: <FaCog />, label: t.settings },
+    : tab === "library"
+      ? renderLibrary()
+      : tab === "queue"
+        ? renderQueuePanel()
+        : (renderSettings ? renderSettings() : null);
+  const pageTabs: TextTab[] = [
+    { key: "home", label: t.home },
+    { key: "library", label: t.library },
+    { key: "queue", label: q.upNext },
+    { key: "settings", label: t.settings },
   ];
 
   return (
@@ -1369,7 +1328,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
       {coreClass ? <MixStars /> : null}
       <style>{CORE_ROOT_CSS}</style>
       <style>{CORE_PARTS_CSS}</style>
-      <style>{coreShoulderCss(".npLocalPadHint")}</style>
+      <style>{LOCAL_PAGE_CSS}</style>
       <style>{`
         .npLocalBig,.npLocalBig *{box-sizing:border-box}
         .npLocalBig button{transition:background 120ms ease,border-color 120ms ease,box-shadow 120ms ease,opacity 120ms ease!important}
@@ -1399,26 +1358,22 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
         .npLocalCustomTab{border:1px solid var(--mix-line, rgba(255,255,255,.075))!important;background:var(--mix-surface, rgba(255,255,255,.025))!important}
         .npLocalCustomTab:hover,.npLocalCustomTab:focus,.npLocalCustomTab.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.13))!important;border-color:var(--mix-line, rgba(255,255,255,.25))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.34),0 0 20px rgba(224,49,74,.20))!important}
         .npLocalCustomTabActive{background:var(--mix-surface-2, rgba(224,49,74,.18))!important;border-color:var(--mix-accent, rgba(224,49,74,.48))!important}
-        .npLocalTvScroll{position:absolute!important;inset:0!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+        .npLocalTvScroll{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:calc(100vw / 1920 * 108)!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
         .npLocalArtistHero{position:absolute;top:0;left:0;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background-position:center top;background-size:cover;background-repeat:no-repeat;pointer-events:none;z-index:-1}
         .npLocalArtistHero>div{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 68%,rgba(0,0,0,.14)),linear-gradient(180deg,rgba(0,0,0,.02) 42%,rgba(0,0,0,.18) 62%,rgba(0,0,0,.78) 82%,#000 100%)}
         .npLocalPlayerGlow{animation:npLocalPlayerGlow 5.6s ease-in-out infinite alternate;transform-origin:50% 50%}@keyframes npLocalPlayerGlow{from{transform:scale(1.02);opacity:.28}to{transform:scale(1.12);opacity:.42}}
-        .npLocalTabContent{animation:npLocalTabEnter 150ms ease both}@keyframes npLocalTabEnter{from{opacity:.78}to{opacity:1}}
       `}</style>
       {backgroundCover ? <div className="npCoreNoGlow" aria-hidden="true" style={{ position: "absolute", inset: "-28%", background: `url(${backgroundCover}) center/cover`, filter: "blur(130px) saturate(1.42)", opacity: detail?.kind === "album" ? .46 : .34, zIndex: 0 }} /> : null}
       <div className="npCoreNoGlow" aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none", background: detail?.kind === "artist" ? "#000" : "linear-gradient(180deg,rgba(9,8,6,.30),#090806 86%)" }} />
-      <Focusable className="npLocalPage" flow-children="horizontal" style={{ position: "absolute", inset: 0, zIndex: 10 }}>
-        <aside className="npLocalHeroColumn" style={{ position: "absolute", left: u(56), top: u(56), bottom: u(56), width: u(540), zIndex: 20, display: "flex", flexDirection: "column" }}>{hero()}</aside>
-        <Focusable ref={bridge.contentRef as any} className="npLocalContent" flow-children="vertical" onButtonDown={bridge.onContentButtonDown} style={{ position: "absolute", left: u(636), right: 0, top: 0, bottom: 0 }}>
-          {!detail ? <Focusable className="npLocalCustomTabs" flow-children="horizontal" onButtonDown={(event: any) => { if (event?.detail?.button === GamepadButton.DIR_UP) { event?.preventDefault?.(); event?.stopPropagation?.(); } }} style={{ position: "absolute", top: u(56), left: 0, right: u(56), zIndex: 200, display: "flex", alignItems: "center", gap: u(12) }}>
-            <span className="npLocalPadHint" onClick={() => handleRootButtonDown({ detail: { button: GamepadButton.BUMPER_LEFT }, preventDefault() {}, stopPropagation() {} })}>L1</span>
-            <div style={{ flex: 1, minWidth: 0 }}><PeerTabs tabs={pageTabs} current={tab} onSelect={(key) => switchRootTab(key as PageTab)} tabRef={(key, element) => { tabRefs.current[key as PageTab] = element; }} /></div>
-            <span className="npLocalPadHint" onClick={() => handleRootButtonDown({ detail: { button: GamepadButton.BUMPER_RIGHT }, preventDefault() {}, stopPropagation() {} })}>R1</span>
-          </Focusable> : null}
-          <main className="npLocalTvScroll" style={{ padding: detail ? `${u(56)} ${u(56)} ${u(240)} 0` : `${u(170)} ${u(56)} ${u(240)} 0`, scrollPaddingTop: detail ? u(40) : u(170), scrollPaddingBottom: u(200) }}>
-            <div className="npLocalTabContent" style={{ position: "relative", zIndex: 1 }}>{!detail ? <PeerSectionTitle tabs={pageTabs} current={tab} style={{ margin: `0 0 ${u(14)}` }} /> : null}{detail ? renderDetail() : activeTabContent}</div>
-          </main>
-        </Focusable>
+      <Focusable className="npLocalPage" flow-children="vertical" style={{ position: "absolute", inset: 0, zIndex: 10, ["--amu" as any]: "calc(100vw / 1920)" }}>
+        {!detail ? <Focusable className="npLocalCustomTabs npLocalTop" flow-children="horizontal" onButtonDown={(event: any) => { if (event?.detail?.button === GamepadButton.DIR_UP) { event?.preventDefault?.(); event?.stopPropagation?.(); } }}>
+          <div className="npLocalBrand"><CassetteIcon size={u(28)} /><span>{t.yourMusic}</span></div>
+          <TextTabs tabs={pageTabs} current={tab} onSelect={(key) => switchRootTab(key as PageTab)} tabRef={(key, element) => { tabRefs.current[key as PageTab] = element; }} />
+        </Focusable> : null}
+        <main className="npLocalTvScroll" style={{ padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }}>
+          <div className="npLocalTabContent" style={{ position: "relative", zIndex: 1 }}>{detail ? renderDetail() : activeTabContent}</div>
+        </main>
+        {miniPlayer()}
       </Focusable>
     </Focusable>
   );

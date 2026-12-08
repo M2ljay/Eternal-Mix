@@ -95,8 +95,8 @@ The matching ideas come from DeckTune by Jayden (MIT; see [NOTICE](NOTICE)).
 
 ## Speed dial
 
-While YouTube Music is the source and you are signed in, the top of the Quick Access panel shows YouTube Music's own
-**Speed dial**: the artists, albums, playlists, mixes and podcasts you play most, including the ones you pinned, as
+While YouTube Music is the source and you are signed in, the Speed Dial tab of the Quick Access panel (and the top of
+the full-screen Home tab) shows YouTube Music's own **Speed dial**: the artists, albums, playlists, mixes and podcasts you play most, including the ones you pinned, as
 a 2 by 4 grid. One press plays the tile:
 
 - album or playlist: the whole list, in order
@@ -142,7 +142,7 @@ Spotify, TIDAL, Deezer, Amazon Music and SoundCloud were removed, together with 
 
 ## Visualizers and full-screen listening
 
-The full-screen player features 3D particle fields, spheres, waves, rings, knots, cones, flowers, circles, cover blur, and glow effects. Your Music and YouTube Music drive them from the live audio; Apple Music, whose audio the plugin cannot measure, uses a synthetic pulse.
+The full-screen player shows Core's starfield by default and features 3D particle fields, spheres, waves, rings, knots, cones, flowers, circles, cover blur, and glow effects. Your Music and YouTube Music drive them from the live audio; Apple Music, whose audio the plugin cannot measure, uses a synthetic pulse.
 
 Main controls:
 

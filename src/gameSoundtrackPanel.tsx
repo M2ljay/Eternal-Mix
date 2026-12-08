@@ -3,8 +3,10 @@
 // The running game comes from Steam (lifetime notifications, Router.MainRunningApp) and,
 // for The Collector's ROM shortcuts, from its now-playing record (window first, its file
 // through the backend second). Logic that needs no Steam lives in src/gameSoundtrack.ts.
-import { Router } from "@decky/ui";
+import { Focusable, Router } from "@decky/ui";
 import { toaster } from "@decky/api";
+import { useEffect, useState } from "react";
+import { FiDisc } from "react-icons/fi";
 import * as python from "./python";
 import type { SoundtrackCandidate } from "./python";
 import { formatTranslation, getTranslations } from "./i18n";
@@ -117,6 +119,37 @@ async function offerOnLaunch(_appName: string) {
     // remembered pick, the press plays the soundtrack only when the search is confident.
     onClick: () => { if (pick) void playPick(game, pick); else void playFound(game); },
   });
+}
+
+/** The running game while one runs (null otherwise), kept current by the tracker's announcements. */
+export function useRunningGame(): RunningGame | null {
+  const [game, setGame] = useState<RunningGame | null>(null);
+  useEffect(() => {
+    let live = true;
+    const update = () => { void currentRunningGame().then((value) => { if (live) setGame(value); }).catch(() => { if (live) setGame(null); }); };
+    update();
+    window.addEventListener(RUNNING_GAME_EVENT, update);
+    return () => { live = false; window.removeEventListener(RUNNING_GAME_EVENT, update); };
+  }, []);
+  return game;
+}
+
+/**
+ * 1.4.0 (Option B): the Game Soundtrack Match tag beside the full-screen Speed Dial heading, while a game runs. A plays
+ * the soundtrack remembered for the game, else the best match when the search is confident (like the launch notice).
+ */
+export function SoundtrackTag() {
+  const game = useRunningGame();
+  if (!game) return null;
+  const t = getTranslations("soundtrack");
+  const store = storage();
+  const pick = store ? recallPick(store, game.key) : null;
+  const label = pick ? formatTranslation(t.playPick, { album: pick.name }) : t.play;
+  return (
+    <Focusable className="amFocus amPill npSoundtrackTag" noFocusRing role="button" aria-label={label} onActivate={() => { if (pick) void playPick(game, pick); else void playFound(game); }} onOKActionDescription={label} style={{ marginLeft: 12, minHeight: 30, fontSize: 13 }}>
+      <FiDisc size="1em" /><span>{t.title} · {game.title}</span>
+    </Focusable>
+  );
 }
 
 /**

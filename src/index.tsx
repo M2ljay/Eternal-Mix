@@ -5,7 +5,7 @@ import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import type { CSSProperties, ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FaArrowLeft, FaCheck, FaFileAlt, FaMusic, FaSyncAlt } from "react-icons/fa";
-import { FiBookOpen, FiGrid, FiRadio, FiRotateCcw, FiRotateCw, FiSearch, FiSettings } from "react-icons/fi";
+import { FiBookOpen, FiGrid, FiList, FiRadio, FiRotateCcw, FiRotateCw, FiSearch, FiSettings } from "react-icons/fi";
 import { SiApplemusic, SiYoutubemusic } from "react-icons/si";
 import * as python from "./python";
 import type { PlayerSnapshot, Snapshot, SourceBehaviorSettings } from "./python";
@@ -15,7 +15,7 @@ import { InstallCheckGate } from "./installCheck";
 import { SurroundUpmixControls } from "./surroundControls";
 import { isPodcastEpisode, localAudioPlayer, podcastProgress, useLocalAudioState } from "./localAudio";
 import { playYouTubeMusicTracks, YouTubeMusicBigPicture, YouTubeMusicQamRows, YouTubeMusicQamView, YouTubeMusicSettingsPanel, type QamView } from "./youtubeMusic";
-import { startGameSoundtrack } from "./gameSoundtrackPanel";
+import { SoundtrackTag, startGameSoundtrack } from "./gameSoundtrackPanel";
 import { SpeedDialGrid, reportSpeedDialOnce, startSpeedDialFreshness } from "./speedDialPanel";
 import { offerEnabled as soundtrackOfferEnabled, setOfferEnabled as setSoundtrackOfferEnabled } from "./gameSoundtrack";
 import { formatTranslation, getTranslations, localizeRuntimeMessage } from "./i18n";
@@ -26,9 +26,11 @@ import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { MixStars } from "./mixStars";
+import { MIX_BOOST, shortFocusRules } from "./mixFocus";
 import { CORE, CORE_ROOT_CSS, CORE_SERVICE_ACCENT } from "./corePalette";
-import { ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, NowPlayingHero, PeerSectionTitle, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
-import { displayTrackNames, formatClock, needsSignIn, QAM_TITLE_NAME_STYLE, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
+import { CassetteIcon, ControlRow, CORE_PARTS_CSS, CoreLabel, CoreRow, ExpandGlyph, NowPlayingHero, PeerSectionTitle, PeerTabs, SignInNotice, SlimVolume, ThinProgress, u, useBoardUnit, type PeerTab } from "./coreParts";
+import { requestPageTab } from "./pageRequest";
+import { displayTrackNames, formatClock, needsSignIn, QAM_EXPAND_STYLE, QAM_HEADER_STYLE, QAM_TITLE_ICON_STYLE, QAM_TITLE_NAME_STYLE, QAM_TITLE_SOURCE_STYLE, QAM_TITLE_STYLE, qamTitleParts, recallLastPlayed, rememberLastPlayed, rememberRecentTrack, resumeTiming, upNext, ytmVisibility } from "./qamModel";
 import { startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import { PLUGIN_CREDITS, PLUGIN_DISPLAY_NAME, PLUGIN_VOLUME } from "./version";
 import { steppedVolume } from "./volumeStep";
@@ -101,15 +103,6 @@ function publishPlaybackActivity(
   (window as any)[PLAYBACK_ACTIVITY_GLOBAL] = detail;
   window.dispatchEvent(new CustomEvent(PLAYBACK_ACTIVITY_EVENT, { detail }));
 }
-
-const qamCenterRowStyle: CSSProperties = {
-  width: "calc(100% - 12px)",
-  margin: "0 auto",
-  boxSizing: "border-box",
-  position: "relative",
-  isolation: "isolate",
-  overflow: "visible",
-};
 
 const centeredColumnStyle: CSSProperties = {
   width: "100%",
@@ -215,6 +208,8 @@ function sourceVolumeStorageKey(key: MusicAppKey | string) {
 
 function formatEffectLabel(t: CoreTranslation, effect: FullscreenEffectKey) {
   switch (effect) {
+    case "starfield":
+      return t.effectStarfield;
     case "glow":
       return t.effectGlow;
     case "ocean":
@@ -277,6 +272,7 @@ const defaultSourceBehaviorSettings: SourceBehaviorSettings = { autoLaunch: true
 type CoverSource = python.CoverSource;
 
 type FullscreenEffectKey =
+  | "starfield"
   | "glow"
   | "ocean"
   | "energySaver"
@@ -292,6 +288,7 @@ type FullscreenEffectKey =
   | "particleCone";
 
 const fullscreenEffects: { key: FullscreenEffectKey }[] = [
+  { key: "starfield" },
   { key: "particleField" },
   { key: "particleTunnel" },
   { key: "particleSphere" },
@@ -307,7 +304,9 @@ const fullscreenEffects: { key: FullscreenEffectKey }[] = [
   { key: "energySaver" },
 ];
 
-const defaultFullscreenEffect: FullscreenEffectKey = "glow";
+// Option B: Core's starfield is the default backdrop (no ambient glow wash); Glow, Particles and the others stay
+// as choices in Settings and on L1 / R1. A saved choice is kept.
+const defaultFullscreenEffect: FullscreenEffectKey = "starfield";
 
 type FullscreenViewMode = "standard" | "noClock" | "clockOnly" | "effectOnly";
 
@@ -757,7 +756,17 @@ function navigateBackToQamFromSettings() {
   scheduleChromeRestoration([0, 80, 220, 520, 1000]);
 }
 
+// Where the Now Playing page was opened from: a full-screen page (its Expand button or cover) or Quick Access. Its ghost
+// links go back to that page instead of stacking a second copy of it.
+let fullscreenOpenedFromPage = false;
+
+function navigateToFullscreenFromPage() {
+  navigateToFullscreen();
+  fullscreenOpenedFromPage = true;
+}
+
 function navigateToFullscreen() {
+  fullscreenOpenedFromPage = false;
   // Keep suppression leased across the whole Steam route transition.
   holdFullscreenChromeSuppressionForTransition();
   markAllFullscreenChrome();
@@ -1129,7 +1138,8 @@ class EffectLayerBoundary extends Component<{ children?: ReactNode }, { failed: 
 }
 
 function FullscreenEffectLayer(props: { effect: FullscreenEffectKey; coverUrl?: string; isPlaying: boolean; useLocalAudio: boolean }) {
-  if (props.effect === "energySaver") return null;
+  // Core Starfield draws nothing here: the page's starfield (MixStars, or Core's own behind a host) is the backdrop.
+  if (props.effect === "energySaver" || props.effect === "starfield") return null;
 
   if (props.effect === "ocean") {
     return <OceanLayer />;
@@ -1177,7 +1187,13 @@ function FullscreenEffectLayer(props: { effect: FullscreenEffectKey; coverUrl?: 
 // clock and weather top right, the effect chip and the button hints. Sizes in board units
 // (1920 wide). Every button shortcut and view / cover mode is unchanged.
 const FULLSCREEN_CORE_CSS = [
-  `.npFullscreenStatus{position:absolute;right:${u(64)};top:${u(36)};z-index:4;font-size:${u(20)};font-weight:600;color:${CORE.white};white-space:nowrap;transition:opacity .55s ease;text-shadow:0 2px 12px rgba(0,0,0,.5)}`,
+  // Option B top bar: the cassette and "AWESOME MIX · SOURCE" at the left; the ghost links (Search, Library) beside the
+  // weather and the clock at the right.
+  `.npFsTop{position:absolute;left:${u(64)};right:${u(64)};top:${u(26)};z-index:5;display:flex;align-items:center;gap:${u(16)}}`,
+  `.npFsBrand{display:flex;align-items:center;gap:${u(12)};font-size:${u(17)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+  `.npFsBrand b{color:${CORE.hint};font-weight:600}`,
+  `.npFsLinks{margin-left:auto;display:flex;align-items:center;gap:${u(6)}}`,
+  `.npFullscreenStatus{margin-left:${u(12)};font-size:${u(20)};font-weight:600;color:${CORE.white};white-space:nowrap;transition:opacity .55s ease;text-shadow:0 2px 12px rgba(0,0,0,.5)}`,
   ".npFullscreenStatusWeather{font-weight:400}",
   ".npFullscreenBackdrop{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}",
   ".npFullscreenBackdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.6) saturate(.9)}",
@@ -1195,9 +1211,12 @@ const FULLSCREEN_CORE_CSS = [
   `.npFullscreenSeek{display:flex;justify-content:center;gap:${u(12)};margin-top:${u(-24)};margin-bottom:${u(4)};align-items:center}`,
   `.npFullscreenSeek .amIcon{font-size:${u(14)};color:${CORE.hint};padding:${u(4)} ${u(10)};font-variant-numeric:tabular-nums}`,
   `.npFullscreenControlChain>.npFullscreenSeek+div,.npFullscreenControlChain>div:last-child{margin-top:${u(14)}}`,
-  `.npFullscreenVolume{margin:${u(26)} ${u(60)} 0}`,
-  `.npFullscreenUpNext{position:absolute;left:${u(1440)};top:${u(150)};width:${u(416)};max-height:${u(790)};overflow:hidden;padding-bottom:${u(18)};background:rgba(26,29,33,.92);z-index:3}`,
-  `.npFullscreenChip{position:absolute;left:${u(120)};top:${u(930)};display:flex;align-items:center;gap:${u(12)};height:${u(46)};padding:0 ${u(16)};background:rgba(26,29,33,.92);font-size:${u(16)};color:${CORE.steel};z-index:3}`,
+  `.npFullscreenVolume{margin:${u(22)} auto 0;width:${u(520)};max-width:100%}`,
+  // Up next: rows straight on the starfield with hairlines between them (no gunmetal panel); a focused row takes Core's
+  // row form (the grey plate, the 3 px crimson bar in its left gutter). A plays that track.
+  `.npFullscreenUpNext{position:absolute;left:${u(1440)};top:${u(150)};width:${u(416)};max-height:${u(790)};overflow:hidden;padding-bottom:${u(18)};z-index:3}`,
+  `.npFsQueueRow{display:flex;align-items:center;gap:${u(14)};min-height:${u(76)};padding:0 ${u(16)} 0 ${u(22)}}`,
+  `.npFullscreenChip{position:absolute;left:${u(120)};top:${u(930)};display:flex;align-items:center;gap:${u(12)};height:${u(46)};padding:0 ${u(16)};font-size:${u(16)};color:${CORE.steel};z-index:3}`,
   `.npFullscreenPad{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint}}`,
   `.npFullscreenFooter{position:absolute;right:${u(64)};bottom:${u(30)};display:flex;gap:${u(28)};font-size:${u(16)};color:${CORE.steel};z-index:3}`,
   `.npFullscreenPadRound{width:${u(30)};height:${u(30)};border-radius:50%;border:1.5px solid ${CORE.steel};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700}`,
@@ -1257,6 +1276,34 @@ function FullscreenRoute() {
   const [artistBackdrop, setArtistBackdrop] = useState<string>("");
   const shuffleOn = current?.shuffleActive === true;
   const repeatMode = current?.repeatMode || "Off";
+  // The volume is a real slider here too (Option B): left / right step it, synced with Quick Access through the saved
+  // source volume.
+  const volumeTimerRef = useRef<number>(0);
+  const volumeValueRef = useRef<number>(shownVolume);
+  volumeValueRef.current = shownVolume;
+  const changeVolume = (next: number) => {
+    const value = clamp(Math.round(next), 0, 100);
+    volumeValueRef.current = value;
+    saveSourceVolume(sourceVolumeStorageKey(fullscreenService), value);
+    if (localMusicFullscreen) { localAudioPlayer.setVolume(value); return; }
+    setExternalVolume(value);
+    if (volumeTimerRef.current) window.clearTimeout(volumeTimerRef.current);
+    volumeTimerRef.current = window.setTimeout(() => {
+      volumeTimerRef.current = 0;
+      void python.setAppVolume(volumeValueRef.current, fullscreenService).catch(() => undefined);
+    }, 40);
+  };
+  useEffect(() => () => { if (volumeTimerRef.current) window.clearTimeout(volumeTimerRef.current); }, []);
+  const sourceApp = musicApps.find((app) => app.key === fullscreenService);
+  const sourceLabel = sourceApp ? appDisplayLabel(sourceApp, t) : "";
+  // The ghost links: the source's full-screen page on its Library tab (Search: its search field focused). Apple Music
+  // has no library here, so its link opens Settings (Quick Access has no Settings tab any more).
+  const openPage = (search: boolean) => {
+    requestPageTab("library", search);
+    if (fullscreenOpenedFromPage) { navigateBackFromFullscreen(); return; }
+    if (fullscreenService === "youtubeMusic") navigateToYouTubeMusicBigPicture();
+    else navigateToLocalMusicBigPicture();
+  };
   const run = (command: "previous" | "play_pause" | "next" | "shuffle" | "repeat") => void runAction(() => {
     if (localMusicFullscreen) return localAudioPlayer.command(command);
     if (command === "previous") return python.previousTrack();
@@ -1332,6 +1379,15 @@ function FullscreenRoute() {
   useEffect(() => () => {
     if (effectToastTimerRef.current) window.clearTimeout(effectToastTimerRef.current);
     if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+  }, []);
+
+  // While the controls show, any press keeps them up for another 5 s (without touching the X / Y modes).
+  const keepControls = useCallback(() => {
+    if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = window.setTimeout(() => {
+      idleTimerRef.current = 0;
+      setControlsHidden(true);
+    }, 5000);
   }, []);
 
   const wakeControls = useCallback(() => {
@@ -1490,10 +1546,21 @@ function FullscreenRoute() {
         else if (button === GamepadButton.RSTICK_CLICK) {
           if (canUsePlayPause) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("play_pause") : python.playPause());
         }
-        // Up/down rotate the 3D effect and never touch the playback controls.
-        else if (button === GamepadButton.DIR_UP) nudgeManualRotation(-1);
-        else if (button === GamepadButton.DIR_DOWN) nudgeManualRotation(1);
-        else if (button === GamepadButton.DIR_LEFT || button === GamepadButton.DIR_RIGHT) wakeControls();
+        // Option B: every control is reachable with the D-pad while the controls show (the top links, the transport, the
+        // volume and Up next); each press keeps them up. Once they have faded, up / down rotate the 3D effect (the right
+        // stick always does) and left / right bring the controls back, and those presses move nothing.
+        else if (button === GamepadButton.DIR_UP || button === GamepadButton.DIR_DOWN) {
+          if (controlsFadedOut) {
+            event?.preventDefault?.();
+            nudgeManualRotation(button === GamepadButton.DIR_DOWN ? 1 : -1);
+          } else keepControls();
+        }
+        else if (button === GamepadButton.DIR_LEFT || button === GamepadButton.DIR_RIGHT) {
+          if (controlsFadedOut) {
+            event?.preventDefault?.();
+            wakeControls();
+          } else keepControls();
+        }
       }}
       style={{
         position: "fixed",
@@ -1659,6 +1726,8 @@ function FullscreenRoute() {
           pointer-events: none;
         }
 
+        .npFullscreenView-effectOnly .npFsBrand,
+        .npFullscreenView-clockOnly .npFsBrand,
         .npFullscreenView-noClock .npFullscreenStatus,
         .npFullscreenView-clockOnly .npFullscreenCover,
         .npFullscreenView-clockOnly .npFullscreenMeta,
@@ -1672,7 +1741,7 @@ function FullscreenRoute() {
         .npFullscreenEffectToast {
           position: absolute;
           right: clamp(64px, 5vw, 108px);
-          top: clamp(42px, 5vh, 74px);
+          top: calc(100vw / 1920 * 104);
           z-index: 8;
           max-width: 42vw;
           overflow: hidden;
@@ -1745,7 +1814,7 @@ function FullscreenRoute() {
         className={`npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`}
         style={{ ["--amu" as any]: "calc(100vw / 1920)", ["--np-cover" as any]: coverMode === "small" ? u(320) : u(500) } as CSSProperties}
       >
-        {coreClass ? <MixStars /> : null}
+        {coreClass || fullscreenEffect === "starfield" ? <MixStars /> : null}
         <style>{CORE_PARTS_CSS}</style>
         <style>{FULLSCREEN_CORE_CSS}</style>
         <EffectLayerBoundary key={fullscreenEffect}>
@@ -1765,10 +1834,24 @@ function FullscreenRoute() {
           <div className="npFullscreenNoise" aria-hidden="true" />
         ) : null}
 
-        <div className="npFullscreenStatus">
-          {fullscreenWeather ? <span className="npFullscreenStatusWeather">{fullscreenWeather} · </span> : null}
-          <span>{fullscreenTime}</span>
-        </div>
+        <Focusable className="npFsTop" flow-children="horizontal">
+          <div className="npFsBrand npFullscreenControlsFade">
+            <CassetteIcon size={u(30)} />
+            <span>{PLUGIN_DISPLAY_NAME}{sourceLabel ? <b>{` · ${sourceLabel}`}</b> : null}</span>
+          </div>
+          <Focusable className="npFsLinks npFullscreenControlsFade" flow-children="horizontal">
+            {fullscreenService === "appleMusic" ? (
+              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={navigateToFullscreenSettings} onOKActionDescription={ytT.settings}><FiSettings size="1em" />{ytT.settings}</Focusable>
+            ) : <>
+              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={() => openPage(true)} onOKActionDescription={ytT.search}><FiSearch size="1em" />{ytT.search}</Focusable>
+              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={() => openPage(false)} onOKActionDescription={ytT.library}><FiGrid size="1em" />{ytT.library}</Focusable>
+            </>}
+          </Focusable>
+          <div className="npFullscreenStatus">
+            {fullscreenWeather ? <span className="npFullscreenStatusWeather">{fullscreenWeather} · </span> : null}
+            <span>{fullscreenTime}</span>
+          </div>
+        </Focusable>
 
         <div className={`npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`} aria-hidden="true">
           {effectToastLabel}
@@ -1794,20 +1877,7 @@ function FullscreenRoute() {
 
           <div className="npFullscreenControls">
             <ThinProgress position={Number(current?.position || 0)} length={Number(current?.length || 0)} playing={isPlaying} sampledAt={Date.now()} rate={localMusicFullscreen ? audio.playbackRate : 1} />
-            <Focusable
-              className="npFullscreenControlChain"
-              flow-children="horizontal"
-              onButtonDown={(event: any) => {
-                // Up and down rotate the 3D effect; focus never leaves this row for
-                // elements hidden behind the full-screen page.
-                const button = event?.detail?.button;
-                if (button === GamepadButton.DIR_UP || button === GamepadButton.DIR_DOWN) {
-                  event?.preventDefault?.();
-                  event?.stopPropagation?.();
-                  nudgeManualRotation(button === GamepadButton.DIR_DOWN ? 1 : -1);
-                }
-              }}
-            >
+            <Focusable className="npFullscreenControlChain" flow-children="vertical">
               {localMusicFullscreen && audio.track ? (
                 <Focusable flow-children="horizontal" className="npFullscreenSeek">
                   <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekBackLabel, { seconds: isPodcastEpisode(audio.track) ? 15 : 10 })} onActivate={() => localAudioPlayer.seekBy(-(isPodcastEpisode(audio.track) ? 15 : 10) * 1000)}>
@@ -1840,24 +1910,27 @@ function FullscreenRoute() {
                 onRepeat={() => run("repeat")}
                 playSize={88}
                 iconSize={30}
-                padding={30}
+                padding={0}
+                centered
+                gap={34}
                 labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
               />
             </Focusable>
             <div className="npFullscreenVolume">
-              <SlimVolume value={shownVolume} label={t.volume} focusable={false} enabled={Boolean(current)} />
+              <SlimVolume value={shownVolume} label={qT.musicVolume} enabled={Boolean(current)} onStep={(direction) => changeVolume(steppedVolume(volumeValueRef.current, direction))} onSet={changeVolume} />
             </div>
           </div>
         </div>
 
         {queue.length ? (
           <div className="npFullscreenUpNext npFullscreenControlsFade">
-            <div style={{ display: "flex", alignItems: "baseline", padding: `${u(22)} ${u(24)} ${u(8)}` }}>
+            <div style={{ display: "flex", alignItems: "baseline", padding: `${u(22)} ${u(16)} ${u(8)} ${u(22)}` }}>
               <span className="amLabel">{qT.upNext}</span>
               {queueAlbum ? <span className="amOneLine" style={{ marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }}>{formatTranslation(qT.fromAlbum, { album: queueAlbum })}</span> : null}
             </div>
+            <Focusable className="amHairList" flow-children="vertical">
             {queue.map((track: any, index: number) => (
-              <div key={`${track?.id}-${index}`} style={{ display: "flex", alignItems: "center", gap: u(14), height: u(76), margin: `0 ${u(16)}`, padding: `0 ${u(10)}`, marginTop: index ? u(12) : 0 }}>
+              <Focusable key={`${track?.id}-${index}`} className="amFocus amRow npFsQueueRow" noFocusRing role="button" aria-label={displayTrackNames(track).title} onActivate={() => void localAudioPlayer.playIndex(audio.index + 1 + index).catch(() => undefined)} onOKActionDescription={ytT.play}>
                 <div style={{ width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }}>
                   {queueImage(track) ? <img src={queueImage(track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
                 </div>
@@ -1866,8 +1939,9 @@ function FullscreenRoute() {
                   <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{displayTrackNames(track).artist}</div>
                 </div>
                 <span style={{ fontSize: u(14), color: CORE.hint, fontVariantNumeric: "tabular-nums" }}>{Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : ""}</span>
-              </div>
+              </Focusable>
             ))}
+            </Focusable>
           </div>
         ) : null}
 
@@ -1892,7 +1966,7 @@ function LocalMusicBigPictureRoute() {
     retainFullscreenChromeSuppression();
     return () => releaseFullscreenChromeSuppression();
   }, []);
-  return <LocalMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} renderSettings={() => <FullscreenSettingsBody inline onSourceChanged={navigateBackToQamFromSettings} />} />;
+  return <LocalMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreenFromPage} onOpenSettings={navigateToFullscreenSettings} renderSettings={() => <FullscreenSettingsBody inline onSourceChanged={navigateBackToQamFromSettings} />} />;
 }
 
 function YouTubeMusicBigPictureRoute() {
@@ -1900,7 +1974,7 @@ function YouTubeMusicBigPictureRoute() {
     retainFullscreenChromeSuppression();
     return () => releaseFullscreenChromeSuppression();
   }, []);
-  return <YouTubeMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreen} onOpenSettings={navigateToFullscreenSettings} speedDial={(signedOut) => <SpeedDialGrid variant="full" signedOut={signedOut} />} renderSettings={() => <FullscreenSettingsBody inline onSourceChanged={navigateBackToQamFromSettings} />} />;
+  return <YouTubeMusicBigPicture onExit={navigateBackFromBigPicture} onOpenVisualizer={navigateToFullscreenFromPage} onOpenSettings={navigateToFullscreenSettings} speedDial={(signedOut) => <SpeedDialGrid variant="full" signedOut={signedOut} headerExtra={<SoundtrackTag />} />} renderSettings={() => <FullscreenSettingsBody inline onSourceChanged={navigateBackToQamFromSettings} />} />;
 }
 
 // Plain stacked option buttons (one under another) with a check on the active
@@ -2016,6 +2090,8 @@ function FullscreenSettingsRoute() {
  */
 function FullscreenSettingsBody({ inline = false, onSourceChanged }: { inline?: boolean; onSourceChanged?: () => void }) {
   const t = useTranslations();
+  // Option B: Quick Access has no Settings tab any more, so every setting (Appearance included) lives here.
+  const theme = useMixTheme();
   const { coreVars, coreClass } = useCoreRoot();
   const core = Boolean(coreClass);
   const [enabledAppKeys, setEnabledAppKeys] = useState<MusicAppKey[]>(loadEnabledAppKeys);
@@ -2228,6 +2304,19 @@ function FullscreenSettingsBody({ inline = false, onSourceChanged }: { inline?: 
             </section>
 
             <section className="npSettingsCard" style={card}>
+              <h2 style={heading}>{t.appearanceSection}</h2>
+              <SettingsChoiceButton
+                options={[
+                  { key: "core", label: t.themeCore },
+                  { key: "steam", label: t.matchSteamTheme },
+                  { key: "service", label: t.themeServiceColours },
+                ]}
+                current={theme}
+                onSelect={(key) => setMixTheme(key as MixTheme)}
+              />
+            </section>
+
+            <section className="npSettingsCard" style={card}>
               <h2 style={heading}>{t.gamesSection}</h2>
               <DialogButton className="amToggle" style={optionButton} onClick={() => { const next = !duckGames; setDuckGames(next); setDuckForGames(next); }}><span style={optionContent}><span>{t.duckForGames}</span><span style={{ marginLeft: "auto" }}><SettingMark on={duckGames} core={core} /></span></span></DialogButton>
               <DialogButton className="amToggle" style={optionButton} onClick={() => { const next = !offerSoundtrack; setOfferSoundtrack(next); setSoundtrackOfferEnabled(soundtrackStorage(), next); }}><span style={optionContent}><span>{soundtrackText.offerSetting}</span><span style={{ marginLeft: "auto" }}><SettingMark on={offerSoundtrack} core={core} /></span></span></DialogButton>
@@ -2260,318 +2349,55 @@ function FullscreenSettingsBody({ inline = false, onSourceChanged }: { inline?: 
   );
 }
 
-function SettingsView(props: {
-  /** A peer tab of the panel: no Back button, B leaves Quick Access as usual. */
-  embedded?: boolean;
-  enabledAppKeys: MusicAppKey[];
-  coverSource: CoverSource;
-  fullscreenEffect: FullscreenEffectKey;
-  onBack: () => void;
-  onSelectCoverSource: (source: CoverSource) => void;
-  onSelectFullscreenEffect: (effect: FullscreenEffectKey) => void;
-  onToggleApp: (key: MusicAppKey) => void;
-}) {
-  const theme = useMixTheme();
-  const { coreVars, coreClass } = useCoreRoot();
-  const core = Boolean(coreClass);
-  const t = useTranslations();
-  const enabled = new Set(props.enabledAppKeys);
-  const [topbar, setTopbar] = useState(false);
-  const [topbarLeft, setTopbarLeft] = useState(false);
-  const [restartingServices, setRestartingServices] = useState(false);
-  const [exportingDiagnostics, setExportingDiagnostics] = useState(false);
-  const [sourceBehavior, setSourceBehavior] = useState<SourceBehaviorSettings>(defaultSourceBehaviorSettings);
-  useEffect(() => {
-    let ok = true;
-    python.getTopbarEnabled().then((v) => { if (ok) setTopbar(!!v); }).catch(() => {});
-    python.getTopbarLeft().then((v) => { if (ok) setTopbarLeft(!!v); }).catch(() => {});
-    python.getSourceBehaviorSettings().then((v) => { if (ok) setSourceBehavior(v); }).catch(() => {});
-    return () => { ok = false; };
-  }, []);
+// Option B: Up next first (and open by default), then Speed Dial, Search, Library and Podcasts. No Settings tab:
+// Settings is a tab of the full-screen pages (and Apple Music's Now Playing page links to it).
+type QamTab = "upNext" | "speedDial" | "search" | "library" | "podcasts" | "app";
 
-  useEffect(() => {
-    if (props.embedded) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      props.onBack();
-    };
-    document.addEventListener("keydown", handleEscape, true);
-    return () => document.removeEventListener("keydown", handleEscape, true);
-  }, [props.onBack, props.embedded]);
-
-  async function updateSourceBehavior(next: python.SourceBehaviorSettings) {
-    setSourceBehavior(next);
-    try {
-      setSourceBehavior(await python.setSourceBehaviorSettings(next.autoLaunch, next.closeOnSwitch));
-    } catch {
-      void python.getSourceBehaviorSettings().then(setSourceBehavior).catch(() => {});
-    }
-  }
-
-  async function restartPluginServices() {
-    if (restartingServices) return;
-    setRestartingServices(true);
-    try {
-      const result = await python.restartPluginServices();
-      toaster.toast({
-        title: PLUGIN_DISPLAY_NAME,
-        body: result?.ok
-          ? (t.restartServicesSuccess)
-          : `${t.restartServicesFailed}${result?.message ? `: ${localizeRuntimeMessage(result.message)}` : ""}`,
-        duration: 3200,
-      });
-    } catch (error: any) {
-      toaster.toast({
-        title: PLUGIN_DISPLAY_NAME,
-        body: `${t.restartServicesFailed}: ${localizeRuntimeMessage(error?.message ?? String(error))}`,
-        duration: 3500,
-      });
-    } finally {
-      setRestartingServices(false);
-    }
-  }
-
-  async function exportDiagnostics() {
-    if (exportingDiagnostics) return;
-    setExportingDiagnostics(true);
-    try {
-      const result = await python.exportDiagnosticLog();
-      toaster.toast({
-        title: PLUGIN_DISPLAY_NAME,
-        body: result?.ok
-          ? formatTranslation(t.diagnosticLogExported, { path: result.path || "Downloads" })
-          : `${t.diagnosticLogExportFailed}${result?.error ? `: ${result.error}` : ""}`,
-        duration: result?.ok ? 5200 : 3800,
-      });
-    } catch (error: any) {
-      toaster.toast({ title: PLUGIN_DISPLAY_NAME, body: `${t.diagnosticLogExportFailed}: ${error?.message ?? String(error)}`, duration: 3800 });
-    } finally {
-      setExportingDiagnostics(false);
-    }
-  }
-
+/** A queued track's small cover for an Up next row. */
+function QueueThumb({ track }: { track: any }) {
   return (
-    <Focusable
-      className={`npSettingsViewRoot${coreClass}`}
-      flow-children="vertical"
-      onCancel={props.embedded ? undefined : props.onBack}
-      onCancelButton={props.embedded ? undefined : props.onBack}
-      style={{ width: "100%", ...coreVars }}
-    >
-      <style>{CORE_ROOT_CSS}</style>
-      <style>{`
-        .npSettingsViewRoot button,.npSettingsViewRoot button *{color:#fff!important;text-align:left!important}
-        .npSettingsViewRoot button{font-size:.82em!important}
-        .npSettingsViewRoot button>span{width:100%!important;box-sizing:border-box!important;justify-content:flex-start!important;font-size:1em!important;padding-left:10px!important;padding-right:10px!important}
-        .npSettingsViewRoot button.npSettingsBackButton>span{justify-content:center!important;padding:0!important}
-        .npSettingsViewRoot button:hover,.npSettingsViewRoot button:focus,.npSettingsViewRoot button.gpfocus{color:#fff!important;background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(255,255,255,.22),0 0 18px rgba(255,255,255,.10))!important}
-      `}</style>
-      <SettingsShell embedded={Boolean(props.embedded)}>
-            {props.embedded ? null : (
-              <DialogButton className="npSettingsBackButton" style={{ ...wideButtonStyle, marginBottom: "10px" }} onClick={props.onBack}>
-                <span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaArrowLeft /> {t.back}</span>
-              </DialogButton>
-            )}
+    <span className="amArt" style={{ position: "relative", display: "block", width: u(64), height: u(64), minWidth: 36, minHeight: 36, flex: "none", background: CORE.gunmetalRaised }}>
+      {queueImage(track) ? <img src={queueImage(track)} alt="" referrerPolicy="no-referrer" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+    </span>
+  );
+}
 
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>
-              {t.settingsApps}
-            </div>
-
-            <Focusable style={{ ...centeredColumnStyle, gap: "6px" }} flow-children="vertical">
-              {musicApps.map((app) => {
-                const Icon = app.Icon;
-                const isEnabled = enabled.has(app.key);
-
-                return (
-                  <DialogButton
-                    key={app.key}
-                    className={`amChoice${isEnabled ? " amSelected" : ""}`}
-                    style={{ ...wideButtonStyle, opacity: isEnabled ? 1 : 0.58 }}
-                    onClick={() => props.onToggleApp(app.key)}
-                  >
-                    <span style={settingsButtonContentStyle}>
-                      <Icon />
-                      <span>{appDisplayLabel(app, t)}</span>
-                      <span style={settingsCheckStyle}>{isEnabled && !core ? <FaCheck /> : null}</span>
-                    </span>
-                  </DialogButton>
-                );
-              })}
-            </Focusable>
-
-            <div style={{ height: "12px" }} />
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>
-              {t.settingsCoverSource}
-            </div>
-
-            <Focusable style={{ ...centeredColumnStyle, gap: "6px" }} flow-children="vertical">
-              {(["online", "windows"] as CoverSource[]).map((source) => {
-                const isSelected = props.coverSource === source;
-                const label = source === "online"
-                  ? (t.coverSourceOnline)
-                  : (t.coverSourceWindows);
-
-                return (
-                  <DialogButton
-                    key={source}
-                    className={`amChoice${isSelected ? " amSelected" : ""}`}
-                    style={{ ...wideButtonStyle, opacity: isSelected ? 1 : 0.58 }}
-                    onClick={() => props.onSelectCoverSource(source)}
-                  >
-                    <span style={settingsButtonContentStyle}>
-                      <span>{label}</span>
-                      <span style={settingsCheckStyle}>{isSelected && !core ? <FaCheck /> : null}</span>
-                    </span>
-                  </DialogButton>
-                );
-              })}
-            </Focusable>
-
-            <div style={{ height: "12px" }} />
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>
-              {t.settingsFullscreenEffect}
-            </div>
-            <FullscreenEffectDropdown value={props.fullscreenEffect} onChange={props.onSelectFullscreenEffect} />
-
-            <ParticleResolutionSelector />
-
-            <div style={{ height: "12px" }} />
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>{t.settingsFullscreenControls}</div>
-            <FullscreenControlsLegend />
-
-            <div style={{ height: "12px" }} />
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>{t.appearanceSection}</div>
-            <SettingsChoiceButton
-              options={[
-                { key: "core", label: t.themeCore },
-                { key: "steam", label: t.matchSteamTheme },
-                { key: "service", label: t.themeServiceColours },
-              ]}
-              current={theme}
-              onSelect={(key) => setMixTheme(key as MixTheme)}
-            />
-            <div style={{ height: "12px" }} />
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>{t.topbarSection}</div>
-            <Focusable style={{ ...centeredColumnStyle, gap: "6px" }} flow-children="vertical">
-              <DialogButton
-                className="amToggle"
-                style={wideButtonStyle}
-                onClick={() => { const nv = !topbar; setTopbar(nv); void python.setTopbarEnabled(nv); }}
-              >
-                <span style={settingsButtonContentStyle}>
-                  <span>{t.topbarTrack}</span>
-                  <span style={settingsCheckStyle}><SettingMark on={topbar} /></span>
-                </span>
-              </DialogButton>
-              <DialogButton
-                className="amToggle"
-                style={{ ...wideButtonStyle, opacity: topbar ? 1 : 0.58 }}
-                disabled={!topbar}
-                onClick={() => {
-                  const nv = !topbarLeft;
-                  setTopbarLeft(nv);
-                  void python.setTopbarLeft(nv);
-                }}
-              >
-                <span style={settingsButtonContentStyle}>
-                  <span>{t.topbarLeft}</span>
-                  <span style={settingsCheckStyle}><SettingMark on={topbar && topbarLeft} /></span>
-                </span>
-              </DialogButton>
-            </Focusable>
-
-            <div style={{ height: "12px" }} />
-            <div style={{ height: "12px" }} />
-            <SurroundUpmixControls />
-            <div style={{ height: "12px" }} />
-            <div style={{ margin: "12px 3px 6px", fontSize: "max(12px, .72em)", lineHeight: 1.4, opacity: .58 }}>{t.autoLaunchSourcesDescription}</div>
-            <DialogButton className="amToggle" style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, autoLaunch: !sourceBehavior.autoLaunch })}>
-              <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.autoLaunchSources}</span><span style={settingsCheckStyle}><SettingMark on={sourceBehavior.autoLaunch} /></span></span>
-            </DialogButton>
-            <div style={{ margin: "8px 3px 6px", fontSize: "max(12px, .72em)", lineHeight: 1.4, opacity: .58 }}>{t.closeSourcesOnSwitchDescription}</div>
-            <DialogButton className="amToggle" style={{ ...wideButtonStyle, height: "54px", minHeight: "54px", lineHeight: 1.25 }} onClick={() => void updateSourceBehavior({ ...sourceBehavior, closeOnSwitch: !sourceBehavior.closeOnSwitch })}>
-              <span style={{ ...settingsButtonContentStyle, minHeight: "54px", whiteSpace: "normal", lineHeight: 1.25 }}><span>{t.closeSourcesOnSwitch}</span><span style={settingsCheckStyle}><SettingMark on={sourceBehavior.closeOnSwitch} /></span></span>
-            </DialogButton>
-
-            <div style={{ height: "12px" }} />
-            <LocalMusicSettingsPanel selectedService={props.enabledAppKeys[0] ?? "localMusic"} />
-            <YouTubeMusicSettingsPanel selectedService={props.enabledAppKeys[0] ?? "localMusic"} />
-            <FanartSettingsPanel />
-
-            <div style={{ height: "12px" }} />
-            <div style={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}>
-              {t.settingsRecovery}
-            </div>
-            <div
-              style={{
-                width: "100%",
-                marginBottom: "6px",
-                color: "var(--mix-hint, rgba(255,255,255,0.62))",
-                fontSize: "0.82em",
-                lineHeight: 1.35,
-              }}
-            >
-              {t.restartServicesDescription}
-            </div>
-            <DialogButton
-              style={wideButtonStyle}
-              disabled={restartingServices}
-              onClick={() => void restartPluginServices()}
-            >
-              <span style={settingsButtonContentStyle}>
-                <FaSyncAlt className={restartingServices ? "npRestartSpin" : undefined} />
-                <span>{restartingServices ? t.restartServicesInProgress : t.restartServices}</span>
-              </span>
-            </DialogButton>
-            <div style={{ width: "100%", margin: "12px 0 6px", color: "var(--mix-hint, rgba(255,255,255,0.62))", fontSize: "0.82em", lineHeight: 1.35 }}>
-              {t.diagnosticLogDescription}
-            </div>
-            <DialogButton style={wideButtonStyle} disabled={exportingDiagnostics} onClick={() => void exportDiagnostics()}>
-              <span style={settingsButtonContentStyle}><FaFileAlt /><span>{t.exportDiagnosticLog}</span></span>
-            </DialogButton>
-            <div style={{ height: "12px" }} />
-            <UpdateSettingsPanel
-              titleStyle={{ ...settingsGroupLabelStyle, marginBottom: "6px" }}
-              buttonStyle={{ ...wideButtonStyle, marginBottom: "6px" }}
-              contentStyle={settingsButtonContentStyle}
-            />
-            <div style={{ width: "100%", margin: "14px 0 0", color: "var(--mix-hint, rgba(255,255,255,0.52))", fontSize: "0.78em", lineHeight: 1.35, textAlign: "center" }}>
-              {PLUGIN_DISPLAY_NAME} · {PLUGIN_VOLUME}<br />{PLUGIN_CREDITS}
-            </div>
-            <style>{`
-              @keyframes npRestartSpin { to { transform: rotate(360deg); } }
-              .npRestartSpin { animation: npRestartSpin .8s linear infinite; }
-            `}</style>
-      </SettingsShell>
+/**
+ * Quick Access's Up next: the player's queue after the current track (Your Music and YouTube Music share the in-app
+ * player), rows straight on the starfield with hairlines between them; A plays that track.
+ */
+function QamUpNext({ sourceKey }: { sourceKey: string }) {
+  const audio = useLocalAudioState();
+  const ytT = useMemo(() => getTranslations("youtubeMusic"), []);
+  const own = Boolean(audio.track) && String(audio.track?.sourceKey ?? "localMusic") === sourceKey;
+  const items = own ? upNext(audio.queue, audio.index, 30) : [];
+  if (!items.length) return <div style={{ padding: `${u(14)} ${u(16)}`, color: CORE.hint, fontSize: "max(13px, 0.8em)" }}>{ytT.queueEmpty}</div>;
+  return (
+    <Focusable className="npQamUpNext amHairList" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+      {items.map((track: any, index: number) => {
+        const names = displayTrackNames(track);
+        return (
+          <CoreRow
+            key={`${track?.id ?? track?.videoId ?? index}-${index}`}
+            icon={<QueueThumb track={track} />}
+            label={<>{names.title}{names.artist ? <span style={{ color: CORE.hint }}>{` · ${names.artist}`}</span> : null}</>}
+            right={Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : undefined}
+            chevron={false}
+            onActivate={() => void localAudioPlayer.playIndex(audio.index + 1 + index).catch(() => undefined)}
+          />
+        );
+      })}
     </Focusable>
   );
 }
 
-// The settings column: inside its own panel section as a page, or plainly as a peer tab.
-function SettingsShell({ embedded, children }: { embedded: boolean; children?: ReactNode }) {
-  const column = <div style={{ ...centeredColumnStyle, overflow: "visible" }}>{children}</div>;
-  if (embedded) return column;
-  return (
-    <PanelSection>
-      <PanelSectionRow>
-        <div style={qamCenterRowStyle}>{column}</div>
-      </PanelSectionRow>
-    </PanelSection>
-  );
-}
-
-type QamTab = "speedDial" | "search" | "library" | "podcasts" | "settings" | "app";
-
 function Content() {
   const t = useTranslations();
-  const [tab, setTab] = useState<QamTab>("speedDial");
+  const [tab, setTab] = useState<QamTab>("upNext");
   const [localAlbumRequest, setLocalAlbumRequest] = useState<{ id: string; title: string; nonce: number } | null>(null);
   const [enabledAppKeys, setEnabledAppKeys] = useState<MusicAppKey[]>(loadEnabledAppKeys);
   const [activeServiceReady, setActiveServiceReady] = useState(false);
   const [coverSource, setCoverSource] = useState<CoverSource>("online");
-  const [fullscreenEffect, setFullscreenEffect] = useState<FullscreenEffectKey>(loadFullscreenEffect);
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
   const [snapshotAt, setSnapshotAt] = useState<number>(Date.now());
   const [loading, setLoading] = useState<boolean>(true);
@@ -2961,32 +2787,6 @@ function Content() {
     } finally {
       window.setTimeout(() => setBusy(false), 120);
     }
-  }
-
-  function toggleEnabledApp(key: MusicAppKey) {
-    sourceInteractionAtRef.current = Date.now();
-    if (key === "localMusic" || key === "youtubeMusic") {
-      if (isLocalMusicActive && activeServiceKey !== key) localAudioPlayer.stop();
-      void python.pauseExternalPlayback().catch(() => false);
-    } else {
-      localAudioPlayer.stop();
-    }
-    setEnabledAppKeys(() => {
-      const next: MusicAppKey[] = [key];
-      saveEnabledAppKeys(next);
-      return next;
-    });
-  }
-
-  function selectCoverSource(source: CoverSource) {
-    void python.setCoverSource(source)
-      .then((saved) => setCoverSource(saved))
-      .catch(() => setCoverSource(source));
-  }
-
-  function selectFullscreenEffect(effect: FullscreenEffectKey) {
-    setFullscreenEffect(effect);
-    saveFullscreenEffect(effect);
   }
 
   async function openCurrentLocalAlbum() {
@@ -3451,25 +3251,25 @@ function Content() {
   };
   const signIn = async () => {
     await startYouTubeMusicSignIn();
-    setTab("settings");
+    navigateToFullscreenSettings();
   };
 
   const externalApps = enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic");
-  // The peer tab bar (Core 3.4.8): every view switches in place, Settings included.
+  // The peer tab bar (Option B): five icon-only tabs for YouTube Music, Up next first and open by default; Your
+  // Music has Up next and its library; Apple Music its app. No Settings tab (it is a tab of the full-screen pages).
   const tabs: PeerTab[] = ytmActive ? [
+    { key: "upNext", icon: <FiList />, label: qT.upNext },
     { key: "speedDial", icon: <FiGrid />, label: getTranslations("speedDial").title },
     { key: "search", icon: <FiSearch />, label: ytT.search },
     { key: "library", icon: <FiBookOpen />, label: ytT.library },
     { key: "podcasts", icon: <FiRadio />, label: ytT.podcasts },
-    { key: "settings", icon: <FiSettings />, label: ytT.settings },
   ] : activeServiceKey === "localMusic" ? [
+    { key: "upNext", icon: <FiList />, label: qT.upNext },
     { key: "library", icon: <FiBookOpen />, label: ytT.library },
-    { key: "settings", icon: <FiSettings />, label: ytT.settings },
   ] : [
     ...externalApps.map((app) => { const Icon = app.Icon; return { key: "app", icon: <Icon />, label: appProgramLabel(app) }; }),
-    { key: "settings", icon: <FiSettings />, label: ytT.settings },
   ];
-  const shownTab: QamTab = tabs.some((entry) => entry.key === tab) ? tab : (tabs[0]?.key as QamTab) ?? "settings";
+  const shownTab: QamTab = tabs.some((entry) => entry.key === tab) ? tab : (tabs[0]?.key as QamTab) ?? "app";
   const selectTab = (key: string) => {
     setYtView(null);
     setTab(key as QamTab);
@@ -3488,20 +3288,7 @@ function Content() {
   const trackLength = hasTrack ? Number(current?.length || 0) : resumeTimes.length;
 
   const tabBody = () => {
-    if (shownTab === "settings") {
-      return (
-        <SettingsView
-          embedded
-          enabledAppKeys={enabledAppKeys}
-          coverSource={coverSource}
-          fullscreenEffect={fullscreenEffect}
-          onBack={() => selectTab(tabs[0]?.key ?? "settings")}
-          onSelectCoverSource={selectCoverSource}
-          onSelectFullscreenEffect={selectFullscreenEffect}
-          onToggleApp={toggleEnabledApp}
-        />
-      );
-    }
+    if (shownTab === "upNext") return <QamUpNext sourceKey={activeServiceKey} />;
     if (shownTab === "app") {
       return (
         <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>
@@ -3538,7 +3325,8 @@ function Content() {
           ) : (
             <>
               <SpeedDialGrid variant="qam" signedOut={signedOut} onOpenFull={navigateToYouTubeMusicBigPicture} />
-              <CoreLabel style={{ margin: `${u(20)} 0 ${u(8)}` }}>{qT.browse}</CoreLabel>
+              {/* One micro-heading per tab: the grid's own (SPEED DIAL and its 1 / 3 pager); the browse rows follow. */}
+              <div style={{ height: u(16) }} />
               <YouTubeMusicQamRows onOpen={openYtView} signedOut={signedOut} />
             </>
           )}
@@ -3594,8 +3382,9 @@ function Content() {
                 title={hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed)}
                 subtitle={(hasTrack ? [current?.artist, current?.album] : [lastPlayed?.artist, lastPlayed?.album]).filter((part) => part && String(part).trim()).join(" · ")}
                 playing={hasTrack && isPlaying}
-                artWidth="min(74%, 34vh)"
-                titleSize={23}
+                layout="compact"
+                artWidth={u(132)}
+                titleSize={22}
                 padding={20}
                 onCover={coverAction?.onCover}
                 coverActionLabel={coverAction?.label}
@@ -3630,7 +3419,9 @@ function Content() {
                   onRepeat: () => void runAction(() => repeatAction(), () => patchCurrentPlayer((player) => ({ ...player, repeatMode: player.repeatMode === "Off" ? "List" : player.repeatMode === "List" ? "Track" : "Off" }))),
                   playSize: 62,
                   iconSize: 22,
-                  padding: 12,
+                  padding: 0,
+                  centered: true,
+                  gap: 26,
                   labels: { shuffle: ytT.shuffle, previous: qT.previous, playPause: hasTrack ? qT.playPause : qT.resume, next: qT.next, repeat: ytT.repeat },
                 }}
                 volume={{
@@ -3673,6 +3464,30 @@ function Content() {
   );
 }
 
+// The header's Expand button: the selected source's full-screen page (Apple Music: the Now Playing page).
+const QAM_EXPAND_CSS = [
+  `.npQamExpand${MIX_BOOST}{background-color:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;box-shadow:none!important}`,
+  shortFocusRules(".npQamExpand"),
+].join("\n");
+
+function openFullScreenFor(key: string) {
+  if (key === "youtubeMusic") navigateToYouTubeMusicBigPicture();
+  else if (key === "localMusic") navigateToLocalMusicBigPicture();
+  else navigateToFullscreen();
+}
+
+function QamExpandButton({ sourceKey }: { sourceKey: string }) {
+  const label = getTranslations("qam").expand;
+  return (
+    <>
+      <style>{QAM_EXPAND_CSS}</style>
+      <DialogButton className="npQamExpand" aria-label={label} onOKActionDescription={label} onClick={() => openFullScreenFor(sourceKey)} style={QAM_EXPAND_STYLE}>
+        <ExpandGlyph size="1em" />
+      </DialogButton>
+    </>
+  );
+}
+
 function NowPlayingTitle() {
   const [key, setKey] = useState<string>(loadEnabledAppKeys()[0]);
   useEffect(() => {
@@ -3695,13 +3510,17 @@ function NowPlayingTitle() {
   const label = source ? `${title} · ${source}` : title;
   // The tab title like Core's Quick Access header: Steam's 22 px bold, white, at the left
   // with Core's 16 px inset; the source small and grey under it. Never grows (see QAM_TITLE_STYLE).
+  // Option B: one row, the cassette and the title at the left and the Expand button at the right.
   return (
-    <div
-      aria-label={label}
-      title={label}
-      style={QAM_TITLE_STYLE}
-    >
-      <span style={QAM_TITLE_NAME_STYLE}>{title}</span>{source ? <span style={QAM_TITLE_SOURCE_STYLE}>{source}</span> : null}
+    <div style={QAM_HEADER_STYLE}>
+      <div
+        aria-label={label}
+        title={label}
+        style={QAM_TITLE_STYLE}
+      >
+        <span style={QAM_TITLE_NAME_STYLE}><CassetteIcon size="0.95em" style={QAM_TITLE_ICON_STYLE} />{title}</span>{source ? <span style={QAM_TITLE_SOURCE_STYLE}>{source}</span> : null}
+      </div>
+      <QamExpandButton sourceKey={key} />
     </div>
   );
 }

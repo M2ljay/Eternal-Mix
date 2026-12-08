@@ -73,7 +73,8 @@ test("the starfield: Core's generator verbatim, drawn at devicePixelRatio, no im
 
 test("every full-screen black page has the starfield in the Core theme", () => {
   const index = read("index.tsx");
-  assert.match(index, /\{coreClass \? <MixStars \/> : null\}\r?\n\s*<style>\{CORE_PARTS_CSS\}<\/style>\r?\n\s*<style>\{FULLSCREEN_CORE_CSS\}<\/style>/, "Now Playing");
+  // Now Playing: always in the Core theme, and in every theme when Core Starfield (the default effect) is chosen.
+  assert.match(index, /\{coreClass \|\| fullscreenEffect === "starfield" \? <MixStars \/> : null\}\r?\n\s*<style>\{CORE_PARTS_CSS\}<\/style>\r?\n\s*<style>\{FULLSCREEN_CORE_CSS\}<\/style>/, "Now Playing");
   assert.match(index, /\{!inline && core \? <MixStars \/> : null\}\r?\n\s*<style>\{CORE_ROOT_CSS\}<\/style>/, "full-screen settings");
   assert.match(read("localMusic.tsx"), /className=\{`npLocalBig npFullscreenRoot\$\{coreClass\}`\}[^\n]*>\r?\n\s*\{coreClass \? <MixStars \/> : null\}/, "Your Music");
   assert.match(read("youtubeMusic.tsx"), /\{coreClass \? <MixStars \/> : null\}\r?\n\s*\{\/\* Core Starfield: Core lists \.awesome-mix-core-page as a host/, "YouTube Music");

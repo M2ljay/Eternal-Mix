@@ -70,6 +70,10 @@ export const CORE_VARS = {
 
 export const CORE_ROOT_CLASS = "npCore";
 
+// 1.4.0 (Core's toggle rule): Steam's pill toggle in Core's colours: crimson when on, Core's toggle gunmetal (#23282E)
+// when off, a white knob either way.
+export const TOGGLE_OFF = "#23282E";
+
 // Two id-weight no-ops: Steam's own DialogButton rules (three classes) and Core UI's Quick
 // Access rows (one id weight) would otherwise win over the plugin's Core look.
 const BOOST = ":not(#am-core-boost-a):not(#am-core-boost-b)";
@@ -113,15 +117,14 @@ export const CORE_ROOT_CSS = [
   // Its rows sit on the starfield too: no plate until focused (a selected choice keeps its raised fill and marker).
   `${ROOT} .npSettingsCard .DialogButton:not(.amCompact):not(.amSelected):not(:focus):not(.gpfocus){background:transparent!important}`,
   `${ROOT} .npSurroundBox{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}`,
-  // Core's toggle on an on/off row: a pill rail, raised gunmetal with a platinum knob at the
-  // left when off, Core crimson with a white knob at the right when on (Steam's toggles as
-  // Core skins them).
+  // Core's toggle on an on/off row: a pill rail, Core's toggle gunmetal with a white knob at the left when off, Core
+  // crimson with the white knob at the right when on (Steam's toggles as Core skins them).
   `${ROOT} .DialogButton.amToggle:not(:disabled){opacity:1!important}`,
-  `.amToggleRail{position:relative;flex:none;display:inline-block;width:44px;height:24px;border-radius:999px;background:${CORE.gunmetalRaised};box-shadow:inset 0 0 0 1px rgba(214,220,228,.18);transition:background 140ms ease}`,
-  `.amToggleRail>span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:${CORE.steel};box-shadow:0 1px 3px rgba(0,0,0,.45);transition:left 140ms ease,background 140ms ease}`,
+  `.amToggleRail{position:relative;flex:none;display:inline-block;width:44px;height:24px;border-radius:999px;background:${TOGGLE_OFF};box-shadow:inset 0 0 0 1px rgba(214,220,228,.14);transition:background 140ms ease}`,
+  `.amToggleRail>span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:${CORE.white};box-shadow:0 1px 3px rgba(0,0,0,.45);transition:left 140ms ease}`,
   `.amToggleRail.amToggleOn{background:${CORE.crimson};box-shadow:none}`,
-  `.amToggleRail.amToggleOn>span{left:23px;background:${CORE.white}}`,
-  `${ROOT} .DialogButton.amToggle .amToggleRail{background:${CORE.black}}`,
+  `.amToggleRail.amToggleOn>span{left:23px}`,
+  `${ROOT} .DialogButton.amToggle .amToggleRail{background:${TOGGLE_OFF}}`,
   `${ROOT} .DialogButton.amToggle .amToggleRail.amToggleOn{background:${CORE.crimson}}`,
   `.${CORE_ROOT_CLASS} input[type=range]{accent-color:${CORE.crimson}}`,
   `.${CORE_ROOT_CLASS} .npCoreNoGlow{display:none!important}`,

@@ -87,7 +87,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Service colours",
       "gamesSection": "Games",
-      "duckForGames": "Lower the music while a game runs"
+      "duckForGames": "Lower the music while a game runs",
+      "effectStarfield": "Core Starfield"
     },
     "localMusic": {
       "albums": "Albums",
@@ -262,7 +263,14 @@
       "disconnected": "YouTube Music disconnected",
       "refreshed": "Library refreshed",
       "searchHint": "Search for songs, albums, artists, playlists and podcasts.",
-      "recentSearches": "Recent searches"
+      "recentSearches": "Recent searches",
+      "keepListening": "Keep listening",
+      "explore": "Explore",
+      "yourShows": "Your shows",
+      "sortRecent": "Recently saved",
+      "sortAZ": "A–Z",
+      "songs": "Songs",
+      "newEpisodes": "New episodes"
     },
     "update": {
       "title": "Updates",
@@ -359,7 +367,8 @@
       "recentMusicEmpty": "Songs you play show up here.",
       "browse": "Browse",
       "fullScreen": "Full screen",
-      "openAlbum": "Album"
+      "openAlbum": "Album",
+      "expand": "Expand"
     }
   },
   "it": {
@@ -450,7 +459,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Colori dei servizi",
       "gamesSection": "Giochi",
-      "duckForGames": "Abbassa la musica mentre un gioco è aperto"
+      "duckForGames": "Abbassa la musica mentre un gioco è aperto",
+      "effectStarfield": "Campo stellare Core"
     },
     "localMusic": {
       "albums": "Album",
@@ -625,7 +635,14 @@
       "disconnected": "YouTube Music disconnesso",
       "refreshed": "Libreria aggiornata",
       "searchHint": "Cerca brani, album, artisti, playlist e podcast.",
-      "recentSearches": "Ricerche recenti"
+      "recentSearches": "Ricerche recenti",
+      "keepListening": "Continua ad ascoltare",
+      "explore": "Esplora",
+      "yourShows": "I tuoi programmi",
+      "sortRecent": "Salvati di recente",
+      "sortAZ": "A–Z",
+      "songs": "Brani",
+      "newEpisodes": "Nuovi episodi"
     },
     "update": {
       "title": "Aggiornamenti",
@@ -722,7 +739,8 @@
       "recentMusicEmpty": "I brani che ascolti compaiono qui.",
       "browse": "Esplora",
       "fullScreen": "Schermo intero",
-      "openAlbum": "Album"
+      "openAlbum": "Album",
+      "expand": "Espandi"
     }
   },
   "es": {
@@ -813,7 +831,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Colores de cada servicio",
       "gamesSection": "Juegos",
-      "duckForGames": "Bajar la música mientras hay un juego abierto"
+      "duckForGames": "Bajar la música mientras hay un juego abierto",
+      "effectStarfield": "Campo estelar Core"
     },
     "localMusic": {
       "albums": "Álbumes",
@@ -988,7 +1007,14 @@
       "disconnected": "YouTube Music desconectado",
       "refreshed": "Biblioteca actualizada",
       "searchHint": "Busca canciones, álbumes, artistas, listas y podcasts.",
-      "recentSearches": "Búsquedas recientes"
+      "recentSearches": "Búsquedas recientes",
+      "keepListening": "Sigue escuchando",
+      "explore": "Explorar",
+      "yourShows": "Tus programas",
+      "sortRecent": "Guardado recientemente",
+      "sortAZ": "A–Z",
+      "songs": "Canciones",
+      "newEpisodes": "Episodios nuevos"
     },
     "update": {
       "title": "Actualizaciones",
@@ -1085,7 +1111,8 @@
       "recentMusicEmpty": "Las canciones que reproduces aparecen aquí.",
       "browse": "Explorar",
       "fullScreen": "Pantalla completa",
-      "openAlbum": "Álbum"
+      "openAlbum": "Álbum",
+      "expand": "Ampliar"
     }
   },
   "fr": {
@@ -1176,7 +1203,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Couleurs des services",
       "gamesSection": "Jeux",
-      "duckForGames": "Baisser la musique pendant qu’un jeu est ouvert"
+      "duckForGames": "Baisser la musique pendant qu’un jeu est ouvert",
+      "effectStarfield": "Champ d’étoiles Core"
     },
     "localMusic": {
       "albums": "Albums",
@@ -1351,7 +1379,14 @@
       "disconnected": "YouTube Music déconnecté",
       "refreshed": "Bibliothèque actualisée",
       "searchHint": "Recherchez des titres, albums, artistes, playlists et podcasts.",
-      "recentSearches": "Recherches récentes"
+      "recentSearches": "Recherches récentes",
+      "keepListening": "Reprendre l’écoute",
+      "explore": "Explorer",
+      "yourShows": "Vos émissions",
+      "sortRecent": "Ajoutés récemment",
+      "sortAZ": "A–Z",
+      "songs": "Titres",
+      "newEpisodes": "Nouveaux épisodes"
     },
     "update": {
       "title": "Mises à jour",
@@ -1448,7 +1483,8 @@
       "recentMusicEmpty": "Les titres que vous écoutez apparaissent ici.",
       "browse": "Parcourir",
       "fullScreen": "Plein écran",
-      "openAlbum": "Album"
+      "openAlbum": "Album",
+      "expand": "Agrandir"
     }
   },
   "de": {
@@ -1539,7 +1575,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Farben der Dienste",
       "gamesSection": "Spiele",
-      "duckForGames": "Musik leiser stellen, während ein Spiel läuft"
+      "duckForGames": "Musik leiser stellen, während ein Spiel läuft",
+      "effectStarfield": "Core-Sternenfeld"
     },
     "localMusic": {
       "albums": "Alben",
@@ -1714,7 +1751,14 @@
       "disconnected": "YouTube Music getrennt",
       "refreshed": "Mediathek aktualisiert",
       "searchHint": "Suche nach Songs, Alben, Künstlern, Playlists und Podcasts.",
-      "recentSearches": "Letzte Suchen"
+      "recentSearches": "Letzte Suchen",
+      "keepListening": "Weiterhören",
+      "explore": "Entdecken",
+      "yourShows": "Deine Sendungen",
+      "sortRecent": "Zuletzt gespeichert",
+      "sortAZ": "A–Z",
+      "songs": "Songs",
+      "newEpisodes": "Neue Folgen"
     },
     "update": {
       "title": "Updates",
@@ -1811,7 +1855,8 @@
       "recentMusicEmpty": "Songs, die du hörst, erscheinen hier.",
       "browse": "Entdecken",
       "fullScreen": "Vollbild",
-      "openAlbum": "Album"
+      "openAlbum": "Album",
+      "expand": "Vergrößern"
     }
   },
   "pt-br": {
@@ -1902,7 +1947,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Cores dos serviços",
       "gamesSection": "Jogos",
-      "duckForGames": "Abaixar a música enquanto um jogo está aberto"
+      "duckForGames": "Abaixar a música enquanto um jogo está aberto",
+      "effectStarfield": "Campo estelar Core"
     },
     "localMusic": {
       "albums": "Álbuns",
@@ -2077,7 +2123,14 @@
       "disconnected": "YouTube Music desconectado",
       "refreshed": "Biblioteca atualizada",
       "searchHint": "Busque músicas, álbuns, artistas, playlists e podcasts.",
-      "recentSearches": "Pesquisas recentes"
+      "recentSearches": "Pesquisas recentes",
+      "keepListening": "Continue ouvindo",
+      "explore": "Explorar",
+      "yourShows": "Seus programas",
+      "sortRecent": "Salvos recentemente",
+      "sortAZ": "A–Z",
+      "songs": "Músicas",
+      "newEpisodes": "Novos episódios"
     },
     "update": {
       "title": "Atualizações",
@@ -2174,7 +2227,8 @@
       "recentMusicEmpty": "As músicas que você ouve aparecem aqui.",
       "browse": "Explorar",
       "fullScreen": "Tela cheia",
-      "openAlbum": "Álbum"
+      "openAlbum": "Álbum",
+      "expand": "Expandir"
     }
   },
   "ru": {
@@ -2265,7 +2319,8 @@
       "themeCore": "Core",
       "themeServiceColours": "Цвета сервисов",
       "gamesSection": "Игры",
-      "duckForGames": "Приглушать музыку, пока запущена игра"
+      "duckForGames": "Приглушать музыку, пока запущена игра",
+      "effectStarfield": "Звёздное поле Core"
     },
     "localMusic": {
       "albums": "Альбомы",
@@ -2440,7 +2495,14 @@
       "disconnected": "YouTube Music отключён",
       "refreshed": "Медиатека обновлена",
       "searchHint": "Ищите песни, альбомы, исполнителей, плейлисты и подкасты.",
-      "recentSearches": "Недавние запросы"
+      "recentSearches": "Недавние запросы",
+      "keepListening": "Продолжить",
+      "explore": "Обзор",
+      "yourShows": "Ваши подкасты",
+      "sortRecent": "Недавно сохранённые",
+      "sortAZ": "A–Z",
+      "songs": "Треки",
+      "newEpisodes": "Новые выпуски"
     },
     "update": {
       "title": "Обновления",
@@ -2537,7 +2599,8 @@
       "recentMusicEmpty": "Здесь появятся песни, которые вы слушаете.",
       "browse": "Обзор",
       "fullScreen": "Во весь экран",
-      "openAlbum": "Альбом"
+      "openAlbum": "Альбом",
+      "expand": "Развернуть"
     }
   },
   "ja": {
@@ -2628,7 +2691,8 @@
       "themeCore": "Core",
       "themeServiceColours": "サービスの色",
       "gamesSection": "ゲーム",
-      "duckForGames": "ゲーム中は音楽を小さくする"
+      "duckForGames": "ゲーム中は音楽を小さくする",
+      "effectStarfield": "Core スターフィールド"
     },
     "localMusic": {
       "albums": "アルバム",
@@ -2803,7 +2867,14 @@
       "disconnected": "YouTube Musicとの接続を解除しました",
       "refreshed": "ライブラリを更新しました",
       "searchHint": "曲、アルバム、アーティスト、プレイリスト、ポッドキャストを検索できます。",
-      "recentSearches": "最近の検索"
+      "recentSearches": "最近の検索",
+      "keepListening": "続きを聴く",
+      "explore": "見つける",
+      "yourShows": "あなたの番組",
+      "sortRecent": "最近保存した項目",
+      "sortAZ": "A–Z",
+      "songs": "曲",
+      "newEpisodes": "新しいエピソード"
     },
     "update": {
       "title": "アップデート",
@@ -2900,7 +2971,8 @@
       "recentMusicEmpty": "再生した曲がここに表示されます。",
       "browse": "見つける",
       "fullScreen": "全画面",
-      "openAlbum": "アルバム"
+      "openAlbum": "アルバム",
+      "expand": "全画面"
     }
   },
   "ko": {
@@ -2991,7 +3063,8 @@
       "themeCore": "Core",
       "themeServiceColours": "서비스 색상",
       "gamesSection": "게임",
-      "duckForGames": "게임 실행 중에는 음악 볼륨 낮추기"
+      "duckForGames": "게임 실행 중에는 음악 볼륨 낮추기",
+      "effectStarfield": "Core 별빛"
     },
     "localMusic": {
       "albums": "앨범",
@@ -3166,7 +3239,14 @@
       "disconnected": "YouTube Music 연결을 해제했습니다",
       "refreshed": "보관함을 새로 고쳤습니다",
       "searchHint": "노래, 앨범, 아티스트, 재생목록, 팟캐스트를 검색하세요.",
-      "recentSearches": "최근 검색"
+      "recentSearches": "최근 검색",
+      "keepListening": "계속 듣기",
+      "explore": "둘러보기",
+      "yourShows": "내 프로그램",
+      "sortRecent": "최근 저장됨",
+      "sortAZ": "A–Z",
+      "songs": "노래",
+      "newEpisodes": "새 에피소드"
     },
     "update": {
       "title": "업데이트",
@@ -3263,7 +3343,8 @@
       "recentMusicEmpty": "재생한 곡이 여기에 표시됩니다.",
       "browse": "둘러보기",
       "fullScreen": "전체 화면",
-      "openAlbum": "앨범"
+      "openAlbum": "앨범",
+      "expand": "확장"
     }
   },
   "zh": {
@@ -3354,7 +3435,8 @@
       "themeCore": "Core",
       "themeServiceColours": "各服务配色",
       "gamesSection": "游戏",
-      "duckForGames": "游戏运行时调低音乐"
+      "duckForGames": "游戏运行时调低音乐",
+      "effectStarfield": "Core 星空"
     },
     "localMusic": {
       "albums": "专辑",
@@ -3529,7 +3611,14 @@
       "disconnected": "已断开 YouTube Music",
       "refreshed": "已刷新资料库",
       "searchHint": "搜索歌曲、专辑、艺人、播放列表和播客。",
-      "recentSearches": "最近搜索"
+      "recentSearches": "最近搜索",
+      "keepListening": "继续收听",
+      "explore": "探索",
+      "yourShows": "你的节目",
+      "sortRecent": "最近保存",
+      "sortAZ": "A–Z",
+      "songs": "歌曲",
+      "newEpisodes": "新单集"
     },
     "update": {
       "title": "更新",
@@ -3626,7 +3715,8 @@
       "recentMusicEmpty": "播放过的歌曲会显示在这里。",
       "browse": "浏览",
       "fullScreen": "全屏",
-      "openAlbum": "专辑"
+      "openAlbum": "专辑",
+      "expand": "展开"
     }
   }
 }

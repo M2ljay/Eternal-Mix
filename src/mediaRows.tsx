@@ -76,7 +76,7 @@ function itemType(item: any): "track" | "album" | "artist" | "playlist" | "unkno
   return "unknown";
 }
 
-function formatTrackDuration(value: any): string {
+export function formatTrackDuration(value: any): string {
   const totalSeconds = Math.max(0, Math.floor(Number(value || 0) / 1000));
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -122,6 +122,7 @@ export function MediaRow({
   buttonRef,
   preferredFocus,
   onFocus,
+  progress,
 }: {
   item: any;
   subtitle?: string;
@@ -132,8 +133,11 @@ export function MediaRow({
   buttonRef?: any;
   preferredFocus?: boolean;
   onFocus?: () => void;
+  /** Listened fraction (0-1): a thin crimson bar along the row's bottom (episodes in progress). */
+  progress?: number;
 }) {
   const t = getTranslations("youtubeMusic");
+  const listened = progress && progress > 0 && progress < 1 ? Math.round(progress * 100) : 0;
   const mainButton = (
     <DialogButton
       ref={buttonRef}
@@ -153,6 +157,7 @@ export function MediaRow({
         minHeight: "54px",
         marginBottom: sideAction ? 0 : "6px",
         overflow: "hidden",
+        position: "relative",
       }}
       onClick={onActivate}
     >
@@ -202,6 +207,7 @@ export function MediaRow({
         </span>
         {!sideAction ? <span style={{ display: "inline-flex", alignItems: "center", opacity: 0.68 }}><FaChevronRight size={12} /></span> : null}
       </span>
+      {listened ? <span className="npEpisodeProgress" aria-hidden="true" style={{ position: "absolute", left: "14px", right: "14px", bottom: "3px", height: "3px", borderRadius: "3px", background: "rgba(214,220,228,.14)", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${listened}%`, background: "var(--mix-accent, #E0314A)" }} /></span> : null}
     </DialogButton>
   );
 
@@ -232,6 +238,8 @@ export function MediaTvCard({
   gridIndex,
   subtitle: subtitleOverride,
   progress,
+  wide = false,
+  badge,
 }: {
   item: any;
   onActivate: () => void;
@@ -244,6 +252,10 @@ export function MediaTvCard({
   subtitle?: string;
   /** Listened fraction (0-1), drawn as a thin crimson bar along the bottom of the art. */
   progress?: number;
+  /** 16:9 art (a show or an episode on the Keep listening shelf) instead of square. */
+  wide?: boolean;
+  /** A small badge over the art's bottom right corner (an episode's length). */
+  badge?: string;
 }) {
   const t = getTranslations("youtubeMusic");
   const title = String(item?.name ?? t.untitled);
@@ -279,7 +291,7 @@ export function MediaTvCard({
           style={{
             position: "relative",
             width: "100%",
-            aspectRatio: "1 / 1",
+            aspectRatio: wide ? "16 / 9" : "1 / 1",
             borderRadius: round ? "50%" : "8px",
             overflow: "hidden",
             background: "var(--mix-surface, rgba(255,255,255,0.08))",
@@ -289,6 +301,7 @@ export function MediaTvCard({
           }}
         >
           <CoverImage urls={imageCandidates(item)} glyph={<FaMusic size="30%" />} />
+          {badge ? <span className="npMediaTvBadge" style={{ position: "absolute", right: "8px", bottom: "10px", padding: "2px 7px", borderRadius: "6px", background: "rgba(0,0,0,.78)", color: "#D6DCE4", fontSize: "13px", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{badge}</span> : null}
           {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" }} /></span> : null}
         </span>
         <strong style={{ marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }}>
@@ -312,6 +325,7 @@ export function MediaTvTrack({
   onFocus,
   status,
   progress,
+  badge,
 }: {
   track: any;
   index: number;
@@ -324,6 +338,8 @@ export function MediaTvTrack({
   status?: string;
   /** Listened fraction (0–1), drawn as a thin bar under the subtitle. */
   progress?: number;
+  /** A small badge before the status (the podcast playback speed, "1.5×"). */
+  badge?: string;
 }) {
   const normalized = normalizeTrack(track);
   const listened = progress && progress > 0 && progress < 1 ? Math.round(progress * 100) : 0;
@@ -352,11 +368,12 @@ export function MediaTvTrack({
           {artistText(normalized) ? <span className="npTrackArtist">{` · ${artistText(normalized)}`}</span> : null}
         </span>
         <span className="npTrackEnd">
+          {badge ? <span className="amBadge">{badge}</span> : null}
           {status ? <span className="npEpisodeStatus">{status}</span> : normalized?.duration_ms ? <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatTrackDuration(normalized.duration_ms)}</span> : null}
           <FaPlay size={12} />
         </span>
       </span>
-      {listened ? <span className="npEpisodeProgress" style={{ position: "absolute", left: 0, bottom: 0, height: "3px", width: `${listened}%`, background: "var(--mix-accent, currentColor)", opacity: 0.85 }} /> : null}
+      {listened ? <span className="npEpisodeProgress" style={{ position: "absolute", left: 0, bottom: 0, height: "3px", width: `${listened}%`, background: "var(--mix-accent, #E0314A)" }} /> : null}
     </DialogButton>
   );
 }

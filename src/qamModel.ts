@@ -283,6 +283,40 @@ export function qamTitleParts(pluginName: string, sourceLabel: string | undefine
 // grey, CORE.hint) rather than a faded copy of the title's colour, and left like the title.
 export const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.55em", lineHeight: 1.15, fontWeight: 500, color: "#9AA4AE", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
+// 1.4.0 (Option B): the header is one row across the tab's column: the cassette and "Awesome Mix" (the source under it)
+// at the left, a 34 x 34 Expand icon button at the right (like Core's own Quick Access utility buttons; no "Full" text
+// box). The row never grows (Core lays the title out in the tab's column, see QAM_TITLE_STYLE); the title keeps room for
+// the button (QAM_TITLE_BACK_ROOM_PX).
+export const QAM_HEADER_STYLE = {
+  display: "flex",
+  flexDirection: "row",
+  alignItems: "center",
+  alignSelf: "stretch",
+  flex: "0 1 auto",
+  width: "100%",
+  minWidth: 0,
+  boxSizing: "border-box",
+  paddingInlineEnd: 8,
+} as const;
+export const QAM_EXPAND_SIZE_PX = 34;
+export const QAM_EXPAND_STYLE = {
+  marginLeft: "auto",
+  flex: "none",
+  width: QAM_EXPAND_SIZE_PX,
+  minWidth: QAM_EXPAND_SIZE_PX,
+  height: QAM_EXPAND_SIZE_PX,
+  minHeight: QAM_EXPAND_SIZE_PX,
+  padding: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: 9,
+  fontSize: 18,
+  lineHeight: 1,
+} as const;
+// The cassette sits on the title's line, in Core crimson.
+export const QAM_TITLE_ICON_STYLE = { display: "inline-block", verticalAlign: "-3px", marginRight: 8 } as const;
+
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";
 export const RECENT_SEARCHES_MAX = 8;

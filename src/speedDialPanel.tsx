@@ -4,7 +4,7 @@
 import { Focusable, GamepadButton, Menu, MenuItem, showContextMenu } from "@decky/ui";
 import { toaster } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { FaThumbtack } from "react-icons/fa";
 import * as python from "./python";
 import { CORE, CORE_RADII } from "./corePalette";
@@ -334,13 +334,14 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
  * The Speed dial: an app-style grid of square tiles (10 px corners) straight on the starfield under its small grey caps
  * heading (Core 3.4.15: no gunmetal container boxes), paged
  * (3 x 2 in Quick Access, 5 x 2 on the full-screen page).
- * `qam` pages with L1 / R1 and shows "L1 1 / 3 R1"; `full` (the full view, where L1 / R1
- * switch tabs) pages when right is pressed on the right-hand column (left on the left-hand
- * column goes back) and shows page dots. Tiles are keyed by their slot, so the focused tile
+ * Both views page with L1 / R1 while a tile is focused and show the "L1 1 / 3 R1" page badges (1.4.0: the full view too,
+ * replacing its page dots; elsewhere on that page L1 / R1 still switch tabs). The full view also pages when right is
+ * pressed on the right-hand column (left on the left-hand column goes back). `headerExtra` sits beside the heading
+ * (the full view's game soundtrack tag). Tiles are keyed by their slot, so the focused tile
  * stays focused across a page change. While signed out only the pins show. Renders nothing
  * while there are no tiles.
  */
-export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }: { variant: "qam" | "full"; onOpenFull?: () => void; signedOut?: boolean; style?: CSSProperties }) {
+export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style, headerExtra }: { variant: "qam" | "full"; onOpenFull?: () => void; signedOut?: boolean; style?: CSSProperties; headerExtra?: ReactNode }) {
   const t = getTranslations("speedDial");
   const gridRef = useRef<HTMLDivElement>(null);
   const { value: result, pinned, answered } = useSpeedDial(gridRef);
@@ -413,7 +414,6 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
   };
 
   const gridButtons = (event: any) => {
-    if (full) return;
     const button = event?.detail?.button;
     if (button !== GamepadButton.BUMPER_LEFT && button !== GamepadButton.BUMPER_RIGHT) return;
     if (turn(button === GamepadButton.BUMPER_RIGHT ? 1 : -1)) {
@@ -447,17 +447,14 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style }:
     <div style={{ display: "flex", alignItems: "center", gap: u(8), minHeight: uMin(34, 24) }}>
       <span style={{ fontSize: uMin(13, 12), fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: CORE.hint, whiteSpace: "nowrap" }}>{t.title}</span>
       {hint ? <span className="npSpeedDialHint" style={{ fontSize: uMin(12, 12), color: CORE.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{hint}</span> : null}
-      {pages > 1 ? (full ? (
-        <span style={{ marginLeft: "auto", display: "flex", gap: u(6), alignItems: "center" }} aria-label={label}>
-          {Array.from({ length: pages }, (_, index) => <span key={index} onClick={() => setPage(index)} style={{ width: index === current ? u(18) : u(6), height: u(6), borderRadius: "999px", background: index === current ? CORE.crimson : CORE.gunmetalRaised, cursor: "pointer" }} />)}
-        </span>
-      ) : (
-        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: CORE.hint }}>
+      {headerExtra}
+      {pages > 1 ? (
+        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: full ? u(10) : 6, fontSize: full ? uMin(15, 12) : 12, color: CORE.hint }} aria-label={label}>
           <span className="npSpeedDialPadHint" onClick={() => turn(-1)}>L1</span>
           <span style={{ color: CORE.steel, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{label}</span>
           <span className="npSpeedDialPadHint" onClick={() => turn(1)}>R1</span>
         </span>
-      )) : null}
+      ) : null}
     </div>
   );
 

@@ -87,7 +87,10 @@ test("the grid shows only for YouTube Music, uses the Core palette and never gol
   assert.match(panel, /aspect-ratio:1\/1;overflow:hidden;border-radius:\$\{CORE_RADII\.art\}px/);
   assert.match(panel, /-webkit-line-clamp:2/);
   assert.doesNotMatch(panel, /box-shadow:0 0 0 2px/);
-  assert.match(panel, /CORE\.crimson\b/);
+  // 1.4.0: the full view pages with L1 / R1 too and shows the same bumper badges as Quick Access (no page dots).
+  assert.match(panel, /<span className="npSpeedDialPadHint" onClick=\{\(\) => turn\(-1\)\}>L1<\/span>/);
+  assert.doesNotMatch(panel, /if \(full\) return;\r?\n\s*const button/);
+  assert.match(panel, /shortFocusRules\("\.npSpeedDialTile", \{ art: true \}\)/, "Core crimson: the tiles' focus line");
   assert.doesNotMatch(panel, /gold|#ffd700|#d4af37|#c9a227/i);
   assert.match(panel, /if \(!items\.length\) return null;/);
 });

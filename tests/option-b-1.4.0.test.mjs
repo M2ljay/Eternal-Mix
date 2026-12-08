@@ -38,7 +38,7 @@ test("Now Playing: Core Starfield by default, the top bar with the cassette and 
   const locales = JSON.parse(read("locales.json"));
   assert.equal(locales.en.core.effectStarfield, "Core Starfield");
   const top = route.slice(route.indexOf('<Focusable className="npFsTop"'), route.indexOf('className="npFullscreenEffectToast'));
-  assert.match(top, /<CassetteIcon size=\{u\(30\)\} \/>/);
+  assert.match(top, /<CassetteIcon size=\{u\(22\)\} \/>/, "1.4.1: clamped (AC5)");
   assert.match(top, /\{PLUGIN_DISPLAY_NAME\}\{sourceLabel \?/);
   assert.match(top, /onActivate=\{\(\) => openPage\(true\)\}[^\n]*<FiSearch size="1em" \/>\{ytT\.search\}/);
   assert.match(top, /onActivate=\{\(\) => openPage\(false\)\}[^\n]*<FiGrid size="1em" \/>\{ytT\.library\}/);
@@ -79,7 +79,8 @@ test("full-screen pages: uppercase text tabs with one marker each, no L1 / R1 gl
   assert.match(parts, /`\.amTextTab\{[^`]*text-transform:uppercase/);
   const textTabs = parts.slice(parts.indexOf("export function TextTabs("), parts.indexOf("export function CassetteIcon("));
   assert.doesNotMatch(textTabs, /L1|R1|PadHint/);
-  assert.ok(parts.includes('shortFocusRules(".amPill", { selected: ".amSelected", selectedFill: CORE.gunmetalRaised })'));
+  // 1.4.1 (AC11): the chosen pill keeps its raised fill but no line; only focus draws the line (one marker per row).
+  assert.ok(parts.includes('shortFocusRules(".amPill")'));
   assert.match(parts, /`\.amPill\{[^`]*border-radius:999px/);
 });
 
@@ -93,7 +94,7 @@ test("YouTube Music's page: Speed Dial with page badges and the soundtrack tag, 
   const podcasts = page.slice(page.indexOf("const renderPodcasts = () =>"), page.indexOf("const backButton ="));
   assert.ok(podcasts.indexOf("t.continueListening") < podcasts.indexOf("renderItems(librarySection, items)"));
   assert.match(podcasts, /badge=\{speed \|\| undefined\}/);
-  assert.match(page, /gridTemplateColumns: "repeat\(4,minmax\(0,1fr\)\)"/);
+  assert.match(page, /gridTemplateColumns: "repeat\(6,minmax\(0,1fr\)\)"/, "1.4.1: six columns (AC5)");
   // The search field: Core's row form on focus (grey plate, crimson bar at the left).
   assert.match(ytm, /\.npYtmSearchBox input:not\(\[type=range\]\):focus\{\$\{focusCssText\("row", \{ important: true \}\)\}\}/);
   // No large gunmetal boxes and no fade-in on mount.
@@ -125,13 +126,13 @@ test("Quick Access: the header row with a 34 px Expand button, the compact hero,
   assert.doesNotMatch(index, /qT\.fullView|>Full</, "no Full text box");
   assert.match(content, /layout="compact"\n\s*artWidth=\{u\(132\)\}/);
   assert.match(parts, /if \(props\.layout === "compact"\) \{/);
-  assert.match(content, /if \(shownTab === "upNext"\) return <QamUpNext sourceKey=\{activeServiceKey\} \/>;/);
+  assert.match(index, /if \(tab === "upNext"\) return <QamUpNext sourceKey=\{sourceKey\} \/>;/);
   assert.match(index, /className="npQamUpNext amHairList"/);
   // One micro-heading per tab: the Speed Dial grid heads itself; no "Browse" label under it.
   assert.doesNotMatch(content, /qT\.browse/);
   // Library pills in Quick Access: Tracks / Albums / Playlists / Artists; Podcasts opens on Continue listening.
   const ytm = read("youtubeMusic.tsx");
-  assert.match(ytm, /case "library":\n\s*return renderLibrary\(\["tracks", "albums", "playlists", "artists"\]\);/);
+  assert.match(ytm, /case "library":\n\s*return <>\n\s*\{renderSearchField\(\)\}\n\s*\{searchResults \? renderSearchResults\(\) : renderLibrary\(\["tracks", "albums", "playlists", "artists"\]\)\}/);
   assert.match(ytm, /\{continueItems\.length \? <>\{label\(t\.continueListening\)\}\{renderRows\(continueItems, true\)\}/);
   assert.match(ytm, /progress=\{status\?\.fraction\}/);
   assert.match(read("mediaRows.tsx"), /className="npEpisodeProgress" aria-hidden="true"/);

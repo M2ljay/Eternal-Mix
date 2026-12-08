@@ -225,8 +225,6 @@ function FiVolume2 (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"},"child":[]},{"tag":"circle","attr":{"cx":"12","cy":"7","r":"4"},"child":[]}]})(props);
 }function FiTv (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"rect","attr":{"x":"2","y":"7","width":"20","height":"15","rx":"2","ry":"2"},"child":[]},{"tag":"polyline","attr":{"points":"17 2 12 7 7 2"},"child":[]}]})(props);
-}function FiStar (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"polygon","attr":{"points":"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"},"child":[]}]})(props);
 }function FiSkipForward (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"polygon","attr":{"points":"5 4 15 12 5 20 5 4"},"child":[]},{"tag":"line","attr":{"x1":"19","y1":"5","x2":"19","y2":"19"},"child":[]}]})(props);
 }function FiSkipBack (props) {
@@ -251,8 +249,6 @@ function FiVolume2 (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M9 18V5l12-2v13"},"child":[]},{"tag":"circle","attr":{"cx":"6","cy":"18","r":"3"},"child":[]},{"tag":"circle","attr":{"cx":"18","cy":"16","r":"3"},"child":[]}]})(props);
 }function FiList (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"line","attr":{"x1":"8","y1":"6","x2":"21","y2":"6"},"child":[]},{"tag":"line","attr":{"x1":"8","y1":"12","x2":"21","y2":"12"},"child":[]},{"tag":"line","attr":{"x1":"8","y1":"18","x2":"21","y2":"18"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"6","x2":"3.01","y2":"6"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"12","x2":"3.01","y2":"12"},"child":[]},{"tag":"line","attr":{"x1":"3","y1":"18","x2":"3.01","y2":"18"},"child":[]}]})(props);
-}function FiHome (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"},"child":[]},{"tag":"polyline","attr":{"points":"9 22 9 12 15 12 15 22"},"child":[]}]})(props);
 }function FiGrid (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"rect","attr":{"x":"3","y":"3","width":"7","height":"7"},"child":[]},{"tag":"rect","attr":{"x":"14","y":"3","width":"7","height":"7"},"child":[]},{"tag":"rect","attr":{"x":"14","y":"14","width":"7","height":"7"},"child":[]},{"tag":"rect","attr":{"x":"3","y":"14","width":"7","height":"7"},"child":[]}]})(props);
 }function FiDisc (props) {
@@ -421,6 +417,18 @@ function refreshYouTubeMusicCache() {
 }
 function youtubeMusicGetHome() {
     return call("youtube_music_get_home");
+}
+function youtubeMusicGetLikeStatus(videoId) {
+    return call("youtube_music_get_like_status", videoId);
+}
+function youtubeMusicRateSong(videoId, liked) {
+    return call("youtube_music_rate_song", videoId, liked);
+}
+function youtubeMusicGetImage(url) {
+    return call("youtube_music_get_image", url);
+}
+function youtubeMusicGetPodcastArt(browseId) {
+    return call("youtube_music_get_podcast_art", browseId);
 }
 function youtubeMusicSearch(query) {
     return call("youtube_music_search", query);
@@ -946,7 +954,9 @@ var en = {
 		browse: "Browse",
 		fullScreen: "Full screen",
 		openAlbum: "Album",
-		expand: "Expand"
+		expand: "Expand",
+		like: "Like",
+		unlike: "Liked: remove like"
 	}
 };
 var it = {
@@ -1318,7 +1328,9 @@ var it = {
 		browse: "Esplora",
 		fullScreen: "Schermo intero",
 		openAlbum: "Album",
-		expand: "Espandi"
+		expand: "Espandi",
+		like: "Mi piace",
+		unlike: "Ti piace: rimuovi"
 	}
 };
 var es = {
@@ -1690,7 +1702,9 @@ var es = {
 		browse: "Explorar",
 		fullScreen: "Pantalla completa",
 		openAlbum: "Álbum",
-		expand: "Ampliar"
+		expand: "Ampliar",
+		like: "Me gusta",
+		unlike: "Te gusta: quitar"
 	}
 };
 var fr = {
@@ -2062,7 +2076,9 @@ var fr = {
 		browse: "Parcourir",
 		fullScreen: "Plein écran",
 		openAlbum: "Album",
-		expand: "Agrandir"
+		expand: "Agrandir",
+		like: "J'aime",
+		unlike: "Aimé : retirer"
 	}
 };
 var de = {
@@ -2434,7 +2450,9 @@ var de = {
 		browse: "Entdecken",
 		fullScreen: "Vollbild",
 		openAlbum: "Album",
-		expand: "Vergrößern"
+		expand: "Vergrößern",
+		like: "Gefällt mir",
+		unlike: "Gefällt dir: entfernen"
 	}
 };
 var ru = {
@@ -2806,7 +2824,9 @@ var ru = {
 		browse: "Обзор",
 		fullScreen: "Во весь экран",
 		openAlbum: "Альбом",
-		expand: "Развернуть"
+		expand: "Развернуть",
+		like: "Нравится",
+		unlike: "Нравится: убрать"
 	}
 };
 var ja = {
@@ -3178,7 +3198,9 @@ var ja = {
 		browse: "見つける",
 		fullScreen: "全画面",
 		openAlbum: "アルバム",
-		expand: "全画面"
+		expand: "全画面",
+		like: "高評価",
+		unlike: "高評価済み: 取り消す"
 	}
 };
 var ko = {
@@ -3550,7 +3572,9 @@ var ko = {
 		browse: "둘러보기",
 		fullScreen: "전체 화면",
 		openAlbum: "앨범",
-		expand: "확장"
+		expand: "확장",
+		like: "좋아요",
+		unlike: "좋아요 취소"
 	}
 };
 var zh = {
@@ -3922,7 +3946,9 @@ var zh = {
 		browse: "浏览",
 		fullScreen: "全屏",
 		openAlbum: "专辑",
-		expand: "展开"
+		expand: "展开",
+		like: "喜欢",
+		unlike: "已喜欢：取消"
 	}
 };
 var catalogs = {
@@ -4300,7 +4326,9 @@ var catalogs = {
 		browse: "Explorar",
 		fullScreen: "Tela cheia",
 		openAlbum: "Álbum",
-		expand: "Expandir"
+		expand: "Expandir",
+		like: "Curtir",
+		unlike: "Curtida: remover"
 	}
 },
 	ru: ru,
@@ -6316,6 +6344,13 @@ const CORE_ROOT_CSS = [
     // Its rows sit on the starfield too: no plate until focused (a selected choice keeps its raised fill and marker).
     `${ROOT} .npSettingsCard .DialogButton:not(.amCompact):not(.amSelected):not(:focus):not(.gpfocus){background:transparent!important}`,
     `${ROOT} .npSurroundBox{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}`,
+    // 1.4.1 (Vonn's TV review, AC5: "a big grey box" in Settings): nothing inside a settings group draws a gunmetal box of
+    // its own (the Your Music panel, its folder, cache and count tiles); they are Option B rows on the starfield, a
+    // hairline under each, and only the focused row takes the plate.
+    `${ROOT} .npSettingsCard .npLocalSettingsBox{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}`,
+    `${ROOT} .npSettingsCard :is([style*="var(--mix-surface"],.npLocalPathRow):not(.DialogButton){background:transparent!important;border-radius:0!important;box-shadow:inset 0 -1px 0 rgba(214,220,228,.08)!important}`,
+    // Cards (full-screen grids) sit on the starfield too: no plate until focused, then the short form (mixFocus.ts).
+    `${ROOT} .DialogButton.npMediaTvCard:not(:focus):not(.gpfocus){background:transparent!important}`,
     // Core's toggle on an on/off row: a pill rail, Core's toggle gunmetal with a white knob at the left when off, Core
     // crimson with the white knob at the right when on (Steam's toggles as Core skins them).
     `${ROOT} .DialogButton.amToggle:not(:disabled){opacity:1!important}`,
@@ -6602,6 +6637,9 @@ function displayTrackNames(track) {
 // the tab's column flex box centres a child across the column, so the title shrank to its text in the middle. Like
 // Core's own Quick Access header (Core's qam.ts title: a full-width block, 16 px inset each side, left), it now
 // stretches across the column and lays its two lines out at the left; in a title row it stays vertically centred.
+// 1.4.1 (AB9, Gemini 68: the title read "Awesome …" beside the Expand button): 17 px bold, the size of Core's other
+// Quick Access titles, so "Awesome Mix" and the cassette fit beside the 34 px button.
+const QAM_TITLE_FONT_PX = 17;
 const QAM_TITLE_BACK_ROOM_PX = 64;
 const QAM_TITLE_INSET_PX = 16;
 const QAM_TITLE_STYLE = {
@@ -6616,7 +6654,7 @@ const QAM_TITLE_STYLE = {
     paddingInline: QAM_TITLE_INSET_PX,
     boxSizing: "border-box",
     textAlign: "left",
-    fontSize: "22px",
+    fontSize: `${QAM_TITLE_FONT_PX}px`,
     fontWeight: "bold",
     lineHeight: 1.2,
     whiteSpace: "nowrap",
@@ -6635,7 +6673,8 @@ function qamTitleParts(pluginName, sourceLabel) {
 // Core 3.4.15 (Vonn's photo 24: "Awesome Mix  YouTube ..."): beside the title there was no room for the source's whole
 // name, so it sits on its own short line under the title (12 px at Steam's 22 px title), whole. 1.3.5: grey (Core's hint
 // grey, CORE.hint) rather than a faded copy of the title's colour, and left like the title.
-const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.55em", lineHeight: 1.15, fontWeight: 500, color: "#9AA4AE", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" };
+// 1.4.1: 0.72em of the 17 px title (12 px, Core's smallest label size).
+const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.72em", lineHeight: 1.15, fontWeight: 500, color: "#9AA4AE", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" };
 // 1.4.0 (Option B): the header is one row across the tab's column: the cassette and "Awesome Mix" (the source under it)
 // at the left, a 34 x 34 Expand icon button at the right (like Core's own Quick Access utility buttons; no "Full" text
 // box). The row never grows (Core lays the title out in the tab's column, see QAM_TITLE_STYLE); the title keeps room for
@@ -6668,7 +6707,7 @@ const QAM_EXPAND_STYLE = {
     lineHeight: 1,
 };
 // The cassette sits on the title's line, in Core crimson.
-const QAM_TITLE_ICON_STYLE = { display: "inline-block", verticalAlign: "-3px", marginRight: 8 };
+const QAM_TITLE_ICON_STYLE = { display: "inline-block", verticalAlign: "-3px", marginRight: 7 };
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";
 const RECENT_SEARCHES_MAX = 8;
@@ -6843,7 +6882,9 @@ const CORE_PARTS_CSS = [
     `.amAction{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:${uMin(12, 10)} 0 ${uMin(14, 13)};border-radius:${R.control}px;color:${CORE.hint}}`,
     `.amAction${B}{background-color:transparent!important;background-image:none!important}`,
     `.amAction.amTabActive${B}{color:${CORE.white}}`,
-    shortFocusRules(".amAction", { selected: ".amTabActive", selectedFill: CORE.gunmetalRaised }),
+    // 1.4.1 (Vonn's TV review, AC11: "two tabs light up at once"): the open tab has no plate of its own, only the short
+    // line, and Quick Access's tabs open on focus, so the focused tab is the open one: one marker on the row.
+    shortFocusRules(".amAction", { selected: ".amTabActive" }),
     // The heading under the tab bar: the open section's name in small grey caps.
     `.amSectionTitle{margin:${uMin(12, 10)} 0 ${uMin(4, 4)};font-size:${uMin(13, 12)};font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${CORE.hint}}`,
     // The control row: platinum icons on 9 px plates (the short line on focus) and the play button (9 px corners, the
@@ -6865,8 +6906,13 @@ const CORE_PARTS_CSS = [
     `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(17, 15)};min-height:${uMin(52, 44)};padding:0 ${uMin(18, 16)};box-sizing:border-box}`,
     `.amWide${B}{background-color:${CORE.gunmetalRaised}!important;background-image:none!important}`,
     shortFocusRules(".amWide"),
-    // The hero card: gunmetal, 10 px corners; art 10 px. The one card kept (a compact focal element).
+    // The hero card: gunmetal, 10 px corners; art 10 px (the full-screen Now Playing card).
     `.amHero{position:relative;box-sizing:border-box;width:100%;border-radius:${R.card}px;background:${CORE.gunmetal};display:flex;flex-direction:column}`,
+    // 1.4.1 (AC11): Quick Access's Now Playing sits straight on the starfield, no big grey card around it.
+    `.amHero.amHeroCompact{background:transparent}`,
+    // Like: the heart, platinum outline at rest, filled crimson when liked; the short line on focus (compact item).
+    `.amLike{color:${CORE.steel}}`,
+    `.amLike.amLiked{color:${CORE.crimson}}`,
     `.amArt{border-radius:${R.art}px;overflow:hidden}`,
     // Three crimson bars beside "Now playing"; they move only while music plays.
     "@keyframes amEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}",
@@ -6915,10 +6961,12 @@ const CORE_PARTS_CSS = [
     // Pills (filters, sort, recent searches, the Like-less heart's neighbours): pill-shaped, raised gunmetal when chosen
     // (one marker: the same short line), otherwise only their words until focused.
     `.amPill{display:inline-flex;align-items:center;justify-content:center;gap:${u(8)};min-height:${uMin(44, 34)};padding:0 ${uMin(20, 14)};border-radius:999px;color:${CORE.hint};font-size:${uMin(16, 13)};font-weight:600;white-space:nowrap;box-sizing:border-box}`,
-    `.amPill${B}{background-color:transparent!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(214,220,228,.14)!important}`,
+    // 1.4.1 (AC11): no outline at rest. The chosen pill is white on the raised fill with no line; only the focused pill
+    // shows the short crimson line (one marker per row).
+    `.amPill${B}{background-color:transparent!important;background-image:none!important;box-shadow:none!important}`,
     `.amPill.amSelected${B}{color:${CORE.white}}`,
-    shortFocusRules(".amPill", { selected: ".amSelected", selectedFill: CORE.gunmetalRaised }),
-    `.amPill${B}:is(:focus,.gpfocus),.amPill.amSelected${B}{box-shadow:none!important}`,
+    `.amPill.amSelected${B}:not(:focus):not(.gpfocus){background-color:${CORE.gunmetalRaised}!important}`,
+    shortFocusRules(".amPill"),
     // Hairline lists: rows straight on the starfield, a 1 px line between them.
     `.amHairList>*{box-shadow:inset 0 -1px 0 rgba(214,220,228,.08)}`,
     `.amHairList>*:last-child{box-shadow:none}`,
@@ -6993,20 +7041,74 @@ function CoreRow({ icon, label, right, chevron = true, onActivate, preferredFocu
 function PlayGlyph({ playing, size, minPx = 0 }) {
     return (SP_JSX.jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: "1em", height: "1em", style: { fontSize: minPx ? uMin(size, minPx) : u(size), display: "block" }, fill: "currentColor", children: playing ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("rect", { x: "6", y: "4.5", width: "4", height: "15", rx: "0.6" }), SP_JSX.jsx("rect", { x: "14", y: "4.5", width: "4", height: "15", rx: "0.6" })] }) : SP_JSX.jsx("path", { d: "M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.2-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z" }) }));
 }
+// 1.4.1 (AC5, podcast show art): pictures the page itself could not load are fetched once by the backend (YouTube's
+// picture hosts only, no sign-in sent) and shown as data URLs; one request per picture for the session.
+const PROXY_HOST = /^(?:https:)?\/\/(?:[^/]+\.)?(?:googleusercontent\.com|ggpht\.com|ytimg\.com)\//i;
+const proxiedImages = new Map();
+function proxiedImage(url) {
+    let request = proxiedImages.get(url);
+    if (!request) {
+        request = youtubeMusicGetImage(url).then((result) => (result?.ok ? String(result.data ?? "") : "")).catch(() => "");
+        proxiedImages.set(url, request);
+    }
+    return request;
+}
+async function firstProxied(urls) {
+    for (const url of urls.filter((entry) => PROXY_HOST.test(entry)).slice(0, 3)) {
+        const data = await proxiedImage(url);
+        if (data.startsWith("data:image/"))
+            return data;
+    }
+    return "";
+}
 /**
  * A cover picture that never shows the browser's broken-image box: the candidates are tried in order (a picture host
  * that refuses the first, for instance a resized Google URL, falls back to the next), with no referrer (Google's
- * picture hosts refuse some requests that carry Steam's), and when none loads Core's placeholder takes its place.
+ * picture hosts refuse some requests that carry Steam's). When none loads, `more` may name other pictures (a podcast
+ * show's page art), then the backend fetches the picture for the page; only when that fails too does Core's
+ * placeholder take its place.
  */
-function CoverImage({ urls, glyph, fit = "cover", lazy = false }) {
-    const list = (Array.isArray(urls) ? urls : [urls]).map((url) => String(url ?? "").trim()).filter((url, index, all) => url && all.indexOf(url) === index);
-    const signature = list.join("\n");
+function CoverImage({ urls, glyph, fit = "cover", lazy = false, more }) {
+    const base = (Array.isArray(urls) ? urls : [urls]).map((url) => String(url ?? "").trim()).filter((url, index, all) => url && all.indexOf(url) === index);
+    const signature = base.join("\n");
+    const [extra, setExtra] = SP_REACT.useState([]);
     const [index, setIndex] = SP_REACT.useState(0);
-    SP_REACT.useEffect(() => { setIndex(0); }, [signature]);
+    const [proxied, setProxied] = SP_REACT.useState("");
+    const [moreTried, setMoreTried] = SP_REACT.useState(false);
+    const [proxyTried, setProxyTried] = SP_REACT.useState(false);
+    const moreRef = SP_REACT.useRef(more);
+    moreRef.current = more;
+    SP_REACT.useEffect(() => { setIndex(0); setExtra([]); setProxied(""); setMoreTried(false); setProxyTried(false); }, [signature]);
+    const list = [...base, ...extra.filter((url) => !base.includes(url))];
+    const exhausted = index >= list.length;
+    SP_REACT.useEffect(() => {
+        if (!exhausted || proxied)
+            return;
+        let cancelled = false;
+        if (moreRef.current && !moreTried) {
+            setMoreTried(true);
+            void moreRef.current().then((found) => {
+                if (cancelled)
+                    return;
+                const fresh = (found || []).map((url) => String(url ?? "").trim()).filter((url) => url && !list.includes(url));
+                if (fresh.length)
+                    setExtra((current) => [...current, ...fresh]);
+            }).catch(() => undefined);
+        }
+        else if (!proxyTried && list.length) {
+            setProxyTried(true);
+            void firstProxied(list).then((data) => { if (!cancelled && data)
+                setProxied(data); });
+        }
+        return () => { cancelled = true; };
+    }, [exhausted, moreTried, proxyTried, proxied, signature, extra.length]);
+    const style = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" };
+    if (exhausted && proxied)
+        return SP_JSX.jsx("img", { src: proxied, alt: "", draggable: false, onError: () => setProxied(""), style: style }, "proxied");
     const url = list[index];
     if (!url)
         return SP_JSX.jsx("span", { className: "amArtPlaceholder", "aria-hidden": "true", children: glyph ?? SP_JSX.jsx(FiMusic, { size: "38%" }) });
-    return (SP_JSX.jsx("img", { src: url, alt: "", referrerPolicy: "no-referrer", loading: lazy ? "lazy" : undefined, draggable: false, onError: () => setIndex((current) => current + 1), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" } }, url));
+    return (SP_JSX.jsx("img", { src: url, alt: "", referrerPolicy: "no-referrer", loading: lazy ? "lazy" : undefined, draggable: false, onError: () => setIndex((current) => current + 1), style: style }, url));
 }
 function seekDirection(event) {
     const key = String(event?.key ?? "");
@@ -7055,8 +7157,13 @@ function Equalizer({ playing }) {
  * section's name can show under the bar, `PeerSectionTitle`). Every tab switches the view in place (Settings too: no
  * Back-only subpage). One marker per tab: the open tab's short crimson line, the focused tab's grey fill with it.
  */
-function PeerTabs({ tabs, current, onSelect, tabRef }) {
-    return (SP_JSX.jsx(DFL.Focusable, { className: "amTabs", "flow-children": "horizontal", role: "tablist", children: tabs.map((tab) => (SP_JSX.jsx(DFL.Focusable, { ref: tabRef ? ((element) => tabRef(tab.key, element)) : undefined, className: `amFocus amAction${tab.key === current ? " amTabActive" : ""}`, noFocusRing: true, role: "tab", "aria-selected": tab.key === current, "aria-label": tab.label, onActivate: () => onSelect(tab.key), onOKActionDescription: tab.label, onFocus: scrollOnFocus, children: SP_JSX.jsx("i", { "aria-hidden": "true", style: { display: "inline-flex", fontSize: uMin(24, 20), fontStyle: "normal" }, children: tab.icon }) }, tab.key))) }));
+function PeerTabs({ tabs, current, onSelect, tabRef, selectOnFocus = false }) {
+    return (SP_JSX.jsx(DFL.Focusable, { className: "amTabs", "flow-children": "horizontal", role: "tablist", children: tabs.map((tab) => (SP_JSX.jsx(DFL.Focusable, { ref: tabRef ? ((element) => tabRef(tab.key, element)) : undefined, className: `amFocus amAction${tab.key === current ? " amTabActive" : ""}`, noFocusRing: true, role: "tab", "aria-selected": tab.key === current, "aria-label": tab.label, onActivate: () => onSelect(tab.key), onOKActionDescription: tab.label, onFocus: (event) => {
+                scrollOnFocus(event);
+                // 1.4.1 (AC11): Quick Access's tabs open when focus reaches them; A is not needed.
+                if (selectOnFocus && tab.key !== current)
+                    onSelect(tab.key);
+            }, children: SP_JSX.jsx("i", { "aria-hidden": "true", style: { display: "inline-flex", fontSize: uMin(24, 20), fontStyle: "normal" }, children: tab.icon }) }, tab.key))) }));
 }
 /**
  * The full-screen pages' top tabs (1.4.0): uppercase words, no L1 / R1 glyphs beside them (L1 / R1 still cycle them).
@@ -7066,12 +7173,25 @@ function TextTabs({ tabs, current, onSelect, tabRef }) {
     return (SP_JSX.jsx(DFL.Focusable, { className: "amTextTabs", "flow-children": "horizontal", role: "tablist", children: tabs.map((tab) => (SP_JSX.jsx(DFL.Focusable, { ref: tabRef ? ((element) => tabRef(tab.key, element)) : undefined, className: `amFocus amTextTab${tab.key === current ? " amTabActive" : ""}`, noFocusRing: true, role: "tab", "aria-selected": tab.key === current, onActivate: () => onSelect(tab.key), onOKActionDescription: tab.label, children: tab.label }, tab.key))) }));
 }
 /** Awesome Mix's mark: a cassette, drawn as a crisp vector (Core crimson by default). */
+// 1.4.1 (Vonn's TV review, AC5: the cassette drew about 280 px tall over the tabs): the size is set through CSS, never
+// through the SVG width / height attributes, which do not take calc() (the board-unit sizes are calc()), so the mark fell
+// back to its default size. Clamped to 18-24 px whatever size is asked.
 function CassetteIcon({ size = "1em", color = CORE.crimson, style }) {
-    return (SP_JSX.jsxs("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: size, height: size, style: { display: "block", flex: "none", ...style }, fill: "none", stroke: color, strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", children: [SP_JSX.jsx("rect", { x: "2.5", y: "5", width: "19", height: "14", rx: "2.2" }), SP_JSX.jsx("circle", { cx: "8.3", cy: "11", r: "2" }), SP_JSX.jsx("circle", { cx: "15.7", cy: "11", r: "2" }), SP_JSX.jsx("path", { d: "M10.3 11h3.4" }), SP_JSX.jsx("path", { d: "M6.5 19l1.6-3.2h7.8l1.6 3.2" })] }));
+    const box = `clamp(18px, ${size}, 24px)`;
+    return (SP_JSX.jsxs("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", style: { display: "block", flex: "none", width: box, height: box, minWidth: 18, maxWidth: 24, ...style }, fill: "none", stroke: color, strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", children: [SP_JSX.jsx("rect", { x: "2.5", y: "5", width: "19", height: "14", rx: "2.2" }), SP_JSX.jsx("circle", { cx: "8.3", cy: "11", r: "2" }), SP_JSX.jsx("circle", { cx: "15.7", cy: "11", r: "2" }), SP_JSX.jsx("path", { d: "M10.3 11h3.4" }), SP_JSX.jsx("path", { d: "M6.5 19l1.6-3.2h7.8l1.6 3.2" })] }));
 }
 /** Expand (open full screen): four corner arrows, a crisp vector. */
 function ExpandGlyph({ size = "1em" }) {
     return (SP_JSX.jsxs("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: size, height: size, style: { display: "block", flex: "none" }, fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [SP_JSX.jsx("path", { d: "M14.5 4H20v5.5" }), SP_JSX.jsx("path", { d: "M20 4l-6.2 6.2" }), SP_JSX.jsx("path", { d: "M9.5 20H4v-5.5" }), SP_JSX.jsx("path", { d: "M4 20l6.2-6.2" })] }));
+}
+/** The Like heart: an outline at rest, filled when liked. */
+function HeartGlyph({ filled }) {
+    return (SP_JSX.jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", style: { display: "block", flex: "none", width: "1em", height: "1em" }, fill: filled ? "currentColor" : "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: SP_JSX.jsx("path", { d: "M12 20.3l-1.2-1.1C6.4 15.2 3.5 12.6 3.5 9.3 3.5 6.7 5.5 4.7 8.1 4.7c1.5 0 2.9.7 3.9 1.8 1-1.1 2.4-1.8 3.9-1.8 2.6 0 4.6 2 4.6 4.6 0 3.3-2.9 5.9-7.3 9.9L12 20.3z" }) }));
+}
+/** Like (1.4.1, ytmusicapi's rate_song): a compact icon button; filled crimson when the song is liked. */
+function LikeButton({ like, size = 22, minPx = 18 }) {
+    const label = like.liked && like.labelLiked ? like.labelLiked : like.label;
+    return (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amIcon amLike${like.liked ? " amLiked" : ""}`, noFocusRing: true, role: "button", "aria-label": label, "aria-pressed": like.liked, onActivate: like.onToggle, onOKActionDescription: label, onFocus: scrollOnFocus, children: SP_JSX.jsx("span", { style: { display: "inline-flex", fontSize: uMin(size, minPx) }, children: SP_JSX.jsx(HeartGlyph, { filled: like.liked }) }) }));
 }
 /**
  * The persistent mini player of the full-screen pages (1.4.0): the crimson progress line along its top edge, the cover
@@ -7083,7 +7203,7 @@ function MiniPlayer(props) {
     const button = (key, glyph, label, onActivate, enabled) => (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amIcon${enabled ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": label, "aria-disabled": !enabled, onActivate: () => { if (enabled)
             onActivate(); }, onOKActionDescription: label, children: glyph }, key));
     const art = (SP_JSX.jsx("div", { className: "amArt", style: { position: "relative", width: "100%", height: "100%", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)" }, children: SP_JSX.jsx(CoverImage, { urls: [props.cover], glyph: SP_JSX.jsx(FiMusic, { size: "40%" }) }) }));
-    return (SP_JSX.jsxs(DFL.Focusable, { className: "amMini", "flow-children": "horizontal", children: [SP_JSX.jsx("div", { className: "amMiniLine", "aria-hidden": "true", children: total > 0 ? SP_JSX.jsx(SmoothProgressFill, { position: props.position, duration: total, playing: props.playing, sampledAt: props.sampledAt, rate: props.rate ?? 1, style: { height: "100%", background: CORE.crimson } }) : null }), props.onCover ? (SP_JSX.jsx(DFL.Focusable, { className: "amFocus amTile amMiniCover", noFocusRing: true, role: "button", "aria-label": props.labels.cover, onActivate: props.onCover, onOKActionDescription: props.labels.cover, children: art })) : SP_JSX.jsx("div", { className: "amMiniCover", children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: u(4) }, children: [SP_JSX.jsx("div", { className: "amOneLine", style: { fontSize: uMin(19, 15), fontWeight: 650, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { fontSize: uMin(15, 13), color: CORE.hint }, children: props.subtitle || " " })] }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(10), flex: "none" }, children: [button("previous", SP_JSX.jsx(FiSkipBack, { size: "1em", style: { fontSize: uMin(24, 20) } }), props.labels.previous, props.onPrevious, props.canPrevious), SP_JSX.jsx(DFL.Focusable, { ref: props.playRef, className: `amFocus amPlay${props.canPlay ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": props.labels.playPause, onActivate: () => { if (props.canPlay)
+    return (SP_JSX.jsxs(DFL.Focusable, { className: "amMini", "flow-children": "horizontal", children: [SP_JSX.jsx("div", { className: "amMiniLine", "aria-hidden": "true", children: total > 0 ? SP_JSX.jsx(SmoothProgressFill, { position: props.position, duration: total, playing: props.playing, sampledAt: props.sampledAt, rate: props.rate ?? 1, style: { height: "100%", background: CORE.crimson } }) : null }), props.onCover ? (SP_JSX.jsx(DFL.Focusable, { className: "amFocus amTile amMiniCover", noFocusRing: true, role: "button", "aria-label": props.labels.cover, onActivate: props.onCover, onOKActionDescription: props.labels.cover, children: art })) : SP_JSX.jsx("div", { className: "amMiniCover", children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: u(4) }, children: [SP_JSX.jsx("div", { className: "amOneLine", style: { fontSize: uMin(19, 15), fontWeight: 650, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { fontSize: uMin(15, 13), color: CORE.hint }, children: props.subtitle || " " })] }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(10), flex: "none" }, children: [props.like ? SP_JSX.jsx(LikeButton, { like: props.like, size: 24, minPx: 20 }) : null, button("previous", SP_JSX.jsx(FiSkipBack, { size: "1em", style: { fontSize: uMin(24, 20) } }), props.labels.previous, props.onPrevious, props.canPrevious), SP_JSX.jsx(DFL.Focusable, { ref: props.playRef, className: `amFocus amPlay${props.canPlay ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": props.labels.playPause, onActivate: () => { if (props.canPlay)
                             props.onPlayPause(); }, onOKActionDescription: props.labels.playPause, style: { width: uMin(60, 44), height: uMin(60, 44) }, children: SP_JSX.jsx(PlayGlyph, { playing: props.playing, size: 26, minPx: 20 }) }), button("next", SP_JSX.jsx(FiSkipForward, { size: "1em", style: { fontSize: uMin(24, 20) } }), props.labels.next, props.onNext, props.canNext), button("expand", SP_JSX.jsx("span", { style: { display: "inline-flex", fontSize: uMin(22, 19) }, children: SP_JSX.jsx(ExpandGlyph, {}) }), props.labels.expand, props.onExpand, true)] })] }));
 }
 /** The open section's name under the icon-only tab bar, in small grey caps. */
@@ -7100,8 +7220,8 @@ function ControlRow(props) {
     const repeatOn = !["", "None", "Off"].includes(props.repeatMode || "Off");
     const icon = (key, glyph, onActivate, enabled, extra = "", label) => (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amIcon${extra}${enabled ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": label, "aria-disabled": !enabled, onActivate: () => { if (enabled)
             onActivate(); }, onFocus: scrollOnFocus, children: glyph }, key));
-    return (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", onButtonDown: props.onButtonDown, style: { display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }, children: [icon("shuffle", SP_JSX.jsx(FiShuffle, { size: "1em", style: { fontSize: uMin(iconSize, 20) } }), props.onShuffle, props.canShuffle !== false, props.shuffleActive ? " amIconOn" : " amIconDim", labels.shuffle), icon("previous", SP_JSX.jsx(FiSkipBack, { size: "1em", style: { fontSize: uMin(iconSize + 4, 22) } }), props.onPrevious, props.canPrevious, "", labels.previous), SP_JSX.jsx(DFL.Focusable, { ref: props.playRef, className: `amFocus amPlay${props.canPlay ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": labels.playPause, onActivate: () => { if (props.canPlay)
-                    props.onPlayPause(); }, onFocus: scrollOnFocus, style: { width: uMin(playSize, 44), height: uMin(playSize, 44) }, children: SP_JSX.jsx(PlayGlyph, { playing: props.playing, size: playSize * 0.42, minPx: 20 }) }), icon("next", SP_JSX.jsx(FiSkipForward, { size: "1em", style: { fontSize: uMin(iconSize + 4, 22) } }), props.onNext, props.canNext, "", labels.next), icon("repeat", (SP_JSX.jsxs("span", { style: { position: "relative", display: "inline-flex" }, children: [SP_JSX.jsx(FiRepeat, { size: "1em", style: { fontSize: uMin(iconSize, 20) } }), repeatOne(props.repeatMode) ? SP_JSX.jsx("b", { style: { position: "absolute", right: `${u(-7)}`, bottom: `${u(-7)}`, fontSize: uMin(11, 10), lineHeight: 1 }, children: "1" }) : null] })), props.onRepeat, props.canRepeat !== false, repeatOn ? " amIconOn" : " amIconDim", labels.repeat)] }));
+    return (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", onButtonDown: props.onButtonDown, style: { display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }, children: [props.like ? SP_JSX.jsx(LikeButton, { like: props.like, size: iconSize, minPx: 20 }) : null, icon("shuffle", SP_JSX.jsx(FiShuffle, { size: "1em", style: { fontSize: uMin(iconSize, 20) } }), props.onShuffle, props.canShuffle !== false, props.shuffleActive ? " amIconOn" : " amIconDim", labels.shuffle), icon("previous", SP_JSX.jsx(FiSkipBack, { size: "1em", style: { fontSize: uMin(iconSize + 4, 22) } }), props.onPrevious, props.canPrevious, "", labels.previous), SP_JSX.jsx(DFL.Focusable, { ref: props.playRef, className: `amFocus amPlay${props.canPlay ? "" : " amIconOff"}`, noFocusRing: true, role: "button", "aria-label": labels.playPause, onActivate: () => { if (props.canPlay)
+                    props.onPlayPause(); }, onFocus: scrollOnFocus, style: { width: uMin(playSize, 44), height: uMin(playSize, 44) }, children: SP_JSX.jsx(PlayGlyph, { playing: props.playing, size: playSize * 0.42, minPx: 20 }) }), icon("next", SP_JSX.jsx(FiSkipForward, { size: "1em", style: { fontSize: uMin(iconSize + 4, 22) } }), props.onNext, props.canNext, "", labels.next), icon("repeat", (SP_JSX.jsxs("span", { style: { position: "relative", display: "inline-flex" }, children: [SP_JSX.jsx(FiRepeat, { size: "1em", style: { fontSize: uMin(iconSize, 20) } }), repeatOne(props.repeatMode) ? SP_JSX.jsx("b", { style: { position: "absolute", right: `${u(-7)}`, bottom: `${u(-7)}`, fontSize: uMin(11, 10), lineHeight: 1 }, children: "1" }) : null] })), props.onRepeat, props.canRepeat !== false, repeatOn ? " amIconOn" : " amIconDim", labels.repeat), props.like ? SP_JSX.jsx("span", { "aria-hidden": "true", className: "amIcon", style: { visibility: "hidden" }, children: SP_JSX.jsx("span", { style: { display: "inline-flex", fontSize: uMin(iconSize, 20) }, children: SP_JSX.jsx(HeartGlyph, { filled: false }) }) }) : null] }));
 }
 /**
  * The Music volume slider (Core's: crimson fill, platinum knob). Focusable: left / right step it (the row takes those two
@@ -7145,9 +7265,9 @@ function NowPlayingHero(props) {
     if (props.layout === "compact") {
         // The compact hero (Option B Quick Access): the thumb at the left, "Now playing", the title and the artist beside it,
         // then the scrubber, the five transport buttons and the speaker slider.
-        return (SP_JSX.jsxs(DFL.Focusable, { ref: props.heroRef, className: "amHero amHeroCompact", "flow-children": "vertical", onButtonDown: props.onButtonDown, style: { padding: u(padding), gap: u(12), minHeight: props.minHeight }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(18), minWidth: 0 }, children: [SP_JSX.jsx("div", { style: { flex: "none" }, children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [label, SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(6), fontSize: uMin(titleSize, 15), fontWeight: 650, lineHeight: 1.22, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(4), fontSize: uMin(titleSize * 0.72, 13), color: CORE.hint }, children: props.subtitle || "\u00a0" })] })] }), transport, props.children] }));
+        return (SP_JSX.jsxs(DFL.Focusable, { ref: props.heroRef, className: "amHero amHeroCompact", "flow-children": "vertical", onButtonDown: props.onButtonDown, style: { padding: u(padding), gap: u(12), minHeight: props.minHeight }, children: [SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", alignItems: "center", gap: u(18), minWidth: 0 }, children: [SP_JSX.jsx("div", { style: { flex: "none" }, children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [label, SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(6), fontSize: uMin(titleSize, 15), fontWeight: 650, lineHeight: 1.22, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(4), fontSize: uMin(titleSize * 0.72, 13), color: CORE.hint }, children: props.subtitle || "\u00a0" })] }), props.like ? SP_JSX.jsx("div", { style: { flex: "none" }, children: SP_JSX.jsx(LikeButton, { like: props.like, size: 24, minPx: 20 }) }) : null] }), transport, props.children] }));
     }
-    return (SP_JSX.jsxs(DFL.Focusable, { ref: props.heroRef, className: "amHero", "flow-children": "vertical", onButtonDown: props.onButtonDown, style: { padding: u(padding), gap: u(14), minHeight: props.minHeight }, children: [SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center" }, children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, textAlign: "center" }, children: [SP_JSX.jsxs("div", { style: { display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(13, 12), fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: CORE.crimsonText }, children: [SP_JSX.jsx(Equalizer, { playing: props.playing }), SP_JSX.jsx("span", { children: props.label })] }), SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(8), fontSize: uMin(titleSize, 17), fontWeight: 650, lineHeight: 1.22, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(4), fontSize: uMin(titleSize * 0.7, 14), color: CORE.hint }, children: props.subtitle || "\u00a0" })] }), SP_JSX.jsxs("div", { style: { marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }, children: [SP_JSX.jsx(ThinProgress, { ...props.progress }), SP_JSX.jsx(ControlRow, { ...props.controls }), SP_JSX.jsx(SlimVolume, { ...props.volume })] }), props.children] }));
+    return (SP_JSX.jsxs(DFL.Focusable, { ref: props.heroRef, className: "amHero", "flow-children": "vertical", onButtonDown: props.onButtonDown, style: { padding: u(padding), gap: u(14), minHeight: props.minHeight }, children: [SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center" }, children: art }), SP_JSX.jsxs("div", { style: { minWidth: 0, textAlign: "center" }, children: [SP_JSX.jsxs("div", { style: { display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(13, 12), fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: CORE.crimsonText }, children: [SP_JSX.jsx(Equalizer, { playing: props.playing }), SP_JSX.jsx("span", { children: props.label })] }), SP_JSX.jsx("div", { className: "amTwoLines", style: { marginTop: u(8), fontSize: uMin(titleSize, 17), fontWeight: 650, lineHeight: 1.22, color: CORE.white }, children: props.title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(4), fontSize: uMin(titleSize * 0.7, 14), color: CORE.hint }, children: props.subtitle || "\u00a0" })] }), SP_JSX.jsxs("div", { style: { marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }, children: [SP_JSX.jsx(ThinProgress, { ...props.progress }), SP_JSX.jsx(ControlRow, { ...props.controls, like: props.controls.like ?? props.like }), SP_JSX.jsx(SlimVolume, { ...props.volume })] }), props.children] }));
 }
 /** The sign-in message: plain words and one button that starts the sign-in. */
 function SignInNotice({ state, expiredText, signedOutText, buttonText, onSignIn, busyText, busy }) {
@@ -7528,7 +7648,7 @@ const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
 // field (Core's row form when focused: the grey plate and the 3 px crimson bar at its left).
 const LOCAL_PAGE_CSS = [
     `.npLocalTop{position:absolute;top:0;left:0;right:0;height:${u(132)};z-index:200;display:flex;align-items:center;gap:${u(28)};padding:0 ${u(96)};box-sizing:border-box}`,
-    `.npLocalBrand{display:flex;align-items:center;gap:${u(12)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+    `.npLocalBrand{flex:none;margin-right:${u(24)};display:flex;align-items:center;gap:${u(12)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
     `.npLocalSearchBox{flex:1 1 ${u(420)};min-width:${u(320)};max-width:${u(640)}}`,
     `.npLocalSearchBox input:not([type=range]){width:100%!important}`,
     `.npLocalBig${MIX_BOOST}${MIX_BOOST} .npLocalSearchBox input:not([type=range]):focus{${focusCssText("row", { important: true })}}`,
@@ -8040,7 +8160,7 @@ function LocalMusicSettingsPanel({ selectedService: _selectedService }) {
         .npLocalSettingsPanel button.npLocalRemoveFolderButton>span{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
         .npLocalSettingsPanel button.npLocalRemoveFolderButton svg{margin:0!important}
         ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.28),0 0 18px rgba(224,49,74,.15))!important}`}
-      ` }), SP_JSX.jsx("div", { style: { marginTop: 14, padding: "0 4px", fontSize: "max(12px, .72em)", fontWeight: 700, opacity: .64 }, children: t.yourMusic }), SP_JSX.jsxs("div", { style: { marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .74 }, children: t.settingsDescription }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "max(12px, .66em)", lineHeight: 1.38, opacity: .54 }, children: t.formats }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, padding: 0 }, disabled: busy, onClick: () => void chooseFolder(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaMusic, {}), " ", t.chooseFolder] }) }), SP_JSX.jsxs("div", { style: { marginTop: 10 }, children: [settings.folders.length ? settings.folders.map((folder) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: folder }), SP_JSX.jsx(DFL.DialogButton, { className: "amCompact npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFolder(folder), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, folder))) : SP_JSX.jsx("div", { style: { fontSize: "max(12px, .68em)", opacity: .55, padding: "6px 2px" }, children: t.noFolders }), (settings.files || []).map((path) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsxs("div", { style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: [SP_JSX.jsx(FaFileAudio, { style: { marginRight: 7 } }), path] }), SP_JSX.jsx(DFL.DialogButton, { className: "amCompact npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFile(path), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, path)))] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 5, padding: 0 }, disabled: busy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void scan(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaSyncAlt, { className: busy ? "npLocalSpin" : "" }), " ", busy ? t.scanning : t.scan] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void createCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaCompactDisc, { className: cacheBusy ? "npLocalSpin" : "" }), " ", cacheBusy ? t.cacheBuilding : t.createCache] }) }), (cacheBusy || ["complete", "cleared", "manual_cleared", "error"].includes(cacheProgress.phase)) ? (SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", overflow: "hidden" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)", lineHeight: 1.3 }, children: [SP_JSX.jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .76 }, children: cacheProgressLabel }), cacheProgress.total > 0 ? SP_JSX.jsxs("span", { style: { flex: "0 0 auto", opacity: .5 }, children: [cacheProgress.completed, "/", cacheProgress.total] }) : null] }), SP_JSX.jsx("div", { style: { height: 3, marginTop: 6, borderRadius: 999, background: "var(--mix-track, rgba(255,255,255,.10))", overflow: "hidden" }, children: SP_JSX.jsx("div", { style: { width: cacheProgress.total > 0 ? `${cacheProgressPercent}%` : "32%", height: "100%", borderRadius: 999, background: themed ? THEME_ACCENT : LOCAL_ACCENT, transition: "width 180ms ease" } }) })] })) : null, SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy, onClick: () => void clearCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing" ? t.cacheClearing : t.clearCache] }) }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "flex", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.cacheSize }), SP_JSX.jsxs("strong", { children: [cacheSizeLabel, " MB"] })] }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.manualBackgrounds }), SP_JSX.jsxs("strong", { children: [manualBackgroundSizeLabel, " MB"] })] }), SP_JSX.jsx("div", { style: { marginTop: 5, fontSize: "max(12px, .63em)", lineHeight: 1.35, opacity: .5 }, children: t.manualBackgroundsDescription })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", minHeight: 42, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || Number(settings.manualBackgroundFiles || 0) <= 0, onClick: () => void clearManualBackgrounds(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", lineHeight: 1.18, textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing_manual" ? t.manualBackgroundsRemoving : t.removeManualBackgrounds] }) }), SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 10, fontSize: "max(12px, .67em)" }, children: [[t.tracksCount, stats.tracks], [t.albumsCount, stats.albums], [t.artistsCount, stats.artists]].map(([label, value]) => (SP_JSX.jsxs("div", { style: { padding: "7px 8px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", display: "flex", justifyContent: "space-between", gap: 6 }, children: [SP_JSX.jsx("span", { style: { opacity: .62 }, children: label }), SP_JSX.jsx("strong", { children: value })] }, String(label)))) })] })] }));
+      ` }), SP_JSX.jsx("div", { style: { marginTop: 14, padding: "0 4px", fontSize: "max(12px, .72em)", fontWeight: 700, opacity: .64 }, children: t.yourMusic }), SP_JSX.jsxs("div", { className: "npLocalSettingsBox", style: { marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .74 }, children: t.settingsDescription }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "max(12px, .66em)", lineHeight: 1.38, opacity: .54 }, children: t.formats }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, padding: 0 }, disabled: busy, onClick: () => void chooseFolder(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaMusic, {}), " ", t.chooseFolder] }) }), SP_JSX.jsxs("div", { style: { marginTop: 10 }, children: [settings.folders.length ? settings.folders.map((folder) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsx("div", { className: "npLocalPathRow", style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: folder }), SP_JSX.jsx(DFL.DialogButton, { className: "amCompact npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFolder(folder), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, folder))) : SP_JSX.jsx("div", { style: { fontSize: "max(12px, .68em)", opacity: .55, padding: "6px 2px" }, children: t.noFolders }), (settings.files || []).map((path) => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: 6, marginBottom: 6 }, children: [SP_JSX.jsxs("div", { className: "npLocalPathRow", style: { flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: [SP_JSX.jsx(FaFileAudio, { style: { marginRight: 7 } }), path] }), SP_JSX.jsx(DFL.DialogButton, { className: "amCompact npLocalRemoveFolderButton", style: { width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }, disabled: busy, onClick: () => void removeFile(path), "aria-label": t.remove, children: SP_JSX.jsx("span", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: SP_JSX.jsx(FaTimes, {}) }) })] }, path)))] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 5, padding: 0 }, disabled: busy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void scan(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaSyncAlt, { className: busy ? "npLocalSpin" : "" }), " ", busy ? t.scanning : t.scan] }) }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || (!settings.folders.length && !(settings.files || []).length), onClick: () => void createCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaCompactDisc, { className: cacheBusy ? "npLocalSpin" : "" }), " ", cacheBusy ? t.cacheBuilding : t.createCache] }) }), (cacheBusy || ["complete", "cleared", "manual_cleared", "error"].includes(cacheProgress.phase)) ? (SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", overflow: "hidden" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)", lineHeight: 1.3 }, children: [SP_JSX.jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .76 }, children: cacheProgressLabel }), cacheProgress.total > 0 ? SP_JSX.jsxs("span", { style: { flex: "0 0 auto", opacity: .5 }, children: [cacheProgress.completed, "/", cacheProgress.total] }) : null] }), SP_JSX.jsx("div", { style: { height: 3, marginTop: 6, borderRadius: 999, background: "var(--mix-track, rgba(255,255,255,.10))", overflow: "hidden" }, children: SP_JSX.jsx("div", { style: { width: cacheProgress.total > 0 ? `${cacheProgressPercent}%` : "32%", height: "100%", borderRadius: 999, background: themed ? THEME_ACCENT : LOCAL_ACCENT, transition: "width 180ms ease" } }) })] })) : null, SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", height: 38, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy, onClick: () => void clearCache(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing" ? t.cacheClearing : t.clearCache] }) }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "7px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))", display: "flex", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.cacheSize }), SP_JSX.jsxs("strong", { children: [cacheSizeLabel, " MB"] })] }), SP_JSX.jsxs("div", { style: { marginTop: 7, padding: "8px 9px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.035))" }, children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: "max(12px, .66em)" }, children: [SP_JSX.jsx("span", { style: { opacity: .58 }, children: t.manualBackgrounds }), SP_JSX.jsxs("strong", { children: [manualBackgroundSizeLabel, " MB"] })] }), SP_JSX.jsx("div", { style: { marginTop: 5, fontSize: "max(12px, .63em)", lineHeight: 1.35, opacity: .5 }, children: t.manualBackgroundsDescription })] }), SP_JSX.jsx(DFL.DialogButton, { className: "npLocalSettingsButton", style: { width: "100%", minWidth: "100%", minHeight: 42, marginTop: 6, padding: 0 }, disabled: busy || cacheBusy || Number(settings.manualBackgroundFiles || 0) <= 0, onClick: () => void clearManualBackgrounds(), children: SP_JSX.jsxs("span", { style: { width: "100%", display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-start", padding: "0 10px", boxSizing: "border-box", fontSize: ".82em", lineHeight: 1.18, textAlign: "left" }, children: [SP_JSX.jsx(FaTimes, {}), " ", cacheProgress.phase === "clearing_manual" ? t.manualBackgroundsRemoving : t.removeManualBackgrounds] }) }), SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 10, fontSize: "max(12px, .67em)" }, children: [[t.tracksCount, stats.tracks], [t.albumsCount, stats.albums], [t.artistsCount, stats.artists]].map(([label, value]) => (SP_JSX.jsxs("div", { style: { padding: "7px 8px", borderRadius: 7, background: "var(--mix-surface, rgba(255,255,255,.045))", display: "flex", justifyContent: "space-between", gap: 6 }, children: [SP_JSX.jsx("span", { style: { opacity: .62 }, children: label }), SP_JSX.jsx("strong", { children: value })] }, String(label)))) })] })] }));
 }
 const qamButton = { width: "100%", minWidth: "100%", height: 38, minHeight: 38, padding: 0 };
 function LocalTrackRow({ track, onActivate }) {
@@ -8607,7 +8727,7 @@ function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, render
       ` }), backgroundCover ? SP_JSX.jsx("div", { className: "npCoreNoGlow", "aria-hidden": "true", style: { position: "absolute", inset: "-28%", background: `url(${backgroundCover}) center/cover`, filter: "blur(130px) saturate(1.42)", opacity: detail?.kind === "album" ? .46 : .34, zIndex: 0 } }) : null, SP_JSX.jsx("div", { className: "npCoreNoGlow", "aria-hidden": "true", style: { position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none", background: detail?.kind === "artist" ? "#000" : "linear-gradient(180deg,rgba(9,8,6,.30),#090806 86%)" } }), SP_JSX.jsxs(DFL.Focusable, { className: "npLocalPage", "flow-children": "vertical", style: { position: "absolute", inset: 0, zIndex: 10, ["--amu"]: "calc(100vw / 1920)" }, children: [!detail ? SP_JSX.jsxs(DFL.Focusable, { className: "npLocalCustomTabs npLocalTop", "flow-children": "horizontal", onButtonDown: (event) => { if (event?.detail?.button === DFL.GamepadButton.DIR_UP) {
                             event?.preventDefault?.();
                             event?.stopPropagation?.();
-                        } }, children: [SP_JSX.jsxs("div", { className: "npLocalBrand", children: [SP_JSX.jsx(CassetteIcon, { size: u(28) }), SP_JSX.jsx("span", { children: t.yourMusic })] }), SP_JSX.jsx(TextTabs, { tabs: pageTabs, current: tab, onSelect: (key) => switchRootTab(key), tabRef: (key, element) => { tabRefs.current[key] = element; } })] }) : null, SP_JSX.jsx("main", { className: "npLocalTvScroll", style: { padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }, children: SP_JSX.jsx("div", { className: "npLocalTabContent", style: { position: "relative", zIndex: 1 }, children: detail ? renderDetail() : activeTabContent }) }), miniPlayer()] })] }));
+                        } }, children: [SP_JSX.jsxs("div", { className: "npLocalBrand", children: [SP_JSX.jsx(CassetteIcon, { size: u(22) }), SP_JSX.jsx("span", { children: t.yourMusic })] }), SP_JSX.jsx(TextTabs, { tabs: pageTabs, current: tab, onSelect: (key) => switchRootTab(key), tabRef: (key, element) => { tabRefs.current[key] = element; } })] }) : null, SP_JSX.jsx("main", { className: "npLocalTvScroll", style: { padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }, children: SP_JSX.jsx("div", { className: "npLocalTabContent", style: { position: "relative", zIndex: 1 }, children: detail ? renderDetail() : activeTabContent }) }), miniPlayer()] })] }));
 }
 
 // Pure helpers for the self-update panel (kept free of imports so tests can load it).
@@ -8637,7 +8757,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.4.0";
+var version = "1.4.1";
 var packageInfo = {
 	version: version};
 
@@ -9026,12 +9146,24 @@ function formatTrackDuration(value) {
     const seconds = totalSeconds % 60;
     return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
+/**
+ * 1.4.1 (AC5, podcast show art): when a podcast show's library pictures do not load, its own page's pictures are
+ * asked for once (the backend keeps them a day). Undefined for anything that is not a show.
+ */
+function podcastArtLoader(item) {
+    const show = String(item?.id ?? item?.browseId ?? "").replace(/^VL/, "");
+    if (!show.startsWith("MPSP"))
+        return undefined;
+    return () => youtubeMusicGetPodcastArt(show)
+        .then((result) => (result?.ok ? imageCandidates({ images: result.data?.images ?? [] }) : []))
+        .catch(() => []);
+}
 function releaseYear(item) {
     const value = String(item?.release_date ?? "").trim();
     const match = value.match(/^\d{4}/);
     return match?.[0] ?? "";
 }
-function MediaArtwork({ url, size = 42, round = false }) {
+function MediaArtwork({ url, urls, more, size = 42, round = false }) {
     const radius = round ? "50%" : "6px";
     return (SP_JSX.jsx("div", { style: {
             width: `${size}px`,
@@ -9045,7 +9177,7 @@ function MediaArtwork({ url, size = 42, round = false }) {
             position: "relative",
             background: "var(--mix-surface, rgba(255,255,255,0.08))",
             color: "rgba(255,255,255,0.42)",
-        }, children: SP_JSX.jsx(CoverImage, { urls: [url], glyph: SP_JSX.jsx(FaMusic, { size: Math.max(14, Math.round(size * 0.38)) }) }) }));
+        }, children: SP_JSX.jsx(CoverImage, { urls: urls?.length ? urls : [url], more: more, glyph: SP_JSX.jsx(FaMusic, { size: Math.max(14, Math.round(size * 0.38)) }) }) }));
 }
 function MediaRow({ item, subtitle, onActivate, leadingImage, roundImage, sideAction, buttonRef, preferredFocus, onFocus, progress, }) {
     const t = getTranslations("youtubeMusic");
@@ -9074,7 +9206,7 @@ function MediaRow({ item, subtitle, onActivate, leadingImage, roundImage, sideAc
                     // Room on the left for Core's focus bar (6 px in, 3 px wide).
                     padding: "5px 8px 5px 14px",
                     textAlign: "left",
-                }, children: [SP_JSX.jsx(MediaArtwork, { url: leadingImage ?? imageUrl$1(item), size: 42, round: roundImage }), SP_JSX.jsxs("span", { style: { minWidth: 0, flex: 1 }, children: [SP_JSX.jsx("strong", { style: {
+                }, children: [SP_JSX.jsx(MediaArtwork, { url: leadingImage ?? imageUrl$1(item), urls: leadingImage ? undefined : imageCandidates(item), more: leadingImage ? undefined : podcastArtLoader(item), size: 42, round: roundImage }), SP_JSX.jsxs("span", { style: { minWidth: 0, flex: 1 }, children: [SP_JSX.jsx("strong", { style: {
                                     display: "block",
                                     overflow: "hidden",
                                     textOverflow: "ellipsis",
@@ -9126,7 +9258,7 @@ function MediaTvCard({ item, onActivate, round = false, preferredFocus = false, 
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                    }, children: [SP_JSX.jsx(CoverImage, { urls: imageCandidates(item), glyph: SP_JSX.jsx(FaMusic, { size: "30%" }) }), badge ? SP_JSX.jsx("span", { className: "npMediaTvBadge", style: { position: "absolute", right: "8px", bottom: "10px", padding: "2px 7px", borderRadius: "6px", background: "rgba(0,0,0,.78)", color: "#D6DCE4", fontSize: "13px", fontWeight: 650, fontVariantNumeric: "tabular-nums" }, children: badge }) : null, progress && progress > 0 ? SP_JSX.jsx("span", { className: "npMediaTvProgress", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }, children: SP_JSX.jsx("span", { style: { display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" } }) }) : null] }), SP_JSX.jsx("strong", { style: { marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }, children: title }), SP_JSX.jsx("span", { style: { marginTop: "5px", fontSize: "13px", opacity: 0.58, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: subtitle })] }) }));
+                    }, children: [SP_JSX.jsx(CoverImage, { urls: imageCandidates(item), more: podcastArtLoader(item), glyph: SP_JSX.jsx(FaMusic, { size: "30%" }) }), badge ? SP_JSX.jsx("span", { className: "npMediaTvBadge", style: { position: "absolute", right: "8px", bottom: "10px", padding: "2px 7px", borderRadius: "6px", background: "rgba(0,0,0,.78)", color: "#D6DCE4", fontSize: "13px", fontWeight: 650, fontVariantNumeric: "tabular-nums" }, children: badge }) : null, progress && progress > 0 ? SP_JSX.jsx("span", { className: "npMediaTvProgress", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }, children: SP_JSX.jsx("span", { style: { display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" } }) }) : null] }), SP_JSX.jsx("strong", { style: { marginTop: "12px", fontSize: "16px", lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 650 }, children: title }), SP_JSX.jsx("span", { style: { marginTop: "5px", fontSize: "13px", opacity: 0.58, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: subtitle })] }) }));
 }
 function MediaTvTrack({ track, index, onActivate, preferredFocus = false, buttonRef, showArtwork = true, onFocus, status, progress, badge, }) {
     const normalized = normalizeTrack(track);
@@ -9150,6 +9282,84 @@ const TRACK_ROW_CSS = [
     ".npTrackArtist{opacity:.6;font-size:14px}",
     ".npTrackEnd{flex:none;display:inline-flex!important;align-items:center!important;gap:14px;opacity:.62;font-size:13px;white-space:nowrap}",
 ].join("\n");
+
+// Like (1.4.1): the heart on Now Playing, the mini player and Quick Access. One rating per YouTube Music song, shared by
+// every view on the page: read once from the backend (ytmusicapi's watch playlist "likeStatus"), set with ytmusicapi's
+// rate_song. The heart changes at once and goes back if YouTube Music refuses.
+
+const LIKE_EVENT = "nowPlaying:likeChanged";
+const ratings = new Map();
+const reads = new Map();
+/** The song id a heart can rate: a YouTube Music song or episode with a video id; "" for anything else. */
+function likeVideoId(track) {
+    if (!track || String(track?.sourceKey ?? "") !== "youtubeMusic")
+        return "";
+    const id = String(track?.videoId ?? track?.id ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+    return id;
+}
+function announce(videoId) {
+    try {
+        window.dispatchEvent(new CustomEvent(LIKE_EVENT, { detail: { videoId } }));
+    }
+    catch { /* window gone */ }
+}
+function read(videoId) {
+    const pending = reads.get(videoId);
+    if (pending)
+        return pending;
+    const request = youtubeMusicGetLikeStatus(videoId)
+        .then((result) => {
+        const liked = result?.ok ? result.data?.liked : null;
+        if (typeof liked === "boolean" && !ratings.has(videoId)) {
+            ratings.set(videoId, liked);
+            announce(videoId);
+        }
+    })
+        .catch(() => undefined)
+        .finally(() => { window.setTimeout(() => reads.delete(videoId), 60000); });
+    reads.set(videoId, request);
+    return request;
+}
+/** Like or unlike `videoId`; the heart changes at once and goes back when the rating is refused. */
+function toggleLike(videoId) {
+    if (!videoId)
+        return;
+    const before = ratings.get(videoId) === true;
+    const next = !before;
+    ratings.set(videoId, next);
+    announce(videoId);
+    void youtubeMusicRateSong(videoId, next)
+        .then((result) => {
+        if (result?.ok)
+            return;
+        ratings.set(videoId, before);
+        announce(videoId);
+    })
+        .catch(() => {
+        ratings.set(videoId, before);
+        announce(videoId);
+    });
+}
+/** The heart's state for `videoId` ("" or `enabled` false: no heart). */
+function useLike(videoId, enabled = true) {
+    const [, setVersion] = SP_REACT.useState(0);
+    const active = Boolean(videoId) && enabled;
+    SP_REACT.useEffect(() => {
+        if (!active)
+            return;
+        const changed = (event) => {
+            const detail = event instanceof CustomEvent ? event.detail : null;
+            if (!detail || detail.videoId === videoId)
+                setVersion((value) => value + 1);
+        };
+        window.addEventListener(LIKE_EVENT, changed);
+        if (!ratings.has(videoId))
+            void read(videoId);
+        return () => window.removeEventListener(LIKE_EVENT, changed);
+    }, [videoId, active]);
+    const toggle = SP_REACT.useCallback(() => toggleLike(videoId), [videoId]);
+    return { show: active, liked: active && ratings.get(videoId) === true, toggle };
+}
 
 // YouTube red outside the Core theme; Core's crimson inside it.
 const YOUTUBE_RED = "var(--mix-accent, #ff0033)";
@@ -9628,30 +9838,6 @@ function forgetYouTubeMusicHome() {
     newEpisodesCache = null;
     announceHome();
 }
-function inProgressCount() {
-    return continueListeningEpisodes().length;
-}
-/** The YouTube Music rows of the Quick Access panel (each opens its list). */
-function YouTubeMusicQamRows({ onOpen, signedOut }) {
-    const t = SP_REACT.useMemo(translations, []);
-    const q = SP_REACT.useMemo(() => getTranslations("qam"), []);
-    usePodcastProgressVersion();
-    const { home, newEpisodes } = useYouTubeMusicHome(!signedOut);
-    const visible = ytmVisibility(signedOut ? "expired" : "signed_in");
-    const playlists = Array.isArray(home?.playlists?.items) ? home.playlists.items.length : 0;
-    const continuing = inProgressCount();
-    const rows = [];
-    if (visible.home)
-        rows.push({ key: "home", icon: SP_JSX.jsx(FiHome, {}), label: t.home, right: t.newForYou });
-    if (continuing)
-        rows.push({ key: "continue", icon: SP_JSX.jsx(FiClock, {}), label: t.continueListening, right: formatTranslation(q.inProgress, { count: continuing }) });
-    if (visible.playlists)
-        rows.push({ key: "playlists", icon: SP_JSX.jsx(FiList, {}), label: t.yourPlaylists, right: playlists ? String(playlists) : "" });
-    rows.push({ key: "newReleases", icon: SP_JSX.jsx(FiStar, {}), label: t.newReleases, right: "" });
-    if (visible.newEpisodes)
-        rows.push({ key: "newEpisodes", icon: SP_JSX.jsx(FiRadio, {}), label: t.newPodcastEpisodes, right: newEpisodes?.length ? String(newEpisodes.length) : "" });
-    return (SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8), width: "100%" }, children: rows.map((row) => SP_JSX.jsx(CoreRow, { icon: row.icon, label: row.label, right: row.right, onActivate: () => onOpen(row.key) }, row.key)) }));
-}
 /**
  * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
  * peer tab (`embedded`: Search, Library, Podcasts) it has no Back row of its own: only an
@@ -9758,6 +9944,13 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     // Before anything is typed: Recent music (the songs played here, newest first) and the
     // recent searches, so Search is useful the moment it opens.
     const recentTracks = view === "search" && !searchResults && !query.trim() ? recallRecentTracks(storage$1(), "youtubeMusic").map((record) => record.track) : [];
+    // 1.4.1 (AC11): Quick Access's Library tab holds the search. The field sits at the top; a search's results replace the
+    // library list under it, and B (or clearing the field) brings the list back.
+    const clearQamSearch = () => { requestSerial.current += 1; setLoading(false); setSearchResults(null); setQuery(""); };
+    const renderSearchField = () => (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", className: "npQamSearchField", style: { width: "100%", marginBottom: u(10) }, children: [SP_JSX.jsx(DFL.TextField, { value: query, label: t.searchYouTubeMusic, onChange: (value) => { const next = typeof value === "string" ? value : String(value?.target?.value ?? ""); setQuery(next); if (!next.trim() && searchResults)
+                    clearQamSearch(); }, onKeyDown: (event) => { if (event?.key === "Enter")
+                    searchNow(); } }), query.trim().length >= 2 ? SP_JSX.jsx("div", { style: { marginTop: u(6) }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiSearch, {}), label: t.search, chevron: false, onActivate: searchNow }) }) : null] }));
+    const renderSearchResults = () => SP_JSX.jsxs(SP_JSX.Fragment, { children: [SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? SP_JSX.jsxs("div", { children: [label(String(t[key])), renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")] }, key) : null; }), !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? SP_JSX.jsx("div", { style: { padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }, children: t.noResults }) : null] });
     const renderSearch = () => SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { width: "100%" }, children: [SP_JSX.jsx(DFL.TextField, { value: query, label: t.searchYouTubeMusic, onChange: (value) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? "")), onKeyDown: (event) => { if (event?.key === "Enter")
                             searchNow(); } }), SP_JSX.jsx("div", { style: { height: u(8) } }), SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiSearch, {}), label: t.search, chevron: false, onActivate: searchNow })] }), !searchResults && !query.trim() ? SP_JSX.jsxs("div", { className: "npYtmRecentMusic", children: [label(q.recentMusic), recentTracks.length ? renderRows(recentTracks, true, "song") : SP_JSX.jsx("div", { style: { padding: `${u(6)} ${u(4)}`, color: CORE.hint, fontSize: uMin(14, 13) }, children: q.recentMusicEmpty }), recentSearches.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.recentSearches), SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: recentSearches.map((entry) => SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiClock, {}), label: entry, onActivate: () => searchFor(entry) }, entry)) })] }) : null] }) : null, SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? SP_JSX.jsxs("div", { children: [label(String(t[key])), renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")] }, key) : null; }), searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? SP_JSX.jsx("div", { style: { padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }, children: t.noResults }) : null] });
     const renderLibrary = (sections) => {
@@ -9793,7 +9986,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
             case "search":
                 return renderSearch();
             case "library":
-                return renderLibrary(["tracks", "albums", "playlists", "artists"]);
+                return SP_JSX.jsxs(SP_JSX.Fragment, { children: [renderSearchField(), searchResults ? renderSearchResults() : renderLibrary(["tracks", "albums", "playlists", "artists"])] });
             case "podcasts":
                 // Continue listening first (each episode with its crimson progress bar), then the shows and saved episodes.
                 return SP_JSX.jsxs(SP_JSX.Fragment, { children: [continueItems.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.continueListening), renderRows(continueItems, true), SP_JSX.jsx("div", { style: { height: u(8) } })] }) : null, renderLibrary(["podcasts", "episodes"])] });
@@ -9803,6 +9996,9 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     };
     const back = () => { if (detail) {
         setDetail(null);
+        return true;
+    } if (view === "library" && searchResults) {
+        clearQamSearch();
         return true;
     } if (embedded)
         return false; onBack(); return true; };
@@ -9825,13 +10021,17 @@ const FULL_VIEW_CSS = [
     // 1.4.0 (Option B): the page's top bar (the cassette and the four text tabs), the library's search field (Core's row
     // form when focused: the grey plate and the 3 px crimson bar at its left) and the Explore tiles.
     `.npYtmTop{position:absolute;top:0;left:0;right:0;height:${u(132)};z-index:200;display:flex;align-items:center;gap:${u(28)};padding:0 ${u(96)};box-sizing:border-box}`,
-    `.npYtmBrand{display:flex;align-items:center;gap:${u(12)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+    // 1.4.1 (AC5): the brand is its own slot (never shrinks, a gap before the tabs), so "AWESOME MIX" never runs under HOME;
+    // the cassette is clamped to 18-24 px (CassetteIcon).
+    `.npYtmBrand{flex:none;display:flex;align-items:center;gap:${u(12)};margin-right:${u(24)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+    `.npYtmTop .amTextTabs{flex:none}`,
     `.npYtmShelfTitle{margin:0 0 ${u(14)};font-size:${uMin(22, 16)};font-weight:600;color:${CORE.white}}`,
     `.npYtmSearchBox{flex:1 1 ${u(420)};min-width:${u(320)};max-width:${u(640)}}`,
     `.npYtmSearchBox input:not([type=range]){width:100%!important}`,
     `.npYtmTvRoot${MIX_BOOST}${MIX_BOOST} .npYtmSearchBox input:not([type=range]):focus{${focusCssText("row", { important: true })}}`,
     `.npYtmExplore{display:flex;align-items:flex-end;min-height:${u(120)};padding:${u(18)} ${u(22)} ${u(24)};border-radius:10px;font-size:${uMin(20, 15)};font-weight:650;color:${CORE.white};box-sizing:border-box}`,
-    `.npYtmExplore${MIX_BOOST}{background-color:transparent!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(214,220,228,.16)!important}`,
+    // No outline at rest (1.4.1: no rings); the focused tile takes the grey plate and the short line.
+    `.npYtmExplore${MIX_BOOST}{background-color:transparent!important;background-image:none!important;box-shadow:none!important}`,
     shortFocusRules(".npYtmExplore"),
 ].join("\n");
 /**
@@ -10045,7 +10245,8 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, spee
         resume(); };
     const openAlbum = hasCurrent && currentAlbum?.id ? () => openDetail({ ...currentAlbum, type: "album" }) : undefined;
     const trackLength = hasCurrent ? Number(audio.length || current?.duration_ms || 0) : resumeTimes.length;
-    const miniPlayer = () => (SP_JSX.jsx(MiniPlayer, { cover: hasCurrent ? currentCover : (lastPlayed?.image || ""), title: playerTitle, subtitle: playerSub, playing: hasCurrent && audio.status === "Playing", position: hasCurrent ? audio.position : resumeTimes.position, length: trackLength, sampledAt: Date.now(), rate: audio.playbackRate, canPrevious: hasCurrent && audio.canPrevious, canNext: hasCurrent && audio.canNext, canPlay: hasCurrent || Boolean(lastPlayed), onPrevious: () => void localAudioPlayer.command("previous"), onPlayPause: playPause, onNext: () => void localAudioPlayer.command("next"), onExpand: onOpenVisualizer, onCover: openAlbum, labels: { previous: q.previous, playPause: hasCurrent ? q.playPause : q.resume, next: q.next, expand: q.expand, cover: q.openAlbum } }));
+    const like = useLike(likeVideoId(hasCurrent ? current : null), !signedOut);
+    const miniPlayer = () => (SP_JSX.jsx(MiniPlayer, { like: like.show ? { liked: like.liked, onToggle: like.toggle, label: q.like, labelLiked: q.unlike } : undefined, cover: hasCurrent ? currentCover : (lastPlayed?.image || ""), title: playerTitle, subtitle: playerSub, playing: hasCurrent && audio.status === "Playing", position: hasCurrent ? audio.position : resumeTimes.position, length: trackLength, sampledAt: Date.now(), rate: audio.playbackRate, canPrevious: hasCurrent && audio.canPrevious, canNext: hasCurrent && audio.canNext, canPlay: hasCurrent || Boolean(lastPlayed), onPrevious: () => void localAudioPlayer.command("previous"), onPlayPause: playPause, onNext: () => void localAudioPlayer.command("next"), onExpand: onOpenVisualizer, onCover: openAlbum, labels: { previous: q.previous, playPause: hasCurrent ? q.playPause : q.resume, next: q.next, expand: q.expand, cover: q.openAlbum } }));
     const statusProps = (track) => { const status = episodeStatus(t, track); return status ? { status: status.label, progress: status.fraction } : {}; };
     const continueItems = continueListeningEpisodes();
     const speed = speedBadge(podcastSpeed());
@@ -10093,10 +10294,11 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, spee
                                     setLibraryTrackVisibleCount((count) => Math.min(items.length, count + 120));
                                 }
                             }, onActivate: () => void playItems(items, index) }, `${track?.id}-${index}`))) })] });
-        // Artists: rows (a round picture, the name); albums, playlists and shows: a four-column grid of art.
+        // Artists: rows (a round picture, the name); albums, playlists and shows: a six-column grid of art (1.4.1, AC5: four
+        // columns made every tile about 400 px wide on the TV).
         if (section === "artists")
             return SP_JSX.jsx(DFL.Focusable, { className: "amHairList", "flow-children": "vertical", style: { maxWidth: u(1100) }, children: items.map((item, index) => SP_JSX.jsx(MediaRow, { item: item, roundImage: true, subtitle: t.artist, onActivate: () => openDetail(item) }, `${item?.id}-${index}`)) });
-        return SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: u(20), alignItems: "start" }, children: visibleItems.map((item, index) => SP_JSX.jsx(MediaTvCard, { item: item, onActivate: () => item?.id === "RDPN" ? openNewEpisodes() : openDetail(item) }, `${item?.id}-${index}`)) });
+        return SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: u(18), alignItems: "start" }, children: visibleItems.map((item, index) => SP_JSX.jsx(MediaTvCard, { item: item, onActivate: () => item?.id === "RDPN" ? openNewEpisodes() : openDetail(item) }, `${item?.id}-${index}`)) });
     };
     const sortPill = () => SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amPill", noFocusRing: true, role: "button", "aria-label": sortMode === "recent" ? t.sortRecent : t.sortAZ, onActivate: () => setSortMode((mode) => mode === "recent" ? "az" : "recent"), children: [sortMode === "recent" ? t.sortRecent : t.sortAZ, SP_JSX.jsx(FiChevronDown, { size: "1em" })] });
     const renderLibrary = () => {
@@ -10177,7 +10379,7 @@ function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings, spee
     return SP_JSX.jsxs(DFL.Focusable, { className: `npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`, "flow-children": "vertical", onButtonDown: handleRootButtonDown, onCancel: handleRootCancel, onCancelButton: handleRootCancel, onCancelActionDescription: q.back, onOptionsButton: (event) => { event?.preventDefault?.(); playPause(); }, onOptionsActionDescription: q.playPause, style: { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu"]: "calc(100vw / 1920)" }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULL_VIEW_CSS }), SP_JSX.jsx("style", { children: TRACK_ROW_CSS }), coreClass ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: `.awesome-mix-core-page[data-core-ui-host="1"]{background:transparent!important}` }), SP_JSX.jsx("style", { children: `.npYtmTvRoot,.npYtmTvRoot *{box-sizing:border-box}.npYtmTvRoot button:focus,.npYtmTvRoot button.gpfocus{transform:none!important;z-index:12}.npYtmTvScroll{z-index:10!important;position:absolute!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}.npYtmTvScroll::-webkit-scrollbar{width:7px}.npYtmTvScroll::-webkit-scrollbar-thumb{background:var(--mix-line, rgba(255,255,255,.16));border-radius:999px}.npYtmTvRow::-webkit-scrollbar{display:none}.npYtmTvRoot .npMediaTvCard:focus,.npYtmTvRoot .npMediaTvCard.gpfocus,.npYtmTvRoot .npMediaTvTrack:focus,.npYtmTvRoot .npMediaTvTrack.gpfocus{transform:none!important}.npYtmMinimalButton,.npYtmMinimalButton *{color:#fff!important}.npYtmSpin{animation:npYtmSpin 1s linear infinite}@keyframes npYtmSpin{to{transform:rotate(360deg)}}` }), backgroundImage ? SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: "-34% -22% -30% -10%", background: `url(${backgroundImage}) center/cover no-repeat`, filter: "blur(138px) saturate(1.58)", opacity: .52, transform: "scale(1.34)", pointerEvents: "none", zIndex: 0 } }) : null, SP_JSX.jsx("div", { className: "npCoreNoGlow npYtmBackdrop", "aria-hidden": "true", style: { position: "absolute", inset: 0, zIndex: 0, background: detail?.kind === "artist" ? "#000" : "linear-gradient(90deg,rgba(7,7,7,.66),rgba(7,7,7,.26) 46%,rgba(7,7,7,.2)),linear-gradient(180deg,rgba(7,7,7,.03),rgba(7,7,7,.5) 76%,#070707)", pointerEvents: "none" } }), SP_JSX.jsxs(DFL.Focusable, { className: "npYtmPage", "flow-children": "vertical", style: { position: "absolute", inset: 0, zIndex: 10 }, children: [!detail ? SP_JSX.jsxs(DFL.Focusable, { className: "npYtmTop", "flow-children": "horizontal", onButtonDown: (event) => { if (event?.detail?.button === DFL.GamepadButton.DIR_UP) {
                             event?.preventDefault?.();
                             event?.stopPropagation?.();
-                        } }, children: [SP_JSX.jsxs("div", { className: "npYtmBrand", children: [SP_JSX.jsx(CassetteIcon, { size: u(28) }), SP_JSX.jsx("span", { children: PLUGIN_DISPLAY_NAME })] }), SP_JSX.jsx(TextTabs, { tabs: pageTabs, current: tab, onSelect: (key) => switchTab(key), tabRef: (key, element) => { tabRefs.current[key] = element; } }), loading ? SP_JSX.jsxs("span", { style: { marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(15, 13), color: CORE.hint }, children: [SP_JSX.jsx(FaSyncAlt, { className: "npYtmSpin" }), t.loadingYouTubeMusic] }) : null] }) : null, SP_JSX.jsx("main", { ref: scrollRef, className: "npYtmTvScroll", style: { left: 0, right: 0, top: 0, bottom: u(108), padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }, children: SP_JSX.jsx("div", { style: { position: "relative", zIndex: 1, width: "100%" }, children: detail ? renderDetail() : tab === "home" ? renderHome() : tab === "library" ? renderLibrary() : tab === "podcasts" ? renderPodcasts() : (renderSettings ? renderSettings() : null) }) }), miniPlayer()] })] });
+                        } }, children: [SP_JSX.jsxs("div", { className: "npYtmBrand", children: [SP_JSX.jsx(CassetteIcon, { size: u(22) }), SP_JSX.jsx("span", { children: PLUGIN_DISPLAY_NAME })] }), SP_JSX.jsx(TextTabs, { tabs: pageTabs, current: tab, onSelect: (key) => switchTab(key), tabRef: (key, element) => { tabRefs.current[key] = element; } }), loading ? SP_JSX.jsxs("span", { style: { marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(15, 13), color: CORE.hint }, children: [SP_JSX.jsx(FaSyncAlt, { className: "npYtmSpin" }), t.loadingYouTubeMusic] }) : null] }) : null, SP_JSX.jsx("main", { ref: scrollRef, className: "npYtmTvScroll", style: { left: 0, right: 0, top: 0, bottom: u(108), padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }, children: SP_JSX.jsx("div", { style: { position: "relative", zIndex: 1, width: "100%" }, children: detail ? renderDetail() : tab === "home" ? renderHome() : tab === "library" ? renderLibrary() : tab === "podcasts" ? renderPodcasts() : (renderSettings ? renderSettings() : null) }) }), miniPlayer()] })] });
 }
 
 // "Play this game's soundtrack": which game is running, and which soundtrack the user
@@ -10511,12 +10713,12 @@ function startGameSoundtrack(options) {
 // how one press plays a tile. Self-contained (no Decky imports) so the tests can load it
 // alone; the grid lives in src/speedDialPanel.tsx and the shelf parsing in mix_speed_dial.py.
 // Speed dial is secondary to Now Playing (Core 3.4.8): Quick Access shows a 3 x 2 grid of
-// square tiles under the player, paged with L1 / R1; the full-screen page shows roomy 5 x 2
-// pages (page dots). Up to 3 pages in both.
+// square tiles under the player, paged with L1 / R1; the full-screen page shows 6 x 2 pages
+// (1.4.1, AC5: five tiles a row were about 330 px each on the TV). Up to 3 pages in both.
 const COMPACT_COLUMNS = 3;
 const COMPACT_ROWS = 2;
 const COMPACT_PAGES = 3;
-const FULL_COLUMNS = 5;
+const FULL_COLUMNS = 6;
 const FULL_ROWS = 2;
 const FULL_PAGES = 3;
 // Window event: the grid in Quick Access and the one in the full view stay in step.
@@ -43939,7 +44141,7 @@ const FULLSCREEN_CORE_CSS = [
     // Option B top bar: the cassette and "AWESOME MIX · SOURCE" at the left; the ghost links (Search, Library) beside the
     // weather and the clock at the right.
     `.npFsTop{position:absolute;left:${u(64)};right:${u(64)};top:${u(26)};z-index:5;display:flex;align-items:center;gap:${u(16)}}`,
-    `.npFsBrand{display:flex;align-items:center;gap:${u(12)};font-size:${u(17)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+    `.npFsBrand{flex:none;display:flex;align-items:center;gap:${u(12)};font-size:${u(17)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
     `.npFsBrand b{color:${CORE.hint};font-weight:600}`,
     `.npFsLinks{margin-left:auto;display:flex;align-items:center;gap:${u(6)}}`,
     `.npFullscreenStatus{margin-left:${u(12)};font-size:${u(20)};font-weight:600;color:${CORE.white};white-space:nowrap;transition:opacity .55s ease;text-shadow:0 2px 12px rgba(0,0,0,.5)}`,
@@ -44012,6 +44214,9 @@ function FullscreenRoute() {
     const qT = SP_REACT.useMemo(() => getTranslations("qam"), []);
     const ytT = SP_REACT.useMemo(() => getTranslations("youtubeMusic"), []);
     const audio = useLocalAudioState();
+    // Like (Core 3.4.23 review): the playing YouTube Music song's heart, at the left of the transport.
+    const fullscreenAuth = useYtmAuthState(fullscreenService === "youtubeMusic");
+    const like = useLike(likeVideoId(audio.track), fullscreenService === "youtubeMusic" && !needsSignIn(fullscreenAuth));
     const queue = localMusicFullscreen ? upNext(audio.queue, audio.index, 8) : [];
     const queueAlbum = localMusicFullscreen ? String(audio.track?.album?.name ?? "") : "";
     const [externalVolume, setExternalVolume] = SP_REACT.useState(() => getSavedSourceVolume(sourceVolumeStorageKey(fullscreenService), 100));
@@ -44566,7 +44771,7 @@ function FullscreenRoute() {
             min-height: 448px;
           }
         }
-      ` }), SP_JSX.jsxs("div", { className: `npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`, style: { ["--amu"]: "calc(100vw / 1920)", ["--np-cover"]: coverMode === "small" ? u(320) : u(500) }, children: [coreClass || fullscreenEffect === "starfield" ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULLSCREEN_CORE_CSS }), SP_JSX.jsx(EffectLayerBoundary, { children: SP_JSX.jsx(FullscreenEffectLayer, { effect: fullscreenEffect, coverUrl: coverUrl, isPlaying: isPlaying, useLocalAudio: localMusicFullscreen }) }, fullscreenEffect), fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (SP_JSX.jsx("div", { className: "npFullscreenBackdrop", "aria-hidden": "true", children: SP_JSX.jsx("img", { src: artistBackdrop || coverUrl, alt: "", referrerPolicy: "no-referrer", style: artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" } }) })) : null, fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (SP_JSX.jsx("div", { className: "npFullscreenNoise", "aria-hidden": "true" })) : null, SP_JSX.jsxs(DFL.Focusable, { className: "npFsTop", "flow-children": "horizontal", children: [SP_JSX.jsxs("div", { className: "npFsBrand npFullscreenControlsFade", children: [SP_JSX.jsx(CassetteIcon, { size: u(30) }), SP_JSX.jsxs("span", { children: [PLUGIN_DISPLAY_NAME, sourceLabel ? SP_JSX.jsx("b", { children: ` · ${sourceLabel}` }) : null] })] }), SP_JSX.jsx(DFL.Focusable, { className: "npFsLinks npFullscreenControlsFade", "flow-children": "horizontal", children: fullscreenService === "appleMusic" ? (SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amGhost", noFocusRing: true, role: "button", onActivate: navigateToFullscreenSettings, onOKActionDescription: ytT.settings, children: [SP_JSX.jsx(FiSettings, { size: "1em" }), ytT.settings] })) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amGhost", noFocusRing: true, role: "button", onActivate: () => openPage(true), onOKActionDescription: ytT.search, children: [SP_JSX.jsx(FiSearch, { size: "1em" }), ytT.search] }), SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amGhost", noFocusRing: true, role: "button", onActivate: () => openPage(false), onOKActionDescription: ytT.library, children: [SP_JSX.jsx(FiGrid, { size: "1em" }), ytT.library] })] }) }), SP_JSX.jsxs("div", { className: "npFullscreenStatus", children: [fullscreenWeather ? SP_JSX.jsxs("span", { className: "npFullscreenStatusWeather", children: [fullscreenWeather, " \u00B7 "] }) : null, SP_JSX.jsx("span", { children: fullscreenTime })] })] }), SP_JSX.jsx("div", { className: `npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`, "aria-hidden": "true", children: effectToastLabel }), SP_JSX.jsx("div", { className: "npFullscreenCover", children: coverUrl && coverUrl.trim() ? (SP_JSX.jsx("img", { src: coverUrl, alt: "", style: { width: "100%", height: "100%", display: "block", objectFit: "cover" } })) : (SP_JSX.jsx("div", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(80) } }) })) }), SP_JSX.jsxs("div", { className: "npFullscreenMain", children: [SP_JSX.jsxs("div", { className: "npFullscreenMeta", children: [SP_JSX.jsx("div", { className: "npFullscreenLabel", children: current ? qT.nowPlaying : " " }), SP_JSX.jsx("h1", { className: "npFullscreenTitle amTwoLines", children: title }), SP_JSX.jsx("p", { className: "npFullscreenText amOneLine", children: artist }), SP_JSX.jsx("p", { className: "npFullscreenText npFullscreenAlbum amOneLine", children: album })] }), SP_JSX.jsxs("div", { className: "npFullscreenControls", children: [SP_JSX.jsx(ThinProgress, { position: Number(current?.position || 0), length: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1 }), SP_JSX.jsxs(DFL.Focusable, { className: "npFullscreenControlChain", "flow-children": "vertical", children: [localMusicFullscreen && audio.track ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", className: "npFullscreenSeek", children: [SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", "aria-label": formatTranslation(t.seekBackLabel, { seconds: isPodcastEpisode(audio.track) ? 15 : 10 }), onActivate: () => localAudioPlayer.seekBy(-(isPodcastEpisode(audio.track) ? 15 : 10) * 1000), children: [SP_JSX.jsx(FiRotateCcw, { size: "1em" }), "\u00A0", isPodcastEpisode(audio.track) ? 15 : 10, " s"] }), isPodcastEpisode(audio.track) ? (SP_JSX.jsx(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", "aria-label": t.playbackSpeedLabel, onActivate: () => localAudioPlayer.cyclePodcastSpeed(), children: `${Number(Number(audio.playbackRate || 1).toFixed(2))}×` })) : null, SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", "aria-label": formatTranslation(t.seekForwardLabel, { seconds: isPodcastEpisode(audio.track) ? 30 : 10 }), onActivate: () => localAudioPlayer.seekBy((isPodcastEpisode(audio.track) ? 30 : 10) * 1000), children: [isPodcastEpisode(audio.track) ? 30 : 10, " s\u00A0", SP_JSX.jsx(FiRotateCw, { size: "1em" })] })] })) : null, SP_JSX.jsx(ControlRow, { playRef: playPauseRef, playing: isPlaying, shuffleActive: shuffleOn, repeatMode: repeatMode, canPrevious: canUsePrevious, canNext: canUseNext, canPlay: canUsePlayPause, canShuffle: !busy && Boolean(current?.canShuffle), canRepeat: !busy && Boolean(current?.canRepeat), onShuffle: () => run("shuffle"), onPrevious: () => run("previous"), onPlayPause: () => run("play_pause"), onNext: () => run("next"), onRepeat: () => run("repeat"), playSize: 88, iconSize: 30, padding: 0, centered: true, gap: 34, labels: { shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat } })] }), SP_JSX.jsx("div", { className: "npFullscreenVolume", children: SP_JSX.jsx(SlimVolume, { value: shownVolume, label: qT.musicVolume, enabled: Boolean(current), onStep: (direction) => changeVolume(steppedVolume(volumeValueRef.current, direction)), onSet: changeVolume }) })] })] }), queue.length ? (SP_JSX.jsxs("div", { className: "npFullscreenUpNext npFullscreenControlsFade", children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "baseline", padding: `${u(22)} ${u(16)} ${u(8)} ${u(22)}` }, children: [SP_JSX.jsx("span", { className: "amLabel", children: qT.upNext }), queueAlbum ? SP_JSX.jsx("span", { className: "amOneLine", style: { marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }, children: formatTranslation(qT.fromAlbum, { album: queueAlbum }) }) : null] }), SP_JSX.jsx(DFL.Focusable, { className: "amHairList", "flow-children": "vertical", children: queue.map((track, index) => (SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amRow npFsQueueRow", noFocusRing: true, role: "button", "aria-label": displayTrackNames(track).title, onActivate: () => void localAudioPlayer.playIndex(audio.index + 1 + index).catch(() => undefined), onOKActionDescription: ytT.play, children: [SP_JSX.jsx("div", { style: { width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }, children: queueImage(track) ? SP_JSX.jsx("img", { src: queueImage(track), alt: "", referrerPolicy: "no-referrer", style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : null }), SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [SP_JSX.jsx("div", { className: "amOneLine", style: { fontSize: u(17), color: CORE.steel }, children: displayTrackNames(track).title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(3), fontSize: u(14), color: CORE.hint }, children: displayTrackNames(track).artist })] }), SP_JSX.jsx("span", { style: { fontSize: u(14), color: CORE.hint, fontVariantNumeric: "tabular-nums" }, children: Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : "" })] }, `${track?.id}-${index}`))) })] })) : null, SP_JSX.jsxs("div", { className: "npFullscreenChip npFullscreenControlsFade", children: [SP_JSX.jsx("span", { className: "npFullscreenPad", children: "L1" }), SP_JSX.jsxs("span", { children: [SP_JSX.jsxs("span", { style: { color: CORE.hint }, children: [qT.visualEffect, " \u00B7 "] }), formatEffectLabel(t, fullscreenEffect)] }), SP_JSX.jsx("span", { className: "npFullscreenPad", children: "R1" })] }), SP_JSX.jsx("div", { className: "npFullscreenFooter npFullscreenControlsFade", children: [["L2", qT.previous], ["R2", qT.next], ["X", qT.layout], ["Y", qT.coverSize], ["B", qT.back]].map(([pad, label]) => (SP_JSX.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: u(10) }, children: [SP_JSX.jsx("span", { className: "npFullscreenPadRound", children: pad }), label] }, pad))) })] })] }));
+      ` }), SP_JSX.jsxs("div", { className: `npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`, style: { ["--amu"]: "calc(100vw / 1920)", ["--np-cover"]: coverMode === "small" ? u(320) : u(500) }, children: [coreClass || fullscreenEffect === "starfield" ? SP_JSX.jsx(MixStars, {}) : null, SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: FULLSCREEN_CORE_CSS }), SP_JSX.jsx(EffectLayerBoundary, { children: SP_JSX.jsx(FullscreenEffectLayer, { effect: fullscreenEffect, coverUrl: coverUrl, isPlaying: isPlaying, useLocalAudio: localMusicFullscreen }) }, fullscreenEffect), fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (SP_JSX.jsx("div", { className: "npFullscreenBackdrop", "aria-hidden": "true", children: SP_JSX.jsx("img", { src: artistBackdrop || coverUrl, alt: "", referrerPolicy: "no-referrer", style: artistBackdrop ? undefined : { filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" } }) })) : null, fullscreenEffect === "glow" || fullscreenEffect === "coverBlur" ? (SP_JSX.jsx("div", { className: "npFullscreenNoise", "aria-hidden": "true" })) : null, SP_JSX.jsxs(DFL.Focusable, { className: "npFsTop", "flow-children": "horizontal", children: [SP_JSX.jsxs("div", { className: "npFsBrand npFullscreenControlsFade", children: [SP_JSX.jsx(CassetteIcon, { size: u(22) }), SP_JSX.jsxs("span", { children: [PLUGIN_DISPLAY_NAME, sourceLabel ? SP_JSX.jsx("b", { children: ` · ${sourceLabel}` }) : null] })] }), SP_JSX.jsx(DFL.Focusable, { className: "npFsLinks npFullscreenControlsFade", "flow-children": "horizontal", children: fullscreenService === "appleMusic" ? (SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amGhost", noFocusRing: true, role: "button", onActivate: navigateToFullscreenSettings, onOKActionDescription: ytT.settings, children: [SP_JSX.jsx(FiSettings, { size: "1em" }), ytT.settings] })) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amGhost", noFocusRing: true, role: "button", onActivate: () => openPage(true), onOKActionDescription: ytT.search, children: [SP_JSX.jsx(FiSearch, { size: "1em" }), ytT.search] }), SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amGhost", noFocusRing: true, role: "button", onActivate: () => openPage(false), onOKActionDescription: ytT.library, children: [SP_JSX.jsx(FiGrid, { size: "1em" }), ytT.library] })] }) }), SP_JSX.jsxs("div", { className: "npFullscreenStatus", children: [fullscreenWeather ? SP_JSX.jsxs("span", { className: "npFullscreenStatusWeather", children: [fullscreenWeather, " \u00B7 "] }) : null, SP_JSX.jsx("span", { children: fullscreenTime })] })] }), SP_JSX.jsx("div", { className: `npFullscreenEffectToast${effectToastVisible ? " npFullscreenEffectToastVisible" : ""}`, "aria-hidden": "true", children: effectToastLabel }), SP_JSX.jsx("div", { className: "npFullscreenCover", children: coverUrl && coverUrl.trim() ? (SP_JSX.jsx("img", { src: coverUrl, alt: "", style: { width: "100%", height: "100%", display: "block", objectFit: "cover" } })) : (SP_JSX.jsx("div", { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }, children: SP_JSX.jsx(FaMusic, { size: "1em", style: { fontSize: u(80) } }) })) }), SP_JSX.jsxs("div", { className: "npFullscreenMain", children: [SP_JSX.jsxs("div", { className: "npFullscreenMeta", children: [SP_JSX.jsx("div", { className: "npFullscreenLabel", children: current ? qT.nowPlaying : " " }), SP_JSX.jsx("h1", { className: "npFullscreenTitle amTwoLines", children: title }), SP_JSX.jsx("p", { className: "npFullscreenText amOneLine", children: artist }), SP_JSX.jsx("p", { className: "npFullscreenText npFullscreenAlbum amOneLine", children: album })] }), SP_JSX.jsxs("div", { className: "npFullscreenControls", children: [SP_JSX.jsx(ThinProgress, { position: Number(current?.position || 0), length: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1 }), SP_JSX.jsxs(DFL.Focusable, { className: "npFullscreenControlChain", "flow-children": "vertical", children: [localMusicFullscreen && audio.track ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", className: "npFullscreenSeek", children: [SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", "aria-label": formatTranslation(t.seekBackLabel, { seconds: isPodcastEpisode(audio.track) ? 15 : 10 }), onActivate: () => localAudioPlayer.seekBy(-(isPodcastEpisode(audio.track) ? 15 : 10) * 1000), children: [SP_JSX.jsx(FiRotateCcw, { size: "1em" }), "\u00A0", isPodcastEpisode(audio.track) ? 15 : 10, " s"] }), isPodcastEpisode(audio.track) ? (SP_JSX.jsx(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", "aria-label": t.playbackSpeedLabel, onActivate: () => localAudioPlayer.cyclePodcastSpeed(), children: `${Number(Number(audio.playbackRate || 1).toFixed(2))}×` })) : null, SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amIcon", noFocusRing: true, role: "button", "aria-label": formatTranslation(t.seekForwardLabel, { seconds: isPodcastEpisode(audio.track) ? 30 : 10 }), onActivate: () => localAudioPlayer.seekBy((isPodcastEpisode(audio.track) ? 30 : 10) * 1000), children: [isPodcastEpisode(audio.track) ? 30 : 10, " s\u00A0", SP_JSX.jsx(FiRotateCw, { size: "1em" })] })] })) : null, SP_JSX.jsx(ControlRow, { playRef: playPauseRef, playing: isPlaying, shuffleActive: shuffleOn, repeatMode: repeatMode, canPrevious: canUsePrevious, canNext: canUseNext, canPlay: canUsePlayPause, canShuffle: !busy && Boolean(current?.canShuffle), canRepeat: !busy && Boolean(current?.canRepeat), onShuffle: () => run("shuffle"), onPrevious: () => run("previous"), onPlayPause: () => run("play_pause"), onNext: () => run("next"), onRepeat: () => run("repeat"), playSize: 88, iconSize: 30, padding: 0, centered: true, gap: 34, labels: { shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }, like: like.show ? { liked: like.liked, onToggle: like.toggle, label: qT.like, labelLiked: qT.unlike } : undefined })] }), SP_JSX.jsx("div", { className: "npFullscreenVolume", children: SP_JSX.jsx(SlimVolume, { value: shownVolume, label: qT.musicVolume, enabled: Boolean(current), onStep: (direction) => changeVolume(steppedVolume(volumeValueRef.current, direction)), onSet: changeVolume }) })] })] }), queue.length ? (SP_JSX.jsxs("div", { className: "npFullscreenUpNext npFullscreenControlsFade", children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "baseline", padding: `${u(22)} ${u(16)} ${u(8)} ${u(22)}` }, children: [SP_JSX.jsx("span", { className: "amLabel", children: qT.upNext }), queueAlbum ? SP_JSX.jsx("span", { className: "amOneLine", style: { marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }, children: formatTranslation(qT.fromAlbum, { album: queueAlbum }) }) : null] }), SP_JSX.jsx(DFL.Focusable, { className: "amHairList", "flow-children": "vertical", children: queue.map((track, index) => (SP_JSX.jsxs(DFL.Focusable, { className: "amFocus amRow npFsQueueRow", noFocusRing: true, role: "button", "aria-label": displayTrackNames(track).title, onActivate: () => void localAudioPlayer.playIndex(audio.index + 1 + index).catch(() => undefined), onOKActionDescription: ytT.play, children: [SP_JSX.jsx("div", { style: { width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }, children: queueImage(track) ? SP_JSX.jsx("img", { src: queueImage(track), alt: "", referrerPolicy: "no-referrer", style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : null }), SP_JSX.jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [SP_JSX.jsx("div", { className: "amOneLine", style: { fontSize: u(17), color: CORE.steel }, children: displayTrackNames(track).title }), SP_JSX.jsx("div", { className: "amOneLine", style: { marginTop: u(3), fontSize: u(14), color: CORE.hint }, children: displayTrackNames(track).artist })] }), SP_JSX.jsx("span", { style: { fontSize: u(14), color: CORE.hint, fontVariantNumeric: "tabular-nums" }, children: Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : "" })] }, `${track?.id}-${index}`))) })] })) : null, SP_JSX.jsxs("div", { className: "npFullscreenChip npFullscreenControlsFade", children: [SP_JSX.jsx("span", { className: "npFullscreenPad", children: "L1" }), SP_JSX.jsxs("span", { children: [SP_JSX.jsxs("span", { style: { color: CORE.hint }, children: [qT.visualEffect, " \u00B7 "] }), formatEffectLabel(t, fullscreenEffect)] }), SP_JSX.jsx("span", { className: "npFullscreenPad", children: "R1" })] }), SP_JSX.jsx("div", { className: "npFullscreenFooter npFullscreenControlsFade", children: [["L2", qT.previous], ["R2", qT.next], ["X", qT.layout], ["Y", qT.coverSize], ["B", qT.back]].map(([pad, label]) => (SP_JSX.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: u(10) }, children: [SP_JSX.jsx("span", { className: "npFullscreenPadRound", children: pad }), label] }, pad))) })] })] }));
 }
 function LocalMusicBigPictureRoute() {
     SP_REACT.useLayoutEffect(() => {
@@ -44837,12 +45042,17 @@ function FullscreenSettingsBody({ inline = false, onSourceChanged }) {
 function QueueThumb({ track }) {
     return (SP_JSX.jsx("span", { className: "amArt", style: { position: "relative", display: "block", width: u(64), height: u(64), minWidth: 36, minHeight: 36, flex: "none", background: CORE.gunmetalRaised }, children: queueImage(track) ? SP_JSX.jsx("img", { src: queueImage(track), alt: "", referrerPolicy: "no-referrer", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : null }));
 }
-/**
- * Quick Access's Up next: the player's queue after the current track (Your Music and YouTube Music share the in-app
- * player), rows straight on the starfield with hairlines between them; A plays that track.
- */
-function QamUpNext({ sourceKey }) {
-    const audio = useLocalAudioState();
+let queueSliceCache = null;
+function readQueueSlice() {
+    const state = localAudioPlayer.getSnapshot();
+    const previous = queueSliceCache;
+    if (previous && previous.queue === state.queue && previous.index === state.index && previous.track === state.track)
+        return previous;
+    queueSliceCache = { queue: state.queue, index: state.index, track: state.track };
+    return queueSliceCache;
+}
+const QamUpNext = SP_REACT.memo(function QamUpNext({ sourceKey }) {
+    const audio = SP_REACT.useSyncExternalStore(localAudioPlayer.subscribe, readQueueSlice, readQueueSlice);
     const ytT = SP_REACT.useMemo(() => getTranslations("youtubeMusic"), []);
     const own = Boolean(audio.track) && String(audio.track?.sourceKey ?? "localMusic") === sourceKey;
     const items = own ? upNext(audio.queue, audio.index, 30) : [];
@@ -44852,7 +45062,34 @@ function QamUpNext({ sourceKey }) {
             const names = displayTrackNames(track);
             return (SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(QueueThumb, { track: track }), label: SP_JSX.jsxs(SP_JSX.Fragment, { children: [names.title, names.artist ? SP_JSX.jsx("span", { style: { color: CORE.hint }, children: ` · ${names.artist}` }) : null] }), right: Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : undefined, chevron: false, onActivate: () => void localAudioPlayer.playIndex(audio.index + 1 + index).catch(() => undefined) }, `${track?.id ?? track?.videoId ?? index}-${index}`));
         }) }));
+});
+async function qamSignIn() {
+    await startYouTubeMusicSignIn();
+    navigateToFullscreenSettings();
 }
+/**
+ * The open Quick Access tab's content (AC11): only the open tab is mounted, and it is memoized on plain props,
+ * so the panel's 900 ms player poll and the Now Playing card's updates never re-draw the list under them.
+ */
+const QamTabBody = SP_REACT.memo(function QamTabBody({ tab, sourceKey, authState, signedOut, libraryVisible, podcastsVisible, localAlbumRequest, onSelectTab }) {
+    const qT = SP_REACT.useMemo(() => getTranslations("qam"), []);
+    const backToSpeedDial = SP_REACT.useCallback(() => onSelectTab("speedDial"), [onSelectTab]);
+    if (tab === "upNext")
+        return SP_JSX.jsx(QamUpNext, { sourceKey: sourceKey });
+    if (sourceKey === "localMusic")
+        return SP_JSX.jsx(LocalMusicBrowser, { openAlbumRequest: localAlbumRequest, onOpenBigPicture: navigateToLocalMusicBigPicture });
+    if (sourceKey !== "youtubeMusic")
+        return null;
+    const notice = signedOut ? (SP_JSX.jsx("div", { style: { marginBottom: u(12) }, children: SP_JSX.jsx(SignInNotice, { state: authState, expiredText: qT.signInExpired, signedOutText: qT.signedOut, buttonText: qT.signIn, onSignIn: () => void qamSignIn() }) })) : null;
+    if (tab === "speedDial") {
+        // Speed Dial alone (AC11): the Home / Your playlists / New albums rows under it are gone (the full-screen
+        // page's Home has them).
+        return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [notice, SP_JSX.jsx(SpeedDialGrid, { variant: "qam", signedOut: signedOut, onOpenFull: navigateToYouTubeMusicBigPicture })] }));
+    }
+    const view = tab;
+    const needsAccount = view === "library" ? !libraryVisible : view === "podcasts" ? !podcastsVisible : false;
+    return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [notice, needsAccount ? null : SP_JSX.jsx(YouTubeMusicQamView, { view: view, embedded: true, onBack: backToSpeedDial, signedOut: signedOut }, view)] }));
+});
 function Content() {
     const t = useTranslations();
     const [tab, setTab] = SP_REACT.useState("upNext");
@@ -44872,9 +45109,9 @@ function Content() {
     const [mediaVisible, setMediaVisible] = SP_REACT.useState(true);
     const [bottomGlowFadeTop, setBottomGlowFadeTop] = SP_REACT.useState(520);
     const qamRootRef = SP_REACT.useRef(null);
-    const [ytView, setYtView] = SP_REACT.useState(null);
     const ytT = SP_REACT.useMemo(() => getTranslations("youtubeMusic"), []);
     const qT = SP_REACT.useMemo(() => getTranslations("qam"), []);
+    const speedDialTitle = SP_REACT.useMemo(() => getTranslations("speedDial").title, []);
     useBoardUnit(qamRootRef, 520);
     const qamThemed = useQamThemeMatch();
     const { coreVars, coreClass } = useCoreRoot();
@@ -45658,27 +45895,15 @@ function Content() {
     const ytmActive = activeServiceKey === "youtubeMusic";
     const signedOut = ytmActive && needsSignIn(authState);
     const visible = ytmVisibility(ytmActive ? authState : "signed_in");
-    const lastPlayed = hasTrack ? null : recallLastPlayed(safeStorage(), activeServiceKey);
+    // Read once per source and track change, not on every poll (AC11).
+    const lastPlayed = SP_REACT.useMemo(() => (hasTrack ? null : recallLastPlayed(safeStorage(), activeServiceKey)), [hasTrack, activeServiceKey]);
     const resumeTimes = resumeTiming(lastPlayed, lastPlayed?.isPodcast ? podcastProgress(lastPlayed.track) : null);
+    // Like (Core 3.4.23 review): the playing YouTube Music song's heart, filled crimson when liked.
+    const playingTrack = hasTrack && ytmActive ? localAudioPlayer.getSnapshot().track : null;
+    const like = useLike(likeVideoId(playingTrack), ytmActive && !signedOut);
     const mediaTransitionStyle = {
         opacity: mediaVisible ? 1 : 0.28,
         transition: "opacity 160ms ease",
-    };
-    const focusFirstIn = (selector) => {
-        window.setTimeout(() => {
-            try {
-                qamRootRef.current?.querySelector(selector)?.focus?.();
-            }
-            catch { /* keep Steam's focus */ }
-        }, 30);
-    };
-    const openYtView = (view) => {
-        setYtView(view);
-        focusFirstIn(".npQamYtm .amRow");
-    };
-    const closeYtView = () => {
-        setYtView(null);
-        focusFirstIn(".npQamYtm .npSpeedDialTile, .npQamYtm .amRow");
     };
     const resumeLast = () => {
         if (!lastPlayed)
@@ -45690,17 +45915,13 @@ function Content() {
         else
             void runAction(() => playPauseAction());
     };
-    const signIn = async () => {
-        await startYouTubeMusicSignIn();
-        navigateToFullscreenSettings();
-    };
     const externalApps = enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic");
-    // The peer tab bar (Option B): five icon-only tabs for YouTube Music, Up next first and open by default; Your
-    // Music has Up next and its library; Apple Music its app. No Settings tab (it is a tab of the full-screen pages).
+    // The peer tab bar (Option B): four icon-only tabs for YouTube Music (AC11: Search lives in Library), Up next first
+    // and open by default; Your Music has Up next and its library; Apple Music its app. No Settings tab (it is a tab of
+    // the full-screen pages).
     const tabs = ytmActive ? [
         { key: "upNext", icon: SP_JSX.jsx(FiList, {}), label: qT.upNext },
-        { key: "speedDial", icon: SP_JSX.jsx(FiGrid, {}), label: getTranslations("speedDial").title },
-        { key: "search", icon: SP_JSX.jsx(FiSearch, {}), label: ytT.search },
+        { key: "speedDial", icon: SP_JSX.jsx(FiGrid, {}), label: speedDialTitle },
         { key: "library", icon: SP_JSX.jsx(FiBookOpen, {}), label: ytT.library },
         { key: "podcasts", icon: SP_JSX.jsx(FiRadio, {}), label: ytT.podcasts },
     ] : activeServiceKey === "localMusic" ? [
@@ -45710,10 +45931,7 @@ function Content() {
         ...externalApps.map((app) => { const Icon = app.Icon; return { key: "app", icon: SP_JSX.jsx(Icon, {}), label: appProgramLabel(app) }; }),
     ];
     const shownTab = tabs.some((entry) => entry.key === tab) ? tab : tabs[0]?.key ?? "app";
-    const selectTab = (key) => {
-        setYtView(null);
-        setTab(key);
-    };
+    const selectTab = SP_REACT.useCallback((key) => setTab(key), []);
     // The cover: YouTube Music opens the full-screen page; Your Music its album (Y: the
     // full-screen page); with nothing playing it resumes the last song.
     const coverAction = ytmActive
@@ -45726,8 +45944,6 @@ function Content() {
     const canSeek = hasTrack && isLocalMusicActive;
     const trackLength = hasTrack ? Number(current?.length || 0) : resumeTimes.length;
     const tabBody = () => {
-        if (shownTab === "upNext")
-            return SP_JSX.jsx(QamUpNext, { sourceKey: activeServiceKey });
         if (shownTab === "app") {
             return (SP_JSX.jsx(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(8) }, children: externalApps.map((app) => {
                     const Icon = app.Icon;
@@ -45735,18 +45951,7 @@ function Content() {
                             void (activeAppRunning ? closeMusicApp$1(app) : openMusicApp(app)); } }, app.key));
                 }) }));
         }
-        if (activeServiceKey === "localMusic") {
-            return SP_JSX.jsx(LocalMusicBrowser, { openAlbumRequest: localAlbumRequest, onOpenBigPicture: navigateToLocalMusicBigPicture });
-        }
-        if (!ytmActive)
-            return null;
-        const notice = signedOut ? (SP_JSX.jsx("div", { style: { marginBottom: u(12) }, children: SP_JSX.jsx(SignInNotice, { state: authState, expiredText: qT.signInExpired, signedOutText: qT.signedOut, buttonText: qT.signIn, onSignIn: () => void signIn() }) })) : null;
-        if (shownTab === "speedDial") {
-            return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [notice, ytView ? (SP_JSX.jsx(YouTubeMusicQamView, { view: ytView, onBack: closeYtView, signedOut: signedOut })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(SpeedDialGrid, { variant: "qam", signedOut: signedOut, onOpenFull: navigateToYouTubeMusicBigPicture }), SP_JSX.jsx("div", { style: { height: u(16) } }), SP_JSX.jsx(YouTubeMusicQamRows, { onOpen: openYtView, signedOut: signedOut })] }))] }));
-        }
-        const view = shownTab;
-        const needsAccount = view === "library" ? !visible.library : view === "podcasts" ? !visible.podcasts : false;
-        return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamYtm", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [notice, needsAccount ? null : SP_JSX.jsx(YouTubeMusicQamView, { view: view, embedded: true, onBack: () => selectTab("speedDial"), signedOut: signedOut }, view)] }));
+        return (SP_JSX.jsx(QamTabBody, { tab: shownTab, sourceKey: activeServiceKey, authState: authState, signedOut: signedOut, libraryVisible: visible.library, podcastsVisible: visible.podcasts, localAlbumRequest: localAlbumRequest, onSelectTab: selectTab }));
     };
     return (SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: `
         @keyframes npQamHaloSpin {
@@ -45761,7 +45966,7 @@ function Content() {
         .npQamGlowVeilTop { position: fixed; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(180deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.88) 42%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0) 100%); }
         .npQamGlowVeilBottom { position: absolute; left: -32px; right: -32px; bottom: -220px; min-height: 420px; background: linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0.48) 62px, rgba(0,0,0,0.9) 132px, #000 210px, #000 100%); }
         .npQamRoot { --amu: 0.62px; }
-      ` }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { ref: qamRootRef, className: `npQamRoot${coreClass}`, style: { position: "relative", width: "100%", boxSizing: "border-box", ...coreVars, ["--np-accent"]: qamThemed ? THEME_ACCENT : accentForKey(enabledAppKeys[0]) }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), coreClass ? null : SP_JSX.jsx(QamGlowLayer, { artUrl: coverUrl || coverUrlRef.current, playing: isPlaying, bottomFadeTop: bottomGlowFadeTop }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }, children: [SP_JSX.jsx("div", { style: mediaTransitionStyle, children: SP_JSX.jsx(NowPlayingHero, { cover: hasTrack ? (coverUrl || (coverResolving ? "" : coverUrlRef.current)) : (lastPlayed?.image || ""), label: hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : " ", title: hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed), subtitle: (hasTrack ? [current?.artist, current?.album] : [lastPlayed?.artist, lastPlayed?.album]).filter((part) => part && String(part).trim()).join(" · "), playing: hasTrack && isPlaying, layout: "compact", artWidth: u(132), titleSize: 22, padding: 20, onCover: coverAction?.onCover, coverActionLabel: coverAction?.label, onCoverSecondary: coverAction?.onSecondary, coverSecondaryLabel: coverAction?.secondaryLabel, progress: {
+      ` }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { ref: qamRootRef, className: `npQamRoot${coreClass}`, style: { position: "relative", width: "100%", boxSizing: "border-box", ...coreVars, ["--np-accent"]: qamThemed ? THEME_ACCENT : accentForKey(enabledAppKeys[0]) }, children: [SP_JSX.jsx("style", { children: CORE_ROOT_CSS }), coreClass ? null : SP_JSX.jsx(QamGlowLayer, { artUrl: coverUrl || coverUrlRef.current, playing: isPlaying, bottomFadeTop: bottomGlowFadeTop }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { position: "relative", zIndex: 3, display: "flex", flexDirection: "column", width: "100%" }, children: [SP_JSX.jsx("div", { style: mediaTransitionStyle, children: SP_JSX.jsx(NowPlayingHero, { cover: hasTrack ? (coverUrl || (coverResolving ? "" : coverUrlRef.current)) : (lastPlayed?.image || ""), label: hasTrack ? qT.nowPlaying : lastPlayed ? qT.resume : " ", title: hasTrack ? String(current?.title ?? "") : (lastPlayed?.name || qT.nothingPlayed), subtitle: (hasTrack ? [current?.artist, current?.album] : [lastPlayed?.artist, lastPlayed?.album]).filter((part) => part && String(part).trim()).join(" · "), playing: hasTrack && isPlaying, layout: "compact", artWidth: u(132), titleSize: 22, padding: 4, like: like.show ? { liked: like.liked, onToggle: like.toggle, label: qT.like, labelLiked: qT.unlike } : undefined, onCover: coverAction?.onCover, coverActionLabel: coverAction?.label, onCoverSecondary: coverAction?.onSecondary, coverSecondaryLabel: coverAction?.secondaryLabel, progress: {
                                             position: hasTrack ? Number(current?.position || 0) : resumeTimes.position,
                                             length: trackLength,
                                             playing: hasTrack && isPlaying,
@@ -45804,7 +46009,7 @@ function Content() {
                                             onStep: (direction) => nudgeAppVolume(direction),
                                             onSet: changeAppVolume,
                                         } }) }), snapshot.players.length > 1 ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "vertical", style: { display: "flex", flexDirection: "column", gap: u(6), marginTop: u(14) }, children: [SP_JSX.jsx(CoreLabel, { children: qT.players }), snapshot.players.map((player) => (SP_JSX.jsx(CoreRow, { chevron: false, label: player.name, right: player.id === snapshot.selectedPlayer ? SP_JSX.jsx("span", { style: { color: CORE.crimsonText }, children: "●" }) : undefined, onActivate: () => { if (!busy)
-                                                void runAction(async () => { await setMediaPlayer(player.id); }); } }, player.id)))] })) : null, SP_JSX.jsxs("div", { style: { marginTop: u(14) }, children: [SP_JSX.jsx(PeerTabs, { tabs: tabs, current: shownTab, onSelect: selectTab }), shownTab !== "speedDial" ? SP_JSX.jsx(PeerSectionTitle, { tabs: tabs, current: shownTab }) : null] }), SP_JSX.jsx("div", { style: { marginTop: u(12) }, children: tabBody() })] })] }) })] }));
+                                                void runAction(async () => { await setMediaPlayer(player.id); }); } }, player.id)))] })) : null, SP_JSX.jsxs("div", { style: { marginTop: u(14) }, children: [SP_JSX.jsx(PeerTabs, { tabs: tabs, current: shownTab, onSelect: selectTab, selectOnFocus: true }), shownTab !== "speedDial" ? SP_JSX.jsx(PeerSectionTitle, { tabs: tabs, current: shownTab }) : null] }), SP_JSX.jsx("div", { style: { marginTop: u(12) }, children: tabBody() })] })] }) })] }));
 }
 // The header's Expand button: the selected source's full-screen page (Apple Music: the Now Playing page).
 const QAM_EXPAND_CSS = [

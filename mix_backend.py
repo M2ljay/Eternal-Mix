@@ -4704,6 +4704,27 @@ class Plugin:
     async def youtube_music_get_up_next(self, request: Dict[str, Any]) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_up_next, request if isinstance(request, dict) else {})
 
+    async def youtube_music_get_like_status(self, video_id: str) -> Dict[str, Any]:
+        """Like (Core 3.4.23 review): {"videoId", "liked": True | False | None} for the playing song."""
+        return await self._youtube_music_result(self._youtube_music.get_like_status, str(video_id or ""))
+
+    async def youtube_music_rate_song(self, video_id: str, liked: bool) -> Dict[str, Any]:
+        """Like (liked True) or remove the like (False) through ytmusicapi's rate_song."""
+        return await self._youtube_music_result(self._youtube_music.rate_song, str(video_id or ""), bool(liked))
+
+    async def youtube_music_get_image(self, url: str) -> Dict[str, Any]:
+        """A YouTube picture the page could not load, as a data URL ("" when it cannot be had)."""
+        try:
+            data = await self._run_in_executor(self._cover_executor, self._youtube_music.fetch_image, str(url or ""))
+            return {"ok": bool(data), "data": data}
+        except Exception as exc:
+            self._log(f"YouTube Music picture error: {type(exc).__name__}")
+            return {"ok": False, "data": ""}
+
+    async def youtube_music_get_podcast_art(self, browse_id: str) -> Dict[str, Any]:
+        """A podcast show's own pictures from its page: {"images": [...]}."""
+        return await self._youtube_music_result(self._youtube_music.get_podcast_art, str(browse_id or ""))
+
     async def youtube_music_find_soundtrack(self, game: str, platform: str = "") -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.find_soundtrack, str(game or ""), str(platform or ""))
 

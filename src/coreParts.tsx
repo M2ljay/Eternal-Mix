@@ -11,9 +11,10 @@
 // Core 3.4.15 (Vonn): no large gunmetal container boxes: items sit straight on the starfield under small grey caps
 // headings, and only the focused item gets the grey plate with its crimson marker (the Now Playing card stays a card).
 import { Focusable, GamepadButton } from "@decky/ui";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
+import * as python from "./python";
 import { CORE, CORE_RADII } from "./corePalette";
 import { focusCssText } from "./coreFocus";
 import { MIX_BOOST, primaryFocusRules, shortFocusRules } from "./mixFocus";
@@ -83,7 +84,9 @@ export const CORE_PARTS_CSS = [
   `.amAction{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:${uMin(12, 10)} 0 ${uMin(14, 13)};border-radius:${R.control}px;color:${CORE.hint}}`,
   `.amAction${B}{background-color:transparent!important;background-image:none!important}`,
   `.amAction.amTabActive${B}{color:${CORE.white}}`,
-  shortFocusRules(".amAction", { selected: ".amTabActive", selectedFill: CORE.gunmetalRaised }),
+  // 1.4.1 (Vonn's TV review, AC11: "two tabs light up at once"): the open tab has no plate of its own, only the short
+  // line, and Quick Access's tabs open on focus, so the focused tab is the open one: one marker on the row.
+  shortFocusRules(".amAction", { selected: ".amTabActive" }),
   // The heading under the tab bar: the open section's name in small grey caps.
   `.amSectionTitle{margin:${uMin(12, 10)} 0 ${uMin(4, 4)};font-size:${uMin(13, 12)};font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${CORE.hint}}`,
   // The control row: platinum icons on 9 px plates (the short line on focus) and the play button (9 px corners, the
@@ -105,8 +108,13 @@ export const CORE_PARTS_CSS = [
   `.amWide{display:flex;align-items:center;justify-content:center;gap:${u(12)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(17, 15)};min-height:${uMin(52, 44)};padding:0 ${uMin(18, 16)};box-sizing:border-box}`,
   `.amWide${B}{background-color:${CORE.gunmetalRaised}!important;background-image:none!important}`,
   shortFocusRules(".amWide"),
-  // The hero card: gunmetal, 10 px corners; art 10 px. The one card kept (a compact focal element).
+  // The hero card: gunmetal, 10 px corners; art 10 px (the full-screen Now Playing card).
   `.amHero{position:relative;box-sizing:border-box;width:100%;border-radius:${R.card}px;background:${CORE.gunmetal};display:flex;flex-direction:column}`,
+  // 1.4.1 (AC11): Quick Access's Now Playing sits straight on the starfield, no big grey card around it.
+  `.amHero.amHeroCompact{background:transparent}`,
+  // Like: the heart, platinum outline at rest, filled crimson when liked; the short line on focus (compact item).
+  `.amLike{color:${CORE.steel}}`,
+  `.amLike.amLiked{color:${CORE.crimson}}`,
   `.amArt{border-radius:${R.art}px;overflow:hidden}`,
   // Three crimson bars beside "Now playing"; they move only while music plays.
   "@keyframes amEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}",
@@ -155,10 +163,12 @@ export const CORE_PARTS_CSS = [
   // Pills (filters, sort, recent searches, the Like-less heart's neighbours): pill-shaped, raised gunmetal when chosen
   // (one marker: the same short line), otherwise only their words until focused.
   `.amPill{display:inline-flex;align-items:center;justify-content:center;gap:${u(8)};min-height:${uMin(44, 34)};padding:0 ${uMin(20, 14)};border-radius:999px;color:${CORE.hint};font-size:${uMin(16, 13)};font-weight:600;white-space:nowrap;box-sizing:border-box}`,
-  `.amPill${B}{background-color:transparent!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(214,220,228,.14)!important}`,
+  // 1.4.1 (AC11): no outline at rest. The chosen pill is white on the raised fill with no line; only the focused pill
+  // shows the short crimson line (one marker per row).
+  `.amPill${B}{background-color:transparent!important;background-image:none!important;box-shadow:none!important}`,
   `.amPill.amSelected${B}{color:${CORE.white}}`,
-  shortFocusRules(".amPill", { selected: ".amSelected", selectedFill: CORE.gunmetalRaised }),
-  `.amPill${B}:is(:focus,.gpfocus),.amPill.amSelected${B}{box-shadow:none!important}`,
+  `.amPill.amSelected${B}:not(:focus):not(.gpfocus){background-color:${CORE.gunmetalRaised}!important}`,
+  shortFocusRules(".amPill"),
   // Hairline lists: rows straight on the starfield, a 1 px line between them.
   `.amHairList>*{box-shadow:inset 0 -1px 0 rgba(214,220,228,.08)}`,
   `.amHairList>*:last-child{box-shadow:none}`,
@@ -283,16 +293,66 @@ export function PlayGlyph({ playing, size, minPx = 0 }: { playing: boolean; size
   );
 }
 
+// 1.4.1 (AC5, podcast show art): pictures the page itself could not load are fetched once by the backend (YouTube's
+// picture hosts only, no sign-in sent) and shown as data URLs; one request per picture for the session.
+const PROXY_HOST = /^(?:https:)?\/\/(?:[^/]+\.)?(?:googleusercontent\.com|ggpht\.com|ytimg\.com)\//i;
+const proxiedImages = new Map<string, Promise<string>>();
+
+function proxiedImage(url: string): Promise<string> {
+  let request = proxiedImages.get(url);
+  if (!request) {
+    request = python.youtubeMusicGetImage(url).then((result) => (result?.ok ? String(result.data ?? "") : "")).catch(() => "");
+    proxiedImages.set(url, request);
+  }
+  return request;
+}
+
+async function firstProxied(urls: string[]): Promise<string> {
+  for (const url of urls.filter((entry) => PROXY_HOST.test(entry)).slice(0, 3)) {
+    const data = await proxiedImage(url);
+    if (data.startsWith("data:image/")) return data;
+  }
+  return "";
+}
+
 /**
  * A cover picture that never shows the browser's broken-image box: the candidates are tried in order (a picture host
  * that refuses the first, for instance a resized Google URL, falls back to the next), with no referrer (Google's
- * picture hosts refuse some requests that carry Steam's), and when none loads Core's placeholder takes its place.
+ * picture hosts refuse some requests that carry Steam's). When none loads, `more` may name other pictures (a podcast
+ * show's page art), then the backend fetches the picture for the page; only when that fails too does Core's
+ * placeholder take its place.
  */
-export function CoverImage({ urls, glyph, fit = "cover", lazy = false }: { urls: Array<string | undefined | null> | string | undefined; glyph?: ReactNode; fit?: "cover" | "contain"; lazy?: boolean }) {
-  const list = (Array.isArray(urls) ? urls : [urls]).map((url) => String(url ?? "").trim()).filter((url, index, all) => url && all.indexOf(url) === index);
-  const signature = list.join("\n");
+export function CoverImage({ urls, glyph, fit = "cover", lazy = false, more }: { urls: Array<string | undefined | null> | string | undefined; glyph?: ReactNode; fit?: "cover" | "contain"; lazy?: boolean; more?: () => Promise<string[]> }) {
+  const base = (Array.isArray(urls) ? urls : [urls]).map((url) => String(url ?? "").trim()).filter((url, index, all) => url && all.indexOf(url) === index);
+  const signature = base.join("\n");
+  const [extra, setExtra] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
-  useEffect(() => { setIndex(0); }, [signature]);
+  const [proxied, setProxied] = useState("");
+  const [moreTried, setMoreTried] = useState(false);
+  const [proxyTried, setProxyTried] = useState(false);
+  const moreRef = useRef(more);
+  moreRef.current = more;
+  useEffect(() => { setIndex(0); setExtra([]); setProxied(""); setMoreTried(false); setProxyTried(false); }, [signature]);
+  const list = [...base, ...extra.filter((url) => !base.includes(url))];
+  const exhausted = index >= list.length;
+  useEffect(() => {
+    if (!exhausted || proxied) return;
+    let cancelled = false;
+    if (moreRef.current && !moreTried) {
+      setMoreTried(true);
+      void moreRef.current().then((found) => {
+        if (cancelled) return;
+        const fresh = (found || []).map((url) => String(url ?? "").trim()).filter((url) => url && !list.includes(url));
+        if (fresh.length) setExtra((current) => [...current, ...fresh]);
+      }).catch(() => undefined);
+    } else if (!proxyTried && list.length) {
+      setProxyTried(true);
+      void firstProxied(list).then((data) => { if (!cancelled && data) setProxied(data); });
+    }
+    return () => { cancelled = true; };
+  }, [exhausted, moreTried, proxyTried, proxied, signature, extra.length]);
+  const style: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" };
+  if (exhausted && proxied) return <img key="proxied" src={proxied} alt="" draggable={false} onError={() => setProxied("")} style={style} />;
   const url = list[index];
   if (!url) return <span className="amArtPlaceholder" aria-hidden="true">{glyph ?? <FiMusic size="38%" />}</span>;
   return (
@@ -304,7 +364,7 @@ export function CoverImage({ urls, glyph, fit = "cover", lazy = false }: { urls:
       loading={lazy ? "lazy" : undefined}
       draggable={false}
       onError={() => setIndex((current) => current + 1)}
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" }}
+      style={style}
     />
   );
 }
@@ -429,7 +489,7 @@ export type PeerTab = { key: string; icon: ReactNode; label: string };
  * section's name can show under the bar, `PeerSectionTitle`). Every tab switches the view in place (Settings too: no
  * Back-only subpage). One marker per tab: the open tab's short crimson line, the focused tab's grey fill with it.
  */
-export function PeerTabs({ tabs, current, onSelect, tabRef }: { tabs: PeerTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void }) {
+export function PeerTabs({ tabs, current, onSelect, tabRef, selectOnFocus = false }: { tabs: PeerTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void; selectOnFocus?: boolean }) {
   return (
     <Focusable className="amTabs" flow-children="horizontal" role="tablist">
       {tabs.map((tab) => (
@@ -443,7 +503,11 @@ export function PeerTabs({ tabs, current, onSelect, tabRef }: { tabs: PeerTab[];
           aria-label={tab.label}
           onActivate={() => onSelect(tab.key)}
           onOKActionDescription={tab.label}
-          onFocus={scrollOnFocus}
+          onFocus={(event: any) => {
+            scrollOnFocus(event);
+            // 1.4.1 (AC11): Quick Access's tabs open when focus reaches them; A is not needed.
+            if (selectOnFocus && tab.key !== current) onSelect(tab.key);
+          }}
         >
           <i aria-hidden="true" style={{ display: "inline-flex", fontSize: uMin(24, 20), fontStyle: "normal" }}>{tab.icon}</i>
         </Focusable>
@@ -480,9 +544,13 @@ export function TextTabs({ tabs, current, onSelect, tabRef }: { tabs: TextTab[];
 }
 
 /** Awesome Mix's mark: a cassette, drawn as a crisp vector (Core crimson by default). */
+// 1.4.1 (Vonn's TV review, AC5: the cassette drew about 280 px tall over the tabs): the size is set through CSS, never
+// through the SVG width / height attributes, which do not take calc() (the board-unit sizes are calc()), so the mark fell
+// back to its default size. Clamped to 18-24 px whatever size is asked.
 export function CassetteIcon({ size = "1em", color = CORE.crimson, style }: { size?: string; color?: string; style?: CSSProperties }) {
+  const box = `clamp(18px, ${size}, 24px)`;
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} style={{ display: "block", flex: "none", ...style }} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" style={{ display: "block", flex: "none", width: box, height: box, minWidth: 18, maxWidth: 24, ...style }} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2.5" y="5" width="19" height="14" rx="2.2" />
       <circle cx="8.3" cy="11" r="2" />
       <circle cx="15.7" cy="11" r="2" />
@@ -499,6 +567,36 @@ export function ExpandGlyph({ size = "1em" }: { size?: string }) {
       <path d="M14.5 4H20v5.5" /><path d="M20 4l-6.2 6.2" />
       <path d="M9.5 20H4v-5.5" /><path d="M4 20l6.2-6.2" />
     </svg>
+  );
+}
+
+/** The Like heart: an outline at rest, filled when liked. */
+export function HeartGlyph({ filled }: { filled: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" style={{ display: "block", flex: "none", width: "1em", height: "1em" }} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20.3l-1.2-1.1C6.4 15.2 3.5 12.6 3.5 9.3 3.5 6.7 5.5 4.7 8.1 4.7c1.5 0 2.9.7 3.9 1.8 1-1.1 2.4-1.8 3.9-1.8 2.6 0 4.6 2 4.6 4.6 0 3.3-2.9 5.9-7.3 9.9L12 20.3z" />
+    </svg>
+  );
+}
+
+export type LikeProps = { liked: boolean; onToggle: () => void; label: string; labelLiked?: string };
+
+/** Like (1.4.1, ytmusicapi's rate_song): a compact icon button; filled crimson when the song is liked. */
+export function LikeButton({ like, size = 22, minPx = 18 }: { like: LikeProps; size?: number; minPx?: number }) {
+  const label = like.liked && like.labelLiked ? like.labelLiked : like.label;
+  return (
+    <Focusable
+      className={`amFocus amIcon amLike${like.liked ? " amLiked" : ""}`}
+      noFocusRing
+      role="button"
+      aria-label={label}
+      aria-pressed={like.liked}
+      onActivate={like.onToggle}
+      onOKActionDescription={label}
+      onFocus={scrollOnFocus}
+    >
+      <span style={{ display: "inline-flex", fontSize: uMin(size, minPx) }}><HeartGlyph filled={like.liked} /></span>
+    </Focusable>
   );
 }
 
@@ -522,6 +620,8 @@ export type MiniPlayerProps = {
   onCover?: () => void;
   labels: { previous: string; playPause: string; next: string; expand: string; cover?: string };
   playRef?: any;
+  /** The Like heart (YouTube Music songs). */
+  like?: LikeProps;
 };
 
 /**
@@ -552,6 +652,7 @@ export function MiniPlayer(props: MiniPlayerProps) {
         <div className="amOneLine" style={{ fontSize: uMin(15, 13), color: CORE.hint }}>{props.subtitle || " "}</div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: u(10), flex: "none" }}>
+        {props.like ? <LikeButton like={props.like} size={24} minPx={20} /> : null}
         {button("previous", <FiSkipBack size="1em" style={{ fontSize: uMin(24, 20) }} />, props.labels.previous, props.onPrevious, props.canPrevious)}
         <Focusable ref={props.playRef} className={`amFocus amPlay${props.canPlay ? "" : " amIconOff"}`} noFocusRing role="button" aria-label={props.labels.playPause} onActivate={() => { if (props.canPlay) props.onPlayPause(); }} onOKActionDescription={props.labels.playPause} style={{ width: uMin(60, 44), height: uMin(60, 44) }}>
           <PlayGlyph playing={props.playing} size={26} minPx={20} />
@@ -593,6 +694,8 @@ export type ControlRowProps = {
   /** 1.4.0: the five buttons as one centred, symmetrical group (`gap` board units apart) instead of spread edge to edge. */
   centered?: boolean;
   gap?: number;
+  /** 1.4.1: the Like heart at the row's left; an equal space at its right keeps play in the middle. */
+  like?: LikeProps;
 };
 
 function repeatOne(mode: string) {
@@ -623,6 +726,7 @@ export function ControlRow(props: ControlRowProps) {
       onButtonDown={props.onButtonDown}
       style={{ display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }}
     >
+      {props.like ? <LikeButton like={props.like} size={iconSize} minPx={20} /> : null}
       {icon("shuffle", <FiShuffle size="1em" style={{ fontSize: uMin(iconSize, 20) }} />, props.onShuffle, props.canShuffle !== false, props.shuffleActive ? " amIconOn" : " amIconDim", labels.shuffle)}
       {icon("previous", <FiSkipBack size="1em" style={{ fontSize: uMin(iconSize + 4, 22) }} />, props.onPrevious, props.canPrevious, "", labels.previous)}
       <Focusable
@@ -644,6 +748,7 @@ export function ControlRow(props: ControlRowProps) {
           {repeatOne(props.repeatMode) ? <b style={{ position: "absolute", right: `${u(-7)}`, bottom: `${u(-7)}`, fontSize: uMin(11, 10), lineHeight: 1 }}>1</b> : null}
         </span>
       ), props.onRepeat, props.canRepeat !== false, repeatOn ? " amIconOn" : " amIconDim", labels.repeat)}
+      {props.like ? <span aria-hidden="true" className="amIcon" style={{ visibility: "hidden" }}><span style={{ display: "inline-flex", fontSize: uMin(iconSize, 20) }}><HeartGlyph filled={false} /></span></span> : null}
     </Focusable>
   );
 }
@@ -734,6 +839,8 @@ export type HeroProps = {
   onButtonDown?: (event: any) => void;
   /** 1.4.0 Quick Access: "compact" puts a cover thumb beside the label and names (`artWidth` is then the thumb's). */
   layout?: "stacked" | "compact";
+  /** 1.4.1: the Like heart (compact: beside the names; stacked: in the control row). */
+  like?: LikeProps;
 };
 
 /**
@@ -783,14 +890,15 @@ export function NowPlayingHero(props: HeroProps) {
     // then the scrubber, the five transport buttons and the speaker slider.
     return (
       <Focusable ref={props.heroRef} className="amHero amHeroCompact" flow-children="vertical" onButtonDown={props.onButtonDown} style={{ padding: u(padding), gap: u(12), minHeight: props.minHeight }}>
-        <div style={{ display: "flex", alignItems: "center", gap: u(18), minWidth: 0 }}>
+        <Focusable flow-children="horizontal" style={{ display: "flex", alignItems: "center", gap: u(18), minWidth: 0 }}>
           <div style={{ flex: "none" }}>{art}</div>
           <div style={{ minWidth: 0, flex: 1 }}>
             {label}
             <div className="amTwoLines" style={{ marginTop: u(6), fontSize: uMin(titleSize, 15), fontWeight: 650, lineHeight: 1.22, color: CORE.white }}>{props.title}</div>
             <div className="amOneLine" style={{ marginTop: u(4), fontSize: uMin(titleSize * 0.72, 13), color: CORE.hint }}>{props.subtitle || "\u00a0"}</div>
           </div>
-        </div>
+          {props.like ? <div style={{ flex: "none" }}><LikeButton like={props.like} size={24} minPx={20} /></div> : null}
+        </Focusable>
         {transport}
         {props.children}
       </Focusable>
@@ -809,7 +917,7 @@ export function NowPlayingHero(props: HeroProps) {
       </div>
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: u(6) }}>
         <ThinProgress {...props.progress} />
-        <ControlRow {...props.controls} />
+        <ControlRow {...props.controls} like={props.controls.like ?? props.like} />
         <SlimVolume {...props.volume} />
       </div>
       {props.children}

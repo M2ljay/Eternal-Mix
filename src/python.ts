@@ -289,6 +289,22 @@ export function youtubeMusicGetHome(): Promise<ApiResult> {
   return call<[], ApiResult>("youtube_music_get_home");
 }
 
+export function youtubeMusicGetLikeStatus(videoId: string): Promise<ApiResult<{ videoId: string; liked: boolean | null }>> {
+  return call<[videoId: string], ApiResult<{ videoId: string; liked: boolean | null }>>("youtube_music_get_like_status", videoId);
+}
+
+export function youtubeMusicRateSong(videoId: string, liked: boolean): Promise<ApiResult<{ videoId: string; liked: boolean }>> {
+  return call<[videoId: string, liked: boolean], ApiResult<{ videoId: string; liked: boolean }>>("youtube_music_rate_song", videoId, liked);
+}
+
+export function youtubeMusicGetImage(url: string): Promise<ApiResult<string>> {
+  return call<[url: string], ApiResult<string>>("youtube_music_get_image", url);
+}
+
+export function youtubeMusicGetPodcastArt(browseId: string): Promise<ApiResult<{ images: any[] }>> {
+  return call<[browseId: string], ApiResult<{ images: any[] }>>("youtube_music_get_podcast_art", browseId);
+}
+
 export function youtubeMusicSearch(query: string): Promise<ApiResult> {
   return call<[query: string], ApiResult>("youtube_music_search", query);
 }

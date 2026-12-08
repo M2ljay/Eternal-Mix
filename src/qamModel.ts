@@ -246,6 +246,9 @@ export function displayTrackNames(track: any): { title: string; artist: string }
 // the tab's column flex box centres a child across the column, so the title shrank to its text in the middle. Like
 // Core's own Quick Access header (Core's qam.ts title: a full-width block, 16 px inset each side, left), it now
 // stretches across the column and lays its two lines out at the left; in a title row it stays vertically centred.
+// 1.4.1 (AB9, Gemini 68: the title read "Awesome …" beside the Expand button): 17 px bold, the size of Core's other
+// Quick Access titles, so "Awesome Mix" and the cassette fit beside the 34 px button.
+export const QAM_TITLE_FONT_PX = 17;
 export const QAM_TITLE_BACK_ROOM_PX = 64;
 export const QAM_TITLE_INSET_PX = 16;
 export const QAM_TITLE_STYLE = {
@@ -260,7 +263,7 @@ export const QAM_TITLE_STYLE = {
   paddingInline: QAM_TITLE_INSET_PX,
   boxSizing: "border-box",
   textAlign: "left",
-  fontSize: "22px",
+  fontSize: `${QAM_TITLE_FONT_PX}px`,
   fontWeight: "bold",
   lineHeight: 1.2,
   whiteSpace: "nowrap",
@@ -281,7 +284,8 @@ export function qamTitleParts(pluginName: string, sourceLabel: string | undefine
 // Core 3.4.15 (Vonn's photo 24: "Awesome Mix  YouTube ..."): beside the title there was no room for the source's whole
 // name, so it sits on its own short line under the title (12 px at Steam's 22 px title), whole. 1.3.5: grey (Core's hint
 // grey, CORE.hint) rather than a faded copy of the title's colour, and left like the title.
-export const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.55em", lineHeight: 1.15, fontWeight: 500, color: "#9AA4AE", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" } as const;
+// 1.4.1: 0.72em of the 17 px title (12 px, Core's smallest label size).
+export const QAM_TITLE_SOURCE_STYLE = { display: "block", marginLeft: 0, marginTop: 1, fontSize: "0.72em", lineHeight: 1.15, fontWeight: 500, color: "#9AA4AE", textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
 // 1.4.0 (Option B): the header is one row across the tab's column: the cassette and "Awesome Mix" (the source under it)
 // at the left, a 34 x 34 Expand icon button at the right (like Core's own Quick Access utility buttons; no "Full" text
@@ -315,7 +319,7 @@ export const QAM_EXPAND_STYLE = {
   lineHeight: 1,
 } as const;
 // The cassette sits on the title's line, in Core crimson.
-export const QAM_TITLE_ICON_STYLE = { display: "inline-block", verticalAlign: "-3px", marginRight: 8 } as const;
+export const QAM_TITLE_ICON_STYLE = { display: "inline-block", verticalAlign: "-3px", marginRight: 7 } as const;
 
 // Recent YouTube Music searches (full view), newest first, kept on this PC only.
 export const RECENT_SEARCHES_KEY = "nowPlaying:ytmRecentSearches:v1";

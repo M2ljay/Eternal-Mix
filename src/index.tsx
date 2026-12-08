@@ -1,7 +1,7 @@
 import { definePlugin, routerHook, toaster } from "@decky/api";
 import { DUCK_STORAGE_KEY, installGameDucking, type Volumes } from "./gameDucking";
 import { DialogButton, Focusable, GamepadButton, Navigation, PanelSection, PanelSectionRow, Router } from "@decky/ui";
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FaArrowLeft, FaCheck, FaFileAlt, FaMusic, FaSyncAlt } from "react-icons/fa";
@@ -14,7 +14,8 @@ import { UpdateSettingsPanel } from "./updatePanel";
 import { InstallCheckGate } from "./installCheck";
 import { SurroundUpmixControls } from "./surroundControls";
 import { isPodcastEpisode, localAudioPlayer, podcastProgress, useLocalAudioState } from "./localAudio";
-import { playYouTubeMusicTracks, YouTubeMusicBigPicture, YouTubeMusicQamRows, YouTubeMusicQamView, YouTubeMusicSettingsPanel, type QamView } from "./youtubeMusic";
+import { playYouTubeMusicTracks, YouTubeMusicBigPicture, YouTubeMusicQamView, YouTubeMusicSettingsPanel, type QamView } from "./youtubeMusic";
+import { likeVideoId, useLike } from "./likeState";
 import { SoundtrackTag, startGameSoundtrack } from "./gameSoundtrackPanel";
 import { SpeedDialGrid, reportSpeedDialOnce, startSpeedDialFreshness } from "./speedDialPanel";
 import { offerEnabled as soundtrackOfferEnabled, setOfferEnabled as setSoundtrackOfferEnabled } from "./gameSoundtrack";
@@ -1190,7 +1191,7 @@ const FULLSCREEN_CORE_CSS = [
   // Option B top bar: the cassette and "AWESOME MIX · SOURCE" at the left; the ghost links (Search, Library) beside the
   // weather and the clock at the right.
   `.npFsTop{position:absolute;left:${u(64)};right:${u(64)};top:${u(26)};z-index:5;display:flex;align-items:center;gap:${u(16)}}`,
-  `.npFsBrand{display:flex;align-items:center;gap:${u(12)};font-size:${u(17)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+  `.npFsBrand{flex:none;display:flex;align-items:center;gap:${u(12)};font-size:${u(17)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
   `.npFsBrand b{color:${CORE.hint};font-weight:600}`,
   `.npFsLinks{margin-left:auto;display:flex;align-items:center;gap:${u(6)}}`,
   `.npFullscreenStatus{margin-left:${u(12)};font-size:${u(20)};font-weight:600;color:${CORE.white};white-space:nowrap;transition:opacity .55s ease;text-shadow:0 2px 12px rgba(0,0,0,.5)}`,
@@ -1269,6 +1270,9 @@ function FullscreenRoute() {
   const qT = useMemo(() => getTranslations("qam"), []);
   const ytT = useMemo(() => getTranslations("youtubeMusic"), []);
   const audio = useLocalAudioState();
+  // Like (Core 3.4.23 review): the playing YouTube Music song's heart, at the left of the transport.
+  const fullscreenAuth = useYtmAuthState(fullscreenService === "youtubeMusic");
+  const like = useLike(likeVideoId(audio.track), fullscreenService === "youtubeMusic" && !needsSignIn(fullscreenAuth));
   const queue = localMusicFullscreen ? upNext(audio.queue, audio.index, 8) : [];
   const queueAlbum = localMusicFullscreen ? String(audio.track?.album?.name ?? "") : "";
   const [externalVolume, setExternalVolume] = useState<number>(() => getSavedSourceVolume(sourceVolumeStorageKey(fullscreenService), 100));
@@ -1836,7 +1840,7 @@ function FullscreenRoute() {
 
         <Focusable className="npFsTop" flow-children="horizontal">
           <div className="npFsBrand npFullscreenControlsFade">
-            <CassetteIcon size={u(30)} />
+            <CassetteIcon size={u(22)} />
             <span>{PLUGIN_DISPLAY_NAME}{sourceLabel ? <b>{` · ${sourceLabel}`}</b> : null}</span>
           </div>
           <Focusable className="npFsLinks npFullscreenControlsFade" flow-children="horizontal">
@@ -1914,6 +1918,7 @@ function FullscreenRoute() {
                 centered
                 gap={34}
                 labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
+                like={like.show ? { liked: like.liked, onToggle: like.toggle, label: qT.like, labelLiked: qT.unlike } : undefined}
               />
             </Focusable>
             <div className="npFullscreenVolume">
@@ -2349,9 +2354,10 @@ function FullscreenSettingsBody({ inline = false, onSourceChanged }: { inline?: 
   );
 }
 
-// Option B: Up next first (and open by default), then Speed Dial, Search, Library and Podcasts. No Settings tab:
-// Settings is a tab of the full-screen pages (and Apple Music's Now Playing page links to it).
-type QamTab = "upNext" | "speedDial" | "search" | "library" | "podcasts" | "app";
+// Option B: Up next first (and open by default), then Speed Dial, Library and Podcasts. No Settings tab: Settings is a
+// tab of the full-screen pages (and Apple Music's Now Playing page links to it). AC11: Search is part of the
+// Library tab (its search field sits at the top), so there are four tabs.
+type QamTab = "upNext" | "speedDial" | "library" | "podcasts" | "app";
 
 /** A queued track's small cover for an Up next row. */
 function QueueThumb({ track }: { track: any }) {
@@ -2366,8 +2372,20 @@ function QueueThumb({ track }: { track: any }) {
  * Quick Access's Up next: the player's queue after the current track (Your Music and YouTube Music share the in-app
  * player), rows straight on the starfield with hairlines between them; A plays that track.
  */
-function QamUpNext({ sourceKey }: { sourceKey: string }) {
-  const audio = useLocalAudioState();
+// AC11 (Quick Access lag): the queue, its index and the track only. The player's state changes on every
+// `timeupdate` (about four times a second), and Up next re-drew all of its rows each time.
+type QueueSlice = { queue: any[]; index: number; track: any };
+let queueSliceCache: QueueSlice | null = null;
+function readQueueSlice(): QueueSlice {
+  const state = localAudioPlayer.getSnapshot();
+  const previous = queueSliceCache;
+  if (previous && previous.queue === state.queue && previous.index === state.index && previous.track === state.track) return previous;
+  queueSliceCache = { queue: state.queue, index: state.index, track: state.track };
+  return queueSliceCache;
+}
+
+const QamUpNext = memo(function QamUpNext({ sourceKey }: { sourceKey: string }) {
+  const audio = useSyncExternalStore(localAudioPlayer.subscribe, readQueueSlice, readQueueSlice);
   const ytT = useMemo(() => getTranslations("youtubeMusic"), []);
   const own = Boolean(audio.track) && String(audio.track?.sourceKey ?? "localMusic") === sourceKey;
   const items = own ? upNext(audio.queue, audio.index, 30) : [];
@@ -2389,7 +2407,56 @@ function QamUpNext({ sourceKey }: { sourceKey: string }) {
       })}
     </Focusable>
   );
+});
+
+async function qamSignIn() {
+  await startYouTubeMusicSignIn();
+  navigateToFullscreenSettings();
 }
+
+/**
+ * The open Quick Access tab's content (AC11): only the open tab is mounted, and it is memoized on plain props,
+ * so the panel's 900 ms player poll and the Now Playing card's updates never re-draw the list under them.
+ */
+const QamTabBody = memo(function QamTabBody({ tab, sourceKey, authState, signedOut, libraryVisible, podcastsVisible, localAlbumRequest, onSelectTab }: {
+  tab: QamTab;
+  sourceKey: string;
+  authState: ReturnType<typeof useYtmAuthState>;
+  signedOut: boolean;
+  libraryVisible: boolean;
+  podcastsVisible: boolean;
+  localAlbumRequest: { id: string; title: string; nonce: number } | null;
+  onSelectTab: (key: QamTab) => void;
+}) {
+  const qT = useMemo(() => getTranslations("qam"), []);
+  const backToSpeedDial = useCallback(() => onSelectTab("speedDial"), [onSelectTab]);
+  if (tab === "upNext") return <QamUpNext sourceKey={sourceKey} />;
+  if (sourceKey === "localMusic") return <LocalMusicBrowser openAlbumRequest={localAlbumRequest} onOpenBigPicture={navigateToLocalMusicBigPicture} />;
+  if (sourceKey !== "youtubeMusic") return null;
+  const notice = signedOut ? (
+    <div style={{ marginBottom: u(12) }}>
+      <SignInNotice state={authState} expiredText={qT.signInExpired} signedOutText={qT.signedOut} buttonText={qT.signIn} onSignIn={() => void qamSignIn()} />
+    </div>
+  ) : null;
+  if (tab === "speedDial") {
+    // Speed Dial alone (AC11): the Home / Your playlists / New albums rows under it are gone (the full-screen
+    // page's Home has them).
+    return (
+      <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+        {notice}
+        <SpeedDialGrid variant="qam" signedOut={signedOut} onOpenFull={navigateToYouTubeMusicBigPicture} />
+      </Focusable>
+    );
+  }
+  const view = tab as QamView;
+  const needsAccount = view === "library" ? !libraryVisible : view === "podcasts" ? !podcastsVisible : false;
+  return (
+    <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+      {notice}
+      {needsAccount ? null : <YouTubeMusicQamView key={view} view={view} embedded onBack={backToSpeedDial} signedOut={signedOut} />}
+    </Focusable>
+  );
+});
 
 function Content() {
   const t = useTranslations();
@@ -2410,9 +2477,9 @@ function Content() {
   const [mediaVisible, setMediaVisible] = useState<boolean>(true);
   const [bottomGlowFadeTop, setBottomGlowFadeTop] = useState<number>(520);
   const qamRootRef = useRef<HTMLDivElement>(null);
-  const [ytView, setYtView] = useState<QamView | null>(null);
   const ytT = useMemo(() => getTranslations("youtubeMusic"), []);
   const qT = useMemo(() => getTranslations("qam"), []);
+  const speedDialTitle = useMemo(() => getTranslations("speedDial").title, []);
   useBoardUnit(qamRootRef, 520);
   const qamThemed = useQamThemeMatch();
   const { coreVars, coreClass } = useCoreRoot();
@@ -3223,44 +3290,30 @@ function Content() {
   const ytmActive = activeServiceKey === "youtubeMusic";
   const signedOut = ytmActive && needsSignIn(authState);
   const visible = ytmVisibility(ytmActive ? authState : "signed_in");
-  const lastPlayed = hasTrack ? null : recallLastPlayed(safeStorage(), activeServiceKey);
+  // Read once per source and track change, not on every poll (AC11).
+  const lastPlayed = useMemo(() => (hasTrack ? null : recallLastPlayed(safeStorage(), activeServiceKey)), [hasTrack, activeServiceKey]);
   const resumeTimes = resumeTiming(lastPlayed, lastPlayed?.isPodcast ? podcastProgress(lastPlayed.track) : null);
+  // Like (Core 3.4.23 review): the playing YouTube Music song's heart, filled crimson when liked.
+  const playingTrack = hasTrack && ytmActive ? localAudioPlayer.getSnapshot().track : null;
+  const like = useLike(likeVideoId(playingTrack), ytmActive && !signedOut);
   const mediaTransitionStyle: CSSProperties = {
     opacity: mediaVisible ? 1 : 0.28,
     transition: "opacity 160ms ease",
   };
 
-  const focusFirstIn = (selector: string) => {
-    window.setTimeout(() => {
-      try { (qamRootRef.current?.querySelector(selector) as HTMLElement | null)?.focus?.(); } catch { /* keep Steam's focus */ }
-    }, 30);
-  };
-  const openYtView = (view: QamView) => {
-    setYtView(view);
-    focusFirstIn(".npQamYtm .amRow");
-  };
-  const closeYtView = () => {
-    setYtView(null);
-    focusFirstIn(".npQamYtm .npSpeedDialTile, .npQamYtm .amRow");
-  };
   const resumeLast = () => {
     if (!lastPlayed) return;
     if (activeServiceKey === "youtubeMusic") void playYouTubeMusicTracks([lastPlayed.track], 0, "song");
     else if (activeServiceKey === "localMusic") void localAudioPlayer.playItems([lastPlayed.track], 0).catch(() => undefined);
     else void runAction(() => playPauseAction());
   };
-  const signIn = async () => {
-    await startYouTubeMusicSignIn();
-    navigateToFullscreenSettings();
-  };
-
   const externalApps = enabledApps.filter((app) => app.key !== "localMusic" && app.key !== "youtubeMusic");
-  // The peer tab bar (Option B): five icon-only tabs for YouTube Music, Up next first and open by default; Your
-  // Music has Up next and its library; Apple Music its app. No Settings tab (it is a tab of the full-screen pages).
+  // The peer tab bar (Option B): four icon-only tabs for YouTube Music (AC11: Search lives in Library), Up next first
+  // and open by default; Your Music has Up next and its library; Apple Music its app. No Settings tab (it is a tab of
+  // the full-screen pages).
   const tabs: PeerTab[] = ytmActive ? [
     { key: "upNext", icon: <FiList />, label: qT.upNext },
-    { key: "speedDial", icon: <FiGrid />, label: getTranslations("speedDial").title },
-    { key: "search", icon: <FiSearch />, label: ytT.search },
+    { key: "speedDial", icon: <FiGrid />, label: speedDialTitle },
     { key: "library", icon: <FiBookOpen />, label: ytT.library },
     { key: "podcasts", icon: <FiRadio />, label: ytT.podcasts },
   ] : activeServiceKey === "localMusic" ? [
@@ -3270,10 +3323,7 @@ function Content() {
     ...externalApps.map((app) => { const Icon = app.Icon; return { key: "app", icon: <Icon />, label: appProgramLabel(app) }; }),
   ];
   const shownTab: QamTab = tabs.some((entry) => entry.key === tab) ? tab : (tabs[0]?.key as QamTab) ?? "app";
-  const selectTab = (key: string) => {
-    setYtView(null);
-    setTab(key as QamTab);
-  };
+  const selectTab = useCallback((key: string) => setTab(key as QamTab), []);
 
   // The cover: YouTube Music opens the full-screen page; Your Music its album (Y: the
   // full-screen page); with nothing playing it resumes the last song.
@@ -3288,7 +3338,6 @@ function Content() {
   const trackLength = hasTrack ? Number(current?.length || 0) : resumeTimes.length;
 
   const tabBody = () => {
-    if (shownTab === "upNext") return <QamUpNext sourceKey={activeServiceKey} />;
     if (shownTab === "app") {
       return (
         <Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>
@@ -3307,39 +3356,17 @@ function Content() {
         </Focusable>
       );
     }
-    if (activeServiceKey === "localMusic") {
-      return <LocalMusicBrowser openAlbumRequest={localAlbumRequest} onOpenBigPicture={navigateToLocalMusicBigPicture} />;
-    }
-    if (!ytmActive) return null;
-    const notice = signedOut ? (
-      <div style={{ marginBottom: u(12) }}>
-        <SignInNotice state={authState} expiredText={qT.signInExpired} signedOutText={qT.signedOut} buttonText={qT.signIn} onSignIn={() => void signIn()} />
-      </div>
-    ) : null;
-    if (shownTab === "speedDial") {
-      return (
-        <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-          {notice}
-          {ytView ? (
-            <YouTubeMusicQamView view={ytView} onBack={closeYtView} signedOut={signedOut} />
-          ) : (
-            <>
-              <SpeedDialGrid variant="qam" signedOut={signedOut} onOpenFull={navigateToYouTubeMusicBigPicture} />
-              {/* One micro-heading per tab: the grid's own (SPEED DIAL and its 1 / 3 pager); the browse rows follow. */}
-              <div style={{ height: u(16) }} />
-              <YouTubeMusicQamRows onOpen={openYtView} signedOut={signedOut} />
-            </>
-          )}
-        </Focusable>
-      );
-    }
-    const view = shownTab as QamView;
-    const needsAccount = view === "library" ? !visible.library : view === "podcasts" ? !visible.podcasts : false;
     return (
-      <Focusable className="npQamYtm" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-        {notice}
-        {needsAccount ? null : <YouTubeMusicQamView key={view} view={view} embedded onBack={() => selectTab("speedDial")} signedOut={signedOut} />}
-      </Focusable>
+      <QamTabBody
+        tab={shownTab}
+        sourceKey={activeServiceKey}
+        authState={authState}
+        signedOut={signedOut}
+        libraryVisible={visible.library}
+        podcastsVisible={visible.podcasts}
+        localAlbumRequest={localAlbumRequest}
+        onSelectTab={selectTab}
+      />
     );
   };
 
@@ -3385,7 +3412,8 @@ function Content() {
                 layout="compact"
                 artWidth={u(132)}
                 titleSize={22}
-                padding={20}
+                padding={4}
+                like={like.show ? { liked: like.liked, onToggle: like.toggle, label: qT.like, labelLiked: qT.unlike } : undefined}
                 onCover={coverAction?.onCover}
                 coverActionLabel={coverAction?.label}
                 onCoverSecondary={coverAction?.onSecondary}
@@ -3451,7 +3479,7 @@ function Content() {
             ) : null}
 
             <div style={{ marginTop: u(14) }}>
-              <PeerTabs tabs={tabs} current={shownTab} onSelect={selectTab} />
+              <PeerTabs tabs={tabs} current={shownTab} onSelect={selectTab} selectOnFocus />
               {/* Icon-only tabs: the open section's name under them (Speed Dial heads its own grid). */}
               {shownTab !== "speedDial" ? <PeerSectionTitle tabs={tabs} current={shownTab} /> : null}
             </div>

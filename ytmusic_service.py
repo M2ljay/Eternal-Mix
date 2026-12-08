@@ -112,6 +112,10 @@ class YouTubeMusicService:
         # remembered so they fail instantly instead of being looked up again
         # by the player, the local relay and the prefetcher.
         self._unavailable: Dict[str, Dict[str, Any]] = self._load_unavailable()
+        # Like (Core 3.4.23 review): the account's rating per song as last read or set here (videoId -> (when, liked)), memory only.
+        self._like_state: Dict[str, Tuple[float, bool]] = {}
+        # Pictures fetched for the frontend when the page could not load them itself (URL -> data URL), memory only.
+        self._image_cache: Dict[str, str] = {}
         self._browser_launcher = browser_launcher
         self._process_terminator = process_terminator
         self._browser_auth_lock = threading.RLock()
@@ -1687,6 +1691,149 @@ class YouTubeMusicService:
                 returned = self._watch_id((value or {}).get("playlistId")) or attempt_playlist
                 return {"tracks": fresh, "playlistId": returned}
         return {"tracks": [], "playlistId": playlist_id or song_radio}
+
+    # ---- Like (Core 3.4.23 review) ----
+
+    LIKE_STATE_TTL = 900.0
+
+    def get_like_status(self, video_id: Any) -> Dict[str, Any]:
+        """Whether the account likes a song: {"videoId", "liked": True | False | None}.
+
+        None means unknown (signed out, or YouTube Music did not say). The rating is read from the song's watch
+        playlist (its first track carries "likeStatus"), at most once per song every 15 minutes, and a rating set
+        here answers at once.
+        """
+        vid = self._watch_id(video_id)
+        if not vid or not self._has_auth():
+            return {"videoId": vid, "liked": None}
+        now = time.monotonic()
+        with self._lock:
+            known = self._like_state.get(vid)
+        if known and now - known[0] < self.LIKE_STATE_TTL:
+            return {"videoId": vid, "liked": known[1]}
+        client = self._independent_client_for_request(True)
+        try:
+            with self._request_context(client):
+                value = client.get_watch_playlist(videoId=vid, limit=1)
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                self._note_auth(False, "like status refused the sign-in")
+            self._log(f"YouTube Music like status unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
+            return {"videoId": vid, "liked": None}
+        status = ""
+        for track in (value.get("tracks") if isinstance(value, dict) else None) or []:
+            if isinstance(track, dict) and str(track.get("videoId") or "") == vid:
+                status = str(track.get("likeStatus") or "").upper()
+                break
+        liked: Optional[bool] = True if status == "LIKE" else False if status in {"INDIFFERENT", "DISLIKE"} else None
+        if liked is not None:
+            with self._lock:
+                self._like_state[vid] = (now, liked)
+                while len(self._like_state) > 400:
+                    self._like_state.pop(next(iter(self._like_state)))
+        return {"videoId": vid, "liked": liked}
+
+    def rate_song(self, video_id: Any, liked: Any) -> Dict[str, Any]:
+        """Like a song (liked True) or remove the rating (False) with ytmusicapi's rate_song: {"videoId", "liked"}."""
+        vid = self._watch_id(video_id)
+        if not vid:
+            raise RuntimeError("Invalid YouTube Music item")
+        if not self._has_auth():
+            raise RuntimeError(self.SIGN_IN_EXPIRED)
+        self._ensure_imports()
+        from ytmusicapi.models.content.enums import LikeStatus
+
+        wanted = bool(liked)
+        client = self._client_for_request(True)
+        try:
+            with self._request_context(client):
+                client.rate_song(vid, LikeStatus.LIKE if wanted else LikeStatus.INDIFFERENT)
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                self._note_auth(False, "rating refused the sign-in")
+                raise RuntimeError(self.SIGN_IN_EXPIRED) from None
+            raise
+        with self._lock:
+            self._like_state[vid] = (time.monotonic(), wanted)
+        # Liked Music changed: its cached list is stale.
+        for key in ("detail:playlist:LM", "detail:playlist:VLLM"):
+            self._forget_cached(key)
+        return {"videoId": vid, "liked": wanted}
+
+    # ---- Pictures the page could not load (Core 3.4.23 review) ----
+
+    IMAGE_HOST_SUFFIXES = ("googleusercontent.com", "ggpht.com", "ytimg.com")
+    IMAGE_MAX_BYTES = 3 * 1024 * 1024
+
+    @classmethod
+    def image_url_allowed(cls, url: Any) -> bool:
+        """Only https pictures on YouTube's picture hosts, with no user info or port."""
+        import urllib.parse
+
+        text = str(url or "").strip()
+        if text.startswith("//"):
+            text = "https:" + text
+        try:
+            parsed = urllib.parse.urlsplit(text)
+        except Exception:
+            return False
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https" or not host or parsed.username or parsed.password or parsed.port:
+            return False
+        return any(host == suffix or host.endswith("." + suffix) for suffix in cls.IMAGE_HOST_SUFFIXES)
+
+    def fetch_image(self, url: Any) -> str:
+        """A picture as a data URL, fetched here because the page could not load it (podcast show art). No cookies
+        or sign-in are sent; only YouTube's picture hosts, at most 3 MB, image types only. "" when it cannot be had."""
+        text = str(url or "").strip()
+        if text.startswith("//"):
+            text = "https:" + text
+        if not self.image_url_allowed(text):
+            return ""
+        with self._lock:
+            cached = self._image_cache.get(text)
+        if cached is not None:
+            return cached
+        import base64
+
+        result = ""
+        try:
+            request = urllib.request.Request(text, headers={"User-Agent": "Mozilla/5.0", "Accept": "image/*"})
+            with urllib.request.urlopen(request, timeout=8) as response:
+                final = str(getattr(response, "geturl", lambda: text)() or text)
+                content_type = str(response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if self.image_url_allowed(final) and content_type.startswith("image/") and "svg" not in content_type:
+                    data = response.read(self.IMAGE_MAX_BYTES + 1)
+                    if 0 < len(data) <= self.IMAGE_MAX_BYTES:
+                        result = f"data:{content_type};base64,{base64.b64encode(data).decode('ascii')}"
+        except Exception as exc:
+            self._log(f"YouTube Music picture unavailable ({type(exc).__name__})")
+        with self._lock:
+            self._image_cache[text] = result
+            while len(self._image_cache) > 120:
+                self._image_cache.pop(next(iter(self._image_cache)))
+        return result
+
+    def get_podcast_art(self, browse_id: Any) -> Dict[str, Any]:
+        """A podcast show's own pictures from its page, for a library tile whose pictures did not load:
+        {"images": [...]} (each with "url" and maybe "fallback")."""
+        show = re.sub(r"[^A-Za-z0-9_-]", "", str(browse_id or ""))[:80]
+        if show.startswith("VL"):
+            show = show[2:]
+        if not show.startswith("MPSP"):
+            return {"images": []}
+
+        def produce() -> Dict[str, Any]:
+            client = self._independent_client_for_request()
+            with self._request_context(client):
+                value = client.get_podcast(show, limit=1)
+            return {"images": self._images(value if isinstance(value, dict) else {})}
+
+        try:
+            return self._cached(f"podcast-art:{show}", 86400.0, produce)
+        except Exception as exc:
+            self._log(f"YouTube Music podcast picture unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
+            return {"images": []}
 
     def get_library(self, section: str, max_items: int = 100) -> Dict[str, Any]:
         if not self._has_auth():

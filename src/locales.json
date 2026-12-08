@@ -368,7 +368,9 @@
       "browse": "Browse",
       "fullScreen": "Full screen",
       "openAlbum": "Album",
-      "expand": "Expand"
+      "expand": "Expand",
+      "like": "Like",
+      "unlike": "Liked: remove like"
     }
   },
   "it": {
@@ -740,7 +742,9 @@
       "browse": "Esplora",
       "fullScreen": "Schermo intero",
       "openAlbum": "Album",
-      "expand": "Espandi"
+      "expand": "Espandi",
+      "like": "Mi piace",
+      "unlike": "Ti piace: rimuovi"
     }
   },
   "es": {
@@ -1112,7 +1116,9 @@
       "browse": "Explorar",
       "fullScreen": "Pantalla completa",
       "openAlbum": "Álbum",
-      "expand": "Ampliar"
+      "expand": "Ampliar",
+      "like": "Me gusta",
+      "unlike": "Te gusta: quitar"
     }
   },
   "fr": {
@@ -1484,7 +1490,9 @@
       "browse": "Parcourir",
       "fullScreen": "Plein écran",
       "openAlbum": "Album",
-      "expand": "Agrandir"
+      "expand": "Agrandir",
+      "like": "J'aime",
+      "unlike": "Aimé : retirer"
     }
   },
   "de": {
@@ -1856,7 +1864,9 @@
       "browse": "Entdecken",
       "fullScreen": "Vollbild",
       "openAlbum": "Album",
-      "expand": "Vergrößern"
+      "expand": "Vergrößern",
+      "like": "Gefällt mir",
+      "unlike": "Gefällt dir: entfernen"
     }
   },
   "pt-br": {
@@ -2228,7 +2238,9 @@
       "browse": "Explorar",
       "fullScreen": "Tela cheia",
       "openAlbum": "Álbum",
-      "expand": "Expandir"
+      "expand": "Expandir",
+      "like": "Curtir",
+      "unlike": "Curtida: remover"
     }
   },
   "ru": {
@@ -2600,7 +2612,9 @@
       "browse": "Обзор",
       "fullScreen": "Во весь экран",
       "openAlbum": "Альбом",
-      "expand": "Развернуть"
+      "expand": "Развернуть",
+      "like": "Нравится",
+      "unlike": "Нравится: убрать"
     }
   },
   "ja": {
@@ -2972,7 +2986,9 @@
       "browse": "見つける",
       "fullScreen": "全画面",
       "openAlbum": "アルバム",
-      "expand": "全画面"
+      "expand": "全画面",
+      "like": "高評価",
+      "unlike": "高評価済み: 取り消す"
     }
   },
   "ko": {
@@ -3344,7 +3360,9 @@
       "browse": "둘러보기",
       "fullScreen": "전체 화면",
       "openAlbum": "앨범",
-      "expand": "확장"
+      "expand": "확장",
+      "like": "좋아요",
+      "unlike": "좋아요 취소"
     }
   },
   "zh": {
@@ -3716,7 +3734,9 @@
       "browse": "浏览",
       "fullScreen": "全屏",
       "openAlbum": "专辑",
-      "expand": "展开"
+      "expand": "展开",
+      "like": "喜欢",
+      "unlike": "已喜欢：取消"
     }
   }
 }

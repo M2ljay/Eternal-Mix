@@ -117,6 +117,13 @@ export const CORE_ROOT_CSS = [
   // Its rows sit on the starfield too: no plate until focused (a selected choice keeps its raised fill and marker).
   `${ROOT} .npSettingsCard .DialogButton:not(.amCompact):not(.amSelected):not(:focus):not(.gpfocus){background:transparent!important}`,
   `${ROOT} .npSurroundBox{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}`,
+  // 1.4.1 (Vonn's TV review, AC5: "a big grey box" in Settings): nothing inside a settings group draws a gunmetal box of
+  // its own (the Your Music panel, its folder, cache and count tiles); they are Option B rows on the starfield, a
+  // hairline under each, and only the focused row takes the plate.
+  `${ROOT} .npSettingsCard .npLocalSettingsBox{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}`,
+  `${ROOT} .npSettingsCard :is([style*="var(--mix-surface"],.npLocalPathRow):not(.DialogButton){background:transparent!important;border-radius:0!important;box-shadow:inset 0 -1px 0 rgba(214,220,228,.08)!important}`,
+  // Cards (full-screen grids) sit on the starfield too: no plate until focused, then the short form (mixFocus.ts).
+  `${ROOT} .DialogButton.npMediaTvCard:not(:focus):not(.gpfocus){background:transparent!important}`,
   // Core's toggle on an on/off row: a pill rail, Core's toggle gunmetal with a white knob at the left when off, Core
   // crimson with the white knob at the right when on (Steam's toggles as Core skins them).
   `${ROOT} .DialogButton.amToggle:not(:disabled){opacity:1!important}`,

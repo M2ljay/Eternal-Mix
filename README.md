@@ -134,7 +134,7 @@ of its own (the Core Starfield is Core's Steam screensaver), so Core UI will sup
 
 ## Sources
 
-- **YouTube Music** (the main source): Home, Search and Library, podcasts (search, library tabs, episodes, resume, Continue listening, played marks), sign-in through a temporary browser window, seeking, playback speed 0.75x to 2x for podcasts, and next-track prefetching.
+- **YouTube Music** (the main source): Home, Search and Library, podcasts (search, library tabs, episodes, resume, Continue listening, played marks), sign-in through a temporary browser window, seeking, playback speed 0.75x to 2x for podcasts, next-track prefetching, and Like: the heart on Now Playing, the mini player and Quick Access likes the playing song on your account (filled crimson when liked; press again to remove the like).
 - **Your Music:** recursive scanning of local folders containing MP3, FLAC, M4A, AAC, OGG and WAV files, with tags, cover art, search and a live queue.
 - **Apple Music:** now playing and transport controls for the Apple Music app for Windows, through its Windows media session (System Media Transport Controls). Awesome Mix can open and close the app; browsing the Apple Music catalogue is not supported.
 

@@ -128,7 +128,8 @@ test("Quick Access (1.4.0): Now Playing hero, then the five peer tabs (Up next f
   // not a Quick Access tab any more: it is a tab of the full-screen pages, which carry every setting (Appearance too).
   const tabs = content.slice(content.indexOf("const tabs: PeerTab[]"), content.indexOf("const shownTab"));
   const keys = [...tabs.slice(0, tabs.indexOf("] : activeServiceKey")).matchAll(/key: "([a-zA-Z]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(keys, ["upNext", "speedDial", "search", "library", "podcasts"]);
+  // 1.4.1 (AC11): Search is part of Library: four tabs.
+  assert.deepEqual(keys, ["upNext", "speedDial", "library", "podcasts"]);
   assert.match(content, /useState<QamTab>\("upNext"\)/);
   assert.doesNotMatch(tabs, /key: "settings"/);
   assert.doesNotMatch(index, /function SettingsView\(|<SettingsView/);
@@ -366,9 +367,10 @@ test("tour 53: Core's focus standard, crimson accent, readable sizes, Back and t
   assert.match(palette, /"--mix-focus-bg": CORE_FOCUS\.fill/);
   assert.match(palette, /"--mix-cover-focus": "none"/);
   assert.doesNotMatch(palette, /translateY|0 6px 14px/);
-  // Back and title on one row: the title leaves room for the Back button and is Steam's 22 px bold.
+  // Back and title on one row: the title leaves room for the Back button; 1.4.1 (AB9): 17 px bold like Core's other
+  // Quick Access titles, so "Awesome Mix" fits beside the Expand button.
   assert.equal(m.QAM_TITLE_STYLE.maxWidth, `calc(100% - ${m.QAM_TITLE_BACK_ROOM_PX}px)`);
-  assert.equal(m.QAM_TITLE_STYLE.fontSize, "22px");
+  assert.equal(m.QAM_TITLE_STYLE.fontSize, "17px");
   assert.ok(m.QAM_TITLE_BACK_ROOM_PX >= 56);
 });
 
@@ -385,7 +387,8 @@ test("1.3.5 (photo V21): the header is left-aligned like Core's Quick Access hea
   assert.equal(style.paddingInline, 16);
   assert.equal(style.boxSizing, "border-box");
   // Same size and weight as Steam's / Core's title; white title; small grey source line, left.
-  assert.equal(style.fontSize, "22px");
+  assert.equal(style.fontSize, `${m.QAM_TITLE_FONT_PX}px`);
+  assert.ok(m.QAM_TITLE_FONT_PX >= 17 && m.QAM_TITLE_FONT_PX <= 18);
   assert.equal(style.fontWeight, "bold");
   const palette = read("corePalette.ts");
   const hex = (name) => (palette.match(new RegExp(`\\b${name}: "(#[0-9A-F]{6})"`, "i")) || [])[1];
@@ -394,7 +397,8 @@ test("1.3.5 (photo V21): the header is left-aligned like Core's Quick Access hea
   assert.equal(m.QAM_TITLE_SOURCE_STYLE.color, hex("hint"));
   assert.equal(m.QAM_TITLE_SOURCE_STYLE.textAlign, "left");
   assert.equal(m.QAM_TITLE_SOURCE_STYLE.opacity, undefined, "grey, not a faded copy of the title");
-  assert.ok(parseFloat(m.QAM_TITLE_SOURCE_STYLE.fontSize) * 22 <= 13, "small");
+  const sourcePx = parseFloat(m.QAM_TITLE_SOURCE_STYLE.fontSize) * m.QAM_TITLE_FONT_PX;
+  assert.ok(sourcePx <= 13 && sourcePx >= 12, "small, never under 12 px");
   // One tab title serves every view (YouTube Music, Your Music, podcasts, settings): it is the plugin's titleView,
   // and nothing in it centres.
   const index = read("index.tsx");

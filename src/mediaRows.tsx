@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { FaChevronRight, FaMusic, FaPlay } from "react-icons/fa";
 import { CoverImage } from "./coreParts";
 import { getTranslations } from "./i18n";
+import * as python from "./python";
 
 const controlHeight = 34;
 
@@ -83,13 +84,25 @@ export function formatTrackDuration(value: any): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+/**
+ * 1.4.1 (AC5, podcast show art): when a podcast show's library pictures do not load, its own page's pictures are
+ * asked for once (the backend keeps them a day). Undefined for anything that is not a show.
+ */
+export function podcastArtLoader(item: any): (() => Promise<string[]>) | undefined {
+  const show = String(item?.id ?? item?.browseId ?? "").replace(/^VL/, "");
+  if (!show.startsWith("MPSP")) return undefined;
+  return () => python.youtubeMusicGetPodcastArt(show)
+    .then((result) => (result?.ok ? imageCandidates({ images: result.data?.images ?? [] }) : []))
+    .catch(() => []);
+}
+
 function releaseYear(item: any): string {
   const value = String(item?.release_date ?? "").trim();
   const match = value.match(/^\d{4}/);
   return match?.[0] ?? "";
 }
 
-export function MediaArtwork({ url, size = 42, round = false }: { url?: string; size?: number; round?: boolean }) {
+export function MediaArtwork({ url, urls, more, size = 42, round = false }: { url?: string; urls?: string[]; more?: () => Promise<string[]>; size?: number; round?: boolean }) {
   const radius = round ? "50%" : "6px";
   return (
     <div
@@ -107,7 +120,7 @@ export function MediaArtwork({ url, size = 42, round = false }: { url?: string; 
         color: "rgba(255,255,255,0.42)",
       }}
     >
-      <CoverImage urls={[url]} glyph={<FaMusic size={Math.max(14, Math.round(size * 0.38))} />} />
+      <CoverImage urls={urls?.length ? urls : [url]} more={more} glyph={<FaMusic size={Math.max(14, Math.round(size * 0.38))} />} />
     </div>
   );
 }
@@ -174,7 +187,7 @@ export function MediaRow({
           textAlign: "left",
         }}
       >
-        <MediaArtwork url={leadingImage ?? imageUrl(item)} size={42} round={roundImage} />
+        <MediaArtwork url={leadingImage ?? imageUrl(item)} urls={leadingImage ? undefined : imageCandidates(item)} more={leadingImage ? undefined : podcastArtLoader(item)} size={42} round={roundImage} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <strong
             style={{
@@ -300,7 +313,7 @@ export function MediaTvCard({
             justifyContent: "center",
           }}
         >
-          <CoverImage urls={imageCandidates(item)} glyph={<FaMusic size="30%" />} />
+          <CoverImage urls={imageCandidates(item)} more={podcastArtLoader(item)} glyph={<FaMusic size="30%" />} />
           {badge ? <span className="npMediaTvBadge" style={{ position: "absolute", right: "8px", bottom: "10px", padding: "2px 7px", borderRadius: "6px", background: "rgba(0,0,0,.78)", color: "#D6DCE4", fontSize: "13px", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{badge}</span> : null}
           {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" }} /></span> : null}
         </span>

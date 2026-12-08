@@ -55,7 +55,7 @@ const LOCAL_ACCENT = "var(--mix-accent, #E0314A)";
 // field (Core's row form when focused: the grey plate and the 3 px crimson bar at its left).
 const LOCAL_PAGE_CSS = [
   `.npLocalTop{position:absolute;top:0;left:0;right:0;height:${u(132)};z-index:200;display:flex;align-items:center;gap:${u(28)};padding:0 ${u(96)};box-sizing:border-box}`,
-  `.npLocalBrand{display:flex;align-items:center;gap:${u(12)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
+  `.npLocalBrand{flex:none;margin-right:${u(24)};display:flex;align-items:center;gap:${u(12)};font-size:${uMin(17, 13)};font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${CORE.steel};white-space:nowrap}`,
   `.npLocalSearchBox{flex:1 1 ${u(420)};min-width:${u(320)};max-width:${u(640)}}`,
   `.npLocalSearchBox input:not([type=range]){width:100%!important}`,
   `.npLocalBig${MIX_BOOST}${MIX_BOOST} .npLocalSearchBox input:not([type=range]):focus{${focusCssText("row", { important: true })}}`,
@@ -600,7 +600,7 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
         ${themed ? "" : `.npLocalSettingsPanel button:hover,.npLocalSettingsPanel button:focus,.npLocalSettingsPanel button.gpfocus{background:var(--mix-focus-bg, rgba(255,255,255,.12))!important;border-color:var(--mix-line, rgba(255,255,255,.24))!important;box-shadow:var(--mix-focus, 0 0 0 1px rgba(224,49,74,.28),0 0 18px rgba(224,49,74,.15))!important}`}
       `}</style>
       <div style={{ marginTop: 14, padding: "0 4px", fontSize: "max(12px, .72em)", fontWeight: 700, opacity: .64 }}>{t.yourMusic}</div>
-      <div style={{ marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }}>
+      <div className="npLocalSettingsBox" style={{ marginTop: 6, padding: 12, borderRadius: 10, border: themed ? THEME_CARD_BORDER : "1px solid var(--mix-line, rgba(224,49,74,.28))", background: themed ? THEME_CARD_BG : "var(--mix-surface, linear-gradient(145deg, rgba(224,49,74,.13), rgba(0,0,0,.22)))" }}>
         <p style={{ margin: "0 0 8px", fontSize: "max(12px, .72em)", lineHeight: 1.42, opacity: .74 }}>{t.settingsDescription}</p>
         <p style={{ margin: "0 0 10px", fontSize: "max(12px, .66em)", lineHeight: 1.38, opacity: .54 }}>{t.formats}</p>
         <DialogButton className="npLocalSettingsButton" style={{ width: "100%", minWidth: "100%", height: 38, padding: 0 }} disabled={busy} onClick={() => void chooseFolder()}>
@@ -609,13 +609,13 @@ export function LocalMusicSettingsPanel({ selectedService: _selectedService }: {
         <div style={{ marginTop: 10 }}>
           {settings.folders.length ? settings.folders.map((folder) => (
             <Focusable key={folder} flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-              <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folder}</div>
+              <div className="npLocalPathRow" style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folder}</div>
               <DialogButton className="amCompact npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFolder(folder)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
             </Focusable>
           )) : <div style={{ fontSize: "max(12px, .68em)", opacity: .55, padding: "6px 2px" }}>{t.noFolders}</div>}
           {(settings.files || []).map((path) => (
             <Focusable key={path} flow-children="horizontal" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-              <div style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><FaFileAudio style={{ marginRight: 7 }} />{path}</div>
+              <div className="npLocalPathRow" style={{ flex: 1, minWidth: 0, padding: "8px 9px", borderRadius: 7, background: "rgba(0,0,0,.24)", fontSize: "max(12px, .67em)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><FaFileAudio style={{ marginRight: 7 }} />{path}</div>
               <DialogButton className="amCompact npLocalRemoveFolderButton" style={{ width: 38, minWidth: 38, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={busy} onClick={() => void removeFile(path)} aria-label={t.remove}><span style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><FaTimes /></span></DialogButton>
             </Focusable>
           ))}
@@ -1367,7 +1367,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
       <div className="npCoreNoGlow" aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none", background: detail?.kind === "artist" ? "#000" : "linear-gradient(180deg,rgba(9,8,6,.30),#090806 86%)" }} />
       <Focusable className="npLocalPage" flow-children="vertical" style={{ position: "absolute", inset: 0, zIndex: 10, ["--amu" as any]: "calc(100vw / 1920)" }}>
         {!detail ? <Focusable className="npLocalCustomTabs npLocalTop" flow-children="horizontal" onButtonDown={(event: any) => { if (event?.detail?.button === GamepadButton.DIR_UP) { event?.preventDefault?.(); event?.stopPropagation?.(); } }}>
-          <div className="npLocalBrand"><CassetteIcon size={u(28)} /><span>{t.yourMusic}</span></div>
+          <div className="npLocalBrand"><CassetteIcon size={u(22)} /><span>{t.yourMusic}</span></div>
           <TextTabs tabs={pageTabs} current={tab} onSelect={(key) => switchRootTab(key as PageTab)} tabRef={(key, element) => { tabRefs.current[key as PageTab] = element; }} />
         </Focusable> : null}
         <main className="npLocalTvScroll" style={{ padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }}>

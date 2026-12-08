@@ -30,12 +30,12 @@ export type SpeedDialSource = "" | "speed_dial" | "history" | "cached";
 export type SpeedDialResult = { items: SpeedDialItem[]; reason: SpeedDialReason; title: string; source: SpeedDialSource; fetchedAt: number; expired: boolean };
 
 // Speed dial is secondary to Now Playing (Core 3.4.8): Quick Access shows a 3 x 2 grid of
-// square tiles under the player, paged with L1 / R1; the full-screen page shows roomy 5 x 2
-// pages (page dots). Up to 3 pages in both.
+// square tiles under the player, paged with L1 / R1; the full-screen page shows 6 x 2 pages
+// (1.4.1, AC5: five tiles a row were about 330 px each on the TV). Up to 3 pages in both.
 export const COMPACT_COLUMNS = 3;
 export const COMPACT_ROWS = 2;
 export const COMPACT_PAGES = 3;
-export const FULL_COLUMNS = 5;
+export const FULL_COLUMNS = 6;
 export const FULL_ROWS = 2;
 export const FULL_PAGES = 3;
 

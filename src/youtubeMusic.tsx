@@ -1169,7 +1169,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     { key: "podcasts", label: t.podcasts },
     { key: "settings", label: t.settings },
   ];
-  return <Focusable className={`npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`} flow-children="vertical" onButtonDown={handleRootButtonDown} onCancel={handleRootCancel} onCancelButton={handleRootCancel} onCancelActionDescription={q.back} onOptionsButton={(event: any) => { event?.preventDefault?.(); playPause(); }} onOptionsActionDescription={q.playPause} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu" as any]: "calc(100vw / 1920)" }}>
+  return <Focusable className={`npYtmTvRoot npFullscreenRoot awesome-mix-core-page${detail ? "" : " npYtmTvHome"}${coreClass}`} flow-children="vertical" onButtonDown={handleRootButtonDown} onCancel={handleRootCancel} onCancelButton={handleRootCancel} onCancelActionDescription={q.back} onOptionsButton={(event: any) => { event?.preventDefault?.(); playPause(); }} onOptionsActionDescription={q.playPause} onSecondaryButton={(event: any) => { event?.preventDefault?.(); onOpenVisualizer(); }} onSecondaryActionDescription={t.nowPlaying} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 10, background: "var(--mix-bg, #070707)", color: "#fff", overflow: "hidden", outline: "none", ...coreVars, ["--amu" as any]: "calc(100vw / 1920)" }}>
     <style>{CORE_ROOT_CSS}</style>
     <style>{CORE_PARTS_CSS}</style>
     <style>{FULL_VIEW_CSS}</style>
@@ -1186,6 +1186,8 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
         <div className="npYtmBrand"><CassetteIcon size={u(22)} /><span>{PLUGIN_DISPLAY_NAME}</span></div>
         <TextTabs tabs={pageTabs} current={tab} onSelect={(key) => switchTab(key as BrowserTab)} tabRef={(key, element) => { tabRefs.current[key as BrowserTab] = element; }} />
         {loading ? <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: u(8), fontSize: uMin(15, 13), color: CORE.hint }}><FaSyncAlt className="npYtmSpin" />{t.loadingYouTubeMusic}</span> : null}
+        {/* Core 3.4.24 (Vonn's TV review): Now Playing one press away, not only from the mini player at the bottom of a long page; X opens it anywhere (footer legend). */}
+        <Focusable className="amFocus amPill npYtmNowPlayingButton" noFocusRing role="button" onActivate={onOpenVisualizer} onOKActionDescription={t.nowPlaying} style={{ marginLeft: loading ? u(18) : "auto" }}><FiPlay />{t.nowPlaying}</Focusable>
       </Focusable> : null}
       <main ref={scrollRef} className="npYtmTvScroll" style={{ left: 0, right: 0, top: 0, bottom: u(108), padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }}>
         <div style={{ position: "relative", zIndex: 1, width: "100%" }}>{detail ? renderDetail() : tab === "home" ? renderHome() : tab === "library" ? renderLibrary() : tab === "podcasts" ? renderPodcasts() : (renderSettings ? renderSettings() : null)}</div>

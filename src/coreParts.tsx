@@ -489,7 +489,17 @@ export type PeerTab = { key: string; icon: ReactNode; label: string };
  * section's name can show under the bar, `PeerSectionTitle`). Every tab switches the view in place (Settings too: no
  * Back-only subpage). One marker per tab: the open tab's short crimson line, the focused tab's grey fill with it.
  */
+/**
+ * How long focus must rest on a tab before it opens (Core 3.4.24, Vonn's QAM video): sliding across the bar opened every tab
+ * it crossed, each one mounting, fetching and decoding its body inside Steam's focus move. Only the tab focus stays on
+ * opens; A still opens a tab at once.
+ */
+export const TAB_FOCUS_SETTLE_MS = 140;
+
 export function PeerTabs({ tabs, current, onSelect, tabRef, selectOnFocus = false }: { tabs: PeerTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void; selectOnFocus?: boolean }) {
+  const settle = useRef<number | undefined>(undefined);
+  const cancelSettle = () => { if (settle.current !== undefined) { window.clearTimeout(settle.current); settle.current = undefined; } };
+  useEffect(() => cancelSettle, []);
   return (
     <Focusable className="amTabs" flow-children="horizontal" role="tablist">
       {tabs.map((tab) => (
@@ -501,12 +511,13 @@ export function PeerTabs({ tabs, current, onSelect, tabRef, selectOnFocus = fals
           role="tab"
           aria-selected={tab.key === current}
           aria-label={tab.label}
-          onActivate={() => onSelect(tab.key)}
+          onActivate={() => { cancelSettle(); onSelect(tab.key); }}
           onOKActionDescription={tab.label}
           onFocus={(event: any) => {
             scrollOnFocus(event);
-            // 1.4.1 (AC11): Quick Access's tabs open when focus reaches them; A is not needed.
-            if (selectOnFocus && tab.key !== current) onSelect(tab.key);
+            // 1.4.1 (AC11): Quick Access's tabs open when focus reaches them; A is not needed. Core 3.4.24: once focus rests.
+            cancelSettle();
+            if (selectOnFocus && tab.key !== current) settle.current = window.setTimeout(() => { settle.current = undefined; onSelect(tab.key); }, TAB_FOCUS_SETTLE_MS);
           }}
         >
           <i aria-hidden="true" style={{ display: "inline-flex", fontSize: uMin(24, 20), fontStyle: "normal" }}>{tab.icon}</i>

@@ -3324,6 +3324,10 @@ function Content() {
   ];
   const shownTab: QamTab = tabs.some((entry) => entry.key === tab) ? tab : (tabs[0]?.key as QamTab) ?? "app";
   const selectTab = useCallback((key: string) => setTab(key as QamTab), []);
+  const [openedTabs, setOpenedTabs] = useState<{ source: string; keys: QamTab[] }>({ source: activeServiceKey, keys: [] });
+  const openedKeys = openedTabs.source === activeServiceKey ? openedTabs.keys : [];
+  if (shownTab !== "app" && !openedKeys.includes(shownTab)) setOpenedTabs({ source: activeServiceKey, keys: [...openedKeys, shownTab] });
+  const keptTabs = tabs.map((entry) => entry.key as QamTab).filter((key) => key === shownTab || openedKeys.includes(key));
 
   // The cover: YouTube Music opens the full-screen page; Your Music its album (Y: the
   // full-screen page); with nothing playing it resumes the last song.
@@ -3356,17 +3360,25 @@ function Content() {
         </Focusable>
       );
     }
+    // Core 3.4.24 (Vonn's QAM video): a tab opened once stays mounted, hidden, while the panel is open, so coming back to it
+    // neither refetches nor re-decodes its pictures; each body is memoized, so a hidden one does not redraw either.
     return (
-      <QamTabBody
-        tab={shownTab}
-        sourceKey={activeServiceKey}
-        authState={authState}
-        signedOut={signedOut}
-        libraryVisible={visible.library}
-        podcastsVisible={visible.podcasts}
-        localAlbumRequest={localAlbumRequest}
-        onSelectTab={selectTab}
-      />
+      <>
+        {keptTabs.map((key) => (
+          <div key={`${activeServiceKey}:${key}`} style={key === shownTab ? undefined : { display: "none" }} aria-hidden={key === shownTab ? undefined : true}>
+            <QamTabBody
+              tab={key}
+              sourceKey={activeServiceKey}
+              authState={authState}
+              signedOut={signedOut}
+              libraryVisible={visible.library}
+              podcastsVisible={visible.podcasts}
+              localAlbumRequest={localAlbumRequest}
+              onSelectTab={selectTab}
+            />
+          </div>
+        ))}
+      </>
     );
   };
 

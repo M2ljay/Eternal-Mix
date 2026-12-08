@@ -57,12 +57,13 @@ test("AC5: Like in Now Playing, the mini player and Quick Access, filled crimson
   assert.match(likeState, /ratings\.set\(videoId, before\);/, "a refused rating goes back");
 });
 
-test("AC11: Quick Access has four tabs that open on focus, one marker each, and only the open tab mounted", () => {
+test("AC11: Quick Access has four tabs that open on focus, one marker each, and memoized tab bodies", () => {
   const tabs = content.slice(content.indexOf("const tabs: PeerTab[]"), content.indexOf("const shownTab"));
   const keys = [...tabs.slice(0, tabs.indexOf("] : activeServiceKey")).matchAll(/key: "([a-zA-Z]+)"/g)].map((match) => match[1]);
   assert.deepEqual(keys, ["upNext", "speedDial", "library", "podcasts"]);
   assert.match(content, /<PeerTabs tabs=\{tabs\} current=\{shownTab\} onSelect=\{selectTab\} selectOnFocus \/>/);
-  assert.match(parts, /if \(selectOnFocus && tab\.key !== current\) onSelect\(tab\.key\);/);
+  // 1.4.2: still on focus, once focus rests on the tab (tests/qam-speed-1.4.2.test.mjs).
+  assert.match(parts, /if \(selectOnFocus && tab\.key !== current\) settle\.current = window\.setTimeout\(/);
   assert.match(parts, /shortFocusRules\("\.amAction", \{ selected: "\.amTabActive" \}\)/, "the open tab: line only, no plate");
   assert.doesNotMatch(parts, /shortFocusRules\("\.amAction", \{[^}]*selectedFill/);
   // Memoized body; Up next follows the queue, not every timeupdate.

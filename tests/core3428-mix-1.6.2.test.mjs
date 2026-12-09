@@ -141,3 +141,37 @@ test("BA2: the legend reads ... Y Lyrics, Select Effect, B Back; Settings' contr
   }
   assert.equal(catalog.en.qam.effect, "Effect");
 });
+
+// ---- BA1 follow-up: no hidden tab in Steam's focus graph ----
+
+test("BA1: Quick Access mounts only the open tab (no hidden Library / Podcasts / Up next / Speed Dial to land in)", () => {
+  const content = index.slice(index.indexOf("function Content()"), index.indexOf("function NowPlayingTitle()"));
+  const tabBody = content.slice(content.indexOf("const tabBody = () => {"), content.indexOf("  return (\n    <PanelSection>"));
+  assert.match(tabBody, /<div key=\{`\$\{activeServiceKey\}:\$\{shownTab\}`\}>\n\s*<QamTabBody\n\s*tab=\{shownTab\}/);
+  assert.equal((tabBody.match(/<QamTabBody/g) || []).length, 1, "one body, the open tab's");
+  assert.doesNotMatch(tabBody, /\.map\(\(key\)|display: "none"|opacity|visibility|aria-hidden/);
+  assert.doesNotMatch(content, /keptTabs|openedTabs/);
+});
+
+test("BA1: switching back stays instant: lists from the session caches and peeks, the tab's open section remembered", () => {
+  const start = ytm.indexOf("const qamOpenSections = new Map");
+  const js = ts.transpileModule(ytm.slice(start, ytm.indexOf("/**\n * The list a row or a tab opens")).replace("export function", "function") + "\nmodule.exports = { qamOpenSections, qamOpenSection };", { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
+  const mod = { exports: {} };
+  new Function("module", "exports", js)(mod, mod.exports);
+  const { qamOpenSections, qamOpenSection } = mod.exports;
+  assert.equal(qamOpenSection("podcasts"), "podcasts");
+  assert.equal(qamOpenSection("library"), "tracks");
+  qamOpenSections.set("podcasts", "episodes");
+  qamOpenSections.set("library", "albums");
+  assert.equal(qamOpenSection("podcasts"), "episodes");
+  assert.equal(qamOpenSection("library"), "albums");
+  qamOpenSections.set("library", "episodes");
+  assert.equal(qamOpenSection("library"), "tracks", "a Podcasts section never opens Library");
+  // The view mounts on that section, and loading a section records it.
+  assert.match(ytm, /const firstSection: LibrarySection = qamOpenSection\(view\);/);
+  assert.match(ytm, /loadLibrary\(qamOpenSection\(view\)\);/);
+  assert.match(ytm, /librarySectionRef\.current = section;\n\s*qamOpenSections\.set\(sectionViewRef\.current, section\);/);
+  // The 1.6.1 caches the list reads on mount (no request while fresh).
+  assert.match(ytm, /const library = youtubeMusicLibrarySessionCache\.get\(shownSection\)\n\s*\?\? \(libraryState\?\.section === shownSection \? libraryState\.value : null\)\n\s*\?\? readLibraryPeek\(storage\(\), shownSection\);/);
+  assert.match(ytm, /const fresh = cached && Date\.now\(\) - \(youtubeMusicLibraryStoredAt\.get\(section\) \?\? 0\) < QAM_LIBRARY_STALE_MS;/);
+});

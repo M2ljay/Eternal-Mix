@@ -20,12 +20,11 @@ test("a Quick Access tab opens once focus rests on it (140 ms), not on every tab
   assert.match(peerTabs, /useEffect\(\(\) => cancelSettle, \[\]\);/, "no timer outlives the bar");
 });
 
-test("a tab opened once stays mounted and hidden, so coming back neither refetches nor re-decodes", () => {
-  assert.match(content, /const keptTabs = tabs\.map\(\(entry\) => entry\.key as QamTab\)\.filter\(\(key\) => key === shownTab \|\| openedKeys\.includes\(key\)\);/);
-  assert.match(content, /const openedKeys = openedTabs\.source === activeServiceKey \? openedTabs\.keys : \[\];/, "forgotten when the source changes");
-  assert.match(content, /keptTabs\.map\(\(key\) => \(\n\s*<div key=\{`\$\{activeServiceKey\}:\$\{key\}`\} style=\{key === shownTab \? undefined : \{ display: "none" \}\}/);
-  assert.match(content, /<QamTabBody\n\s*tab=\{key\}/);
-  assert.match(index, /const QamTabBody = memo\(function QamTabBody\(/, "a hidden body does not redraw on player updates");
+// Core 3.4.28 (BA1 follow-up) supersedes the kept hidden tabs: only the open tab is mounted (core3428-mix-1.6.2.test.mjs).
+test("only the open tab is mounted; it is memoized so player updates do not redraw it", () => {
+  assert.doesNotMatch(content, /keptTabs|openedTabs/);
+  assert.match(content, /<QamTabBody\n\s*tab=\{shownTab\}/);
+  assert.match(index, /const QamTabBody = memo\(function QamTabBody\(/, "the body does not redraw on player updates");
 });
 
 test("full-screen pages: Now Playing is a button on the top row, and X opens it anywhere (footer legend)", () => {

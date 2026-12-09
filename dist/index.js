@@ -10413,6 +10413,18 @@ function downIntoBelow(row) {
         event?.stopPropagation?.();
     };
 }
+// Core 3.4.28 (BA1 follow-up): Quick Access mounts only the open tab, so a hidden Library or Podcasts list can never
+// take Steam's focus. The lists come back at once from the session caches and peeks; the section each tab had open is
+// remembered here (for this Steam session), so coming back shows the same section.
+const qamOpenSections = new Map();
+/** The section a Quick Access tab shows when it mounts: the one it had open, else its first. */
+function qamOpenSection(view) {
+    const kept = qamOpenSections.get(view);
+    const podcasts = view === "podcasts";
+    if (kept && (kept === "podcasts" || kept === "episodes") === podcasts)
+        return kept;
+    return podcasts ? "podcasts" : "tracks";
+}
 /**
  * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
  * peer tab (`embedded`: Search, Library, Podcasts) it has no Back row of its own: only an
@@ -10425,7 +10437,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     const { home, newEpisodes } = useYouTubeMusicHome(!signedOut);
     const [searchResults, setSearchResults] = SP_REACT.useState(null);
     const [query, setQuery] = SP_REACT.useState("");
-    const firstSection = view === "podcasts" ? "podcasts" : "tracks";
+    const firstSection = qamOpenSection(view);
     const [librarySection, setLibrarySection] = SP_REACT.useState(firstSection);
     const librarySectionRef = SP_REACT.useRef(firstSection);
     // 1.6.0 (AN7): the list shown is always the one for the shown section (this session's, else the peek kept on this PC),
@@ -10442,7 +10454,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     const onUploadsRowButton = SP_REACT.useMemo(() => downIntoBelow(uploadsRowRef), []);
     // The view the section was last set for: until the view's effect runs, the view's first section is shown.
     const sectionViewRef = SP_REACT.useRef(view);
-    const shownSection = sectionViewRef.current === view ? librarySection : (view === "podcasts" ? "podcasts" : "tracks");
+    const shownSection = sectionViewRef.current === view ? librarySection : qamOpenSection(view);
     const library = youtubeMusicLibrarySessionCache.get(shownSection)
         ?? (libraryState?.section === shownSection ? libraryState.value : null)
         ?? readLibraryPeek(storage$1(), shownSection);
@@ -10468,6 +10480,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     }, [t.requestFailed]);
     const loadLibrary = SP_REACT.useCallback((section) => {
         librarySectionRef.current = section;
+        qamOpenSections.set(sectionViewRef.current, section);
         setLibrarySection(section);
         if (isUploadSection(section))
             setUploadsSection(section);
@@ -10504,7 +10517,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         setDetail(null);
         sectionViewRef.current = view;
         if ((view === "library" || view === "podcasts") && !signedOut)
-            loadLibrary(view === "podcasts" ? "podcasts" : "tracks");
+            loadLibrary(qamOpenSection(view));
     }, [view]);
     const openDetail = (item) => {
         const kind = itemType(item);
@@ -47187,11 +47200,6 @@ function Content() {
     ];
     const shownTab = tabs.some((entry) => entry.key === tab) ? tab : tabs[0]?.key ?? "app";
     const selectTab = SP_REACT.useCallback((key) => setTab(key), []);
-    const [openedTabs, setOpenedTabs] = SP_REACT.useState({ source: activeServiceKey, keys: [] });
-    const openedKeys = openedTabs.source === activeServiceKey ? openedTabs.keys : [];
-    if (shownTab !== "app" && !openedKeys.includes(shownTab))
-        setOpenedTabs({ source: activeServiceKey, keys: [...openedKeys, shownTab] });
-    const keptTabs = tabs.map((entry) => entry.key).filter((key) => key === shownTab || openedKeys.includes(key));
     // The cover: YouTube Music opens the full-screen page; Your Music its album (Y: the
     // full-screen page); with nothing playing it resumes the last song.
     const coverAction = ytmActive
@@ -47211,9 +47219,11 @@ function Content() {
                             void (activeAppRunning ? closeMusicApp$1(app) : openMusicApp(app)); } }, app.key));
                 }) }));
         }
-        // Core 3.4.24 (Vonn's QAM video): a tab opened once stays mounted, hidden, while the panel is open, so coming back to it
-        // neither refetches nor re-decodes its pictures; each body is memoized, so a hidden one does not redraw either.
-        return (SP_JSX.jsx(SP_JSX.Fragment, { children: keptTabs.map((key) => (SP_JSX.jsx("div", { style: key === shownTab ? undefined : { display: "none" }, "aria-hidden": key === shownTab ? undefined : true, children: SP_JSX.jsx(QamTabBody, { tab: key, sourceKey: activeServiceKey, authState: authState, signedOut: signedOut, libraryVisible: visible.library, podcastsVisible: visible.podcasts, localAlbumRequest: localAlbumRequest, onSelectTab: selectTab }) }, `${activeServiceKey}:${key}`))) }));
+        // Core 3.4.28 (BA1 follow-up, supersedes 3.4.24's kept tabs): only the open tab is mounted. A hidden tab kept in the
+        // page (display:none) stayed in Steam's focus graph, where a D-pad move could land in a list nobody sees. Coming back
+        // stays instant: the lists come from the session caches and peeks (no refetch while fresh), and each tab reopens on
+        // the section it had open (youtubeMusic.tsx: qamOpenSection). The body is memoized, so player updates do not redraw it.
+        return (SP_JSX.jsx("div", { children: SP_JSX.jsx(QamTabBody, { tab: shownTab, sourceKey: activeServiceKey, authState: authState, signedOut: signedOut, libraryVisible: visible.library, podcastsVisible: visible.podcasts, localAlbumRequest: localAlbumRequest, onSelectTab: selectTab }) }, `${activeServiceKey}:${shownTab}`));
     };
     return (SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx("style", { children: CORE_PARTS_CSS }), SP_JSX.jsx("style", { children: `
         @keyframes npQamHaloSpin {

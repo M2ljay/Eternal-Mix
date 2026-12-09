@@ -706,6 +706,19 @@ function downIntoBelow(row: { current: HTMLElement | null }) {
   };
 }
 
+// Core 3.4.28 (BA1 follow-up): Quick Access mounts only the open tab, so a hidden Library or Podcasts list can never
+// take Steam's focus. The lists come back at once from the session caches and peeks; the section each tab had open is
+// remembered here (for this Steam session), so coming back shows the same section.
+const qamOpenSections = new Map<QamView, LibrarySection>();
+
+/** The section a Quick Access tab shows when it mounts: the one it had open, else its first. */
+export function qamOpenSection(view: QamView): LibrarySection {
+  const kept = qamOpenSections.get(view);
+  const podcasts = view === "podcasts";
+  if (kept && (kept === "podcasts" || kept === "episodes") === podcasts) return kept;
+  return podcasts ? "podcasts" : "tracks";
+}
+
 /**
  * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
  * peer tab (`embedded`: Search, Library, Podcasts) it has no Back row of its own: only an
@@ -718,7 +731,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   const { home, newEpisodes } = useYouTubeMusicHome(!signedOut);
   const [searchResults, setSearchResults] = useState<any>(null);
   const [query, setQuery] = useState("");
-  const firstSection: LibrarySection = view === "podcasts" ? "podcasts" : "tracks";
+  const firstSection: LibrarySection = qamOpenSection(view);
   const [librarySection, setLibrarySection] = useState<LibrarySection>(firstSection);
   const librarySectionRef = useRef<LibrarySection>(firstSection);
   // 1.6.0 (AN7): the list shown is always the one for the shown section (this session's, else the peek kept on this PC),
@@ -735,7 +748,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   const onUploadsRowButton = useMemo(() => downIntoBelow(uploadsRowRef), []);
   // The view the section was last set for: until the view's effect runs, the view's first section is shown.
   const sectionViewRef = useRef<QamView>(view);
-  const shownSection: LibrarySection = sectionViewRef.current === view ? librarySection : (view === "podcasts" ? "podcasts" : "tracks");
+  const shownSection: LibrarySection = sectionViewRef.current === view ? librarySection : qamOpenSection(view);
   const library = youtubeMusicLibrarySessionCache.get(shownSection)
     ?? (libraryState?.section === shownSection ? libraryState.value : null)
     ?? readLibraryPeek(storage(), shownSection);
@@ -757,6 +770,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
 
   const loadLibrary = useCallback((section: LibrarySection) => {
     librarySectionRef.current = section;
+    qamOpenSections.set(sectionViewRef.current, section);
     setLibrarySection(section);
     if (isUploadSection(section)) setUploadsSection(section);
     const apply = (value: any) => {
@@ -787,7 +801,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   useEffect(() => {
     setDetail(null);
     sectionViewRef.current = view;
-    if ((view === "library" || view === "podcasts") && !signedOut) loadLibrary(view === "podcasts" ? "podcasts" : "tracks");
+    if ((view === "library" || view === "podcasts") && !signedOut) loadLibrary(qamOpenSection(view));
   }, [view]);
   const openDetail = (item: any) => {
     const kind = itemType(item);

@@ -24,9 +24,9 @@ import type { CoreTranslation } from "./i18n";
 import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } from "./sourceVolume";
 import { ReactiveParticlesLayer, PARTICLE_RESOLUTION_KEY, PARTICLE_RESOLUTION_EVENT, particlePixelRatio } from "./reactiveParticles";
 import { readVisualizerLevels } from "./visualizerAudio";
-import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
-import { createIdleTimer, DRAWER_EASE, DRAWER_MOTION_MS, drawerAction, drawerBottomPadding, drawerFocusRow, drawerRows, drawerShift, IDLE_MS, listeningDrop, STAGE, stageCenter, type IdleTimer } from "./stageModel";
-import { LYRICS_CSS, LyricsPanel } from "./lyricsPanel";
+import { retainVisualizerControl } from "./visualizerControl";
+import { createIdleTimer, DRAWER_EASE, DRAWER_MOTION_MS, drawerAction, drawerBottomPadding, drawerFocusRow, drawerRows, drawerShift, fullscreenLegend, IDLE_MS, listeningDrop, STAGE, stageCenter, VOLUME_READOUT_MS, type IdleTimer } from "./stageModel";
+import { LYRICS_CSS, LyricsPanel, lyricsVideoId } from "./lyricsPanel";
 import { SmoothProgressFill } from "./smoothProgress";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { MixStars } from "./mixStars";
@@ -309,14 +309,21 @@ const fullscreenEffects: { key: FullscreenEffectKey }[] = [
 ];
 
 // Option B: Core's starfield is the default backdrop (no ambient glow wash); Glow, Particles and the others stay
-// as choices in Settings and on L1 / R1. A saved choice is kept.
+// as choices in Settings. A saved choice is kept. (Core 3.4.27 AV4: L1 / R1 change the volume now, not the effect.)
 const defaultFullscreenEffect: FullscreenEffectKey = "starfield";
 
-type FullscreenViewMode = "standard" | "noClock" | "clockOnly" | "effectOnly";
+// Core 3.4.27 (AV4, supersedes AT2): the Layout button and Y's layout cycle are gone; the page keeps its standard layout
+// and Y shows or hides the lyrics. Lyrics are hidden until the user shows them; the choice is kept on this PC (the
+// upstream `nowPlaying` storage prefix, like the page's other preferences).
+const FS_LYRICS_SHOWN_KEY = "nowPlaying.fsLyricsShown";
 
-// Y-button order (X opens Up next since Awesome Mix 1.5): everything → drop clock+weather (keep cover/info/controls)
-// → the opposite (only clock+weather) → only the effect → back to everything.
-const fullscreenViewModes: FullscreenViewMode[] = ["standard", "noClock", "clockOnly", "effectOnly"];
+function loadLyricsShown(): boolean {
+  try { return window.localStorage.getItem(FS_LYRICS_SHOWN_KEY) === "1"; } catch { return false; }
+}
+
+function saveLyricsShown(shown: boolean) {
+  try { window.localStorage.setItem(FS_LYRICS_SHOWN_KEY, shown ? "1" : "0"); } catch { /* storage unavailable */ }
+}
 
 function normalizeEnabledAppKeys(keys: unknown): MusicAppKey[] {
   const knownKeys = new Set(musicApps.map((app) => app.key));
@@ -1297,11 +1304,13 @@ function FullscreenRoute() {
   const t = useTranslations();
   const { coreVars, coreClass } = useCoreRoot();
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
-  const [fullscreenEffect, setFullscreenEffect] = useState<FullscreenEffectKey>(loadFullscreenEffect);
+  const [fullscreenEffect] = useState<FullscreenEffectKey>(loadFullscreenEffect);
   const [effectToastLabel, setEffectToastLabel] = useState<string>("");
   const [effectToastVisible, setEffectToastVisible] = useState<boolean>(false);
   const effectToastTimerRef = useRef<number>(0);
-  const [viewMode, setViewMode] = useState<FullscreenViewMode>("standard");
+  // Core 3.4.27 (AV4): Y shows or hides the lyrics (hidden by default, the choice kept); the toggle sits at the far right
+  // of the controls row, opposite the heart.
+  const [lyricsShown, setLyricsShown] = useState<boolean>(loadLyricsShown);
   // Core 3.4.25 (AJ1): "Just Listening" after 12 s without input (stageModel.ts holds the rules).
   const [justListening, setJustListening] = useState<boolean>(false);
   const justListeningRef = useRef(false);
@@ -1448,22 +1457,35 @@ function FullscreenRoute() {
     }
   }
 
-  const cycleFullscreenEffect = (step: number) => {
-    setFullscreenEffect((currentEffect) => {
-      const index = fullscreenEffects.findIndex((option) => option.key === currentEffect);
-      const nextIndex = (index + step + fullscreenEffects.length) % fullscreenEffects.length;
-      const nextEffect = fullscreenEffects[nextIndex].key;
-      saveFullscreenEffect(nextEffect);
-      setEffectToastLabel(formatEffectLabel(t, nextEffect));
-      setEffectToastVisible(true);
-      if (effectToastTimerRef.current) window.clearTimeout(effectToastTimerRef.current);
-      effectToastTimerRef.current = window.setTimeout(() => {
-        effectToastTimerRef.current = 0;
-        setEffectToastVisible(false);
-      }, 2000);
-      return nextEffect;
+  // The small readout over the stage (it showed the effect's name for L1 / R1 before Core 3.4.27); now the volume.
+  const showReadout = (label: string) => {
+    setEffectToastLabel(label);
+    setEffectToastVisible(true);
+    if (effectToastTimerRef.current) window.clearTimeout(effectToastTimerRef.current);
+    effectToastTimerRef.current = window.setTimeout(() => {
+      effectToastTimerRef.current = 0;
+      setEffectToastVisible(false);
+    }, VOLUME_READOUT_MS);
+  };
+  // Core 3.4.27 (AV4): L1 / R1 step the volume down / up, with the readout (the slider under the controls moves too).
+  const bumpVolume = (direction: number) => {
+    const next = steppedVolume(volumeValueRef.current, direction);
+    changeVolume(next);
+    showReadout(`${qT.musicVolume} ${clamp(Math.round(next), 0, 100)}%`);
+  };
+  const toggleLyrics = () => {
+    setLyricsShown((shown) => {
+      saveLyricsShown(!shown);
+      return !shown;
     });
   };
+  // Hiding the lyrics never strands focus on "Read all" or leaves the full view's hold on the idle countdown.
+  useEffect(() => {
+    if (lyricsShown) return;
+    idleRef.current!.hold("lyrics", false);
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    if (!active || active === document.body || !active.isConnected) focusPlayPauseSoon();
+  }, [lyricsShown]);
 
   useEffect(() => () => {
     if (effectToastTimerRef.current) window.clearTimeout(effectToastTimerRef.current);
@@ -1560,16 +1582,8 @@ function FullscreenRoute() {
     focusPlayPause();
   }, []);
 
-  const cycleViewMode = () => {
-    setViewMode((currentMode) => {
-      const index = fullscreenViewModes.indexOf(currentMode);
-      return fullscreenViewModes[(index + 1) % fullscreenViewModes.length];
-    });
-  };
-
-  // The controls are hidden in Just Listening and in the clock-only and effect-only views (Y).
-  const viewFaded = viewMode === "clockOnly" || viewMode === "effectOnly";
-  const controlsFadedOut = justListening || viewFaded;
+  // The controls are hidden in Just Listening (Core 3.4.27: the clock-only and effect-only layouts went with the Layout button).
+  const controlsFadedOut = justListening;
 
   // The right stick lets the user freely spin the current fullscreen effect.
   useEffect(() => retainVisualizerControl(), []);
@@ -1663,8 +1677,10 @@ function FullscreenRoute() {
           event?.stopPropagation?.();
           return;
         }
-        if (button === GamepadButton.BUMPER_LEFT) cycleFullscreenEffect(-1);
-        else if (button === GamepadButton.BUMPER_RIGHT) cycleFullscreenEffect(1);
+        if (button === GamepadButton.BUMPER_LEFT || button === GamepadButton.BUMPER_RIGHT) {
+          event?.preventDefault?.();
+          bumpVolume(button === GamepadButton.BUMPER_RIGHT ? 1 : -1);
+        }
         else if (button === GamepadButton.SECONDARY) {
           // AJ4: X opens Up Next, and closes it again.
           const action = drawerAction("secondary", { open: drawerOpenRef.current, atRightmostTransport: false, hasRows: queueRows.length > 0 });
@@ -1672,7 +1688,10 @@ function FullscreenRoute() {
           if (action === "open") openDrawer();
           else if (action === "close") closeDrawer();
         }
-        else if (button === GamepadButton.OPTIONS) cycleViewMode();
+        else if (button === GamepadButton.OPTIONS) {
+          event?.preventDefault?.();
+          toggleLyrics();
+        }
         else if (button === GamepadButton.TRIGGER_LEFT) {
           if (canUsePrevious) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("previous") : python.previousTrack());
         }
@@ -1682,21 +1701,8 @@ function FullscreenRoute() {
         else if (button === GamepadButton.RSTICK_CLICK) {
           if (canUsePlayPause) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("play_pause") : python.playPause());
         }
-        // Option B: every control is reachable with the D-pad while the controls show. In the clock-only and
-        // effect-only views (Y), up / down rotate the 3D effect (the right stick always does) and left / right bring
-        // the standard view back; those presses move nothing.
-        else if (button === GamepadButton.DIR_UP || button === GamepadButton.DIR_DOWN) {
-          if (viewFaded) {
-            event?.preventDefault?.();
-            nudgeManualRotation(button === GamepadButton.DIR_DOWN ? 1 : -1);
-          }
-        }
-        else if (button === GamepadButton.DIR_LEFT || button === GamepadButton.DIR_RIGHT) {
-          if (viewFaded) {
-            event?.preventDefault?.();
-            setViewMode("standard");
-          }
-        }
+        // Option B: every control is reachable with the D-pad while the controls show (the right stick spins the 3D
+        // effect).
       }}
       style={{
         position: "fixed",
@@ -1943,7 +1949,7 @@ function FullscreenRoute() {
       `}</style>
 
       <div
-        className={`npFullscreenRoot npFullscreenView-${viewMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}${justListening ? " npFsListening" : ""}${drawerOpen ? " npFsDrawerOpen" : ""}`}
+        className={`npFullscreenRoot npFullscreenView-standard${lyricsShown ? " npFsLyricsShown" : ""}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}${justListening ? " npFsListening" : ""}${drawerOpen ? " npFsDrawerOpen" : ""}`}
         style={{ ["--amu" as any]: "calc(100vw / 1920)" } as CSSProperties}
         onPointerDown={pointerActivity}
         onPointerMove={pointerActivity}
@@ -2002,8 +2008,8 @@ function FullscreenRoute() {
           <p className="npFullscreenText npFullscreenAlbum amOneLine">{album}</p>
         </div>
 
-        {/* 3.4.26 (AN4): lyrics at the left under the album words (YouTube Music songs). */}
-        {localMusicFullscreen ? (
+        {/* 3.4.26 (AN4): lyrics at the left under the album words (YouTube Music songs). Core 3.4.27 (AV4): only while shown (Y). */}
+        {localMusicFullscreen && lyricsShown ? (
           <LyricsPanel
             track={audio.track}
             position={Number(audio.position || 0)}
@@ -2069,7 +2075,8 @@ function FullscreenRoute() {
                 labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
                 like={like.show ? { liked: like.liked, onToggle: guarded(like.toggle), label: qT.like, labelLiked: qT.unlike } : undefined}
                 onRightEdge={queueRows.length ? openDrawerFromEdge : undefined}
-                onLeftEdge={() => { if (wakeOnInput()) return; try { lyricsReadAllRef.current?.focus?.(); } catch { /* keep focus */ } }}
+                onLeftEdge={() => { if (wakeOnInput()) return; if (!lyricsShown) return; try { lyricsReadAllRef.current?.focus?.(); } catch { /* keep focus */ } }}
+                lyrics={localMusicFullscreen && lyricsVideoId(audio.track) ? { shown: lyricsShown, onToggle: guarded(toggleLyrics), label: qT.lyricsShow, labelShown: qT.lyricsHide } : undefined}
               />
             </Focusable>
             <div className="npFullscreenVolume" onFocus={adjusting(true)} onBlur={adjusting(false)}>
@@ -2124,15 +2131,10 @@ function FullscreenRoute() {
           </> : null}
         </Focusable>
 
-        <div className="npFullscreenChip npFullscreenControlsFade">
-          <span className="npFullscreenPad">L1</span>
-          <span><span style={{ color: CORE.hint }}>{qT.visualEffect} · </span>{formatEffectLabel(t, fullscreenEffect)}</span>
-          <span className="npFullscreenPad">R1</span>
-        </div>
-
+        {/* Core 3.4.27 (AV4): L1 / R1 volume, X Up Next, Y Lyrics (the Layout button and the effect chip are gone). */}
         <div className="npFullscreenFooter npFullscreenControlsFade">
-          {([["L2", qT.previous], ["R2", qT.next], ...(queueRows.length ? [["X", qT.upNext]] : []), ["Y", qT.layout], ["B", qT.back]] as Array<[string, string]>).map(([pad, label]) => (
-            <span key={pad} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}><span className="npFullscreenPadRound">{pad}</span>{label}</span>
+          {fullscreenLegend({ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: { volume: t.volume, previous: qT.previous, next: qT.next, upNext: qT.upNext, lyrics: qT.lyrics, back: qT.back } }).map(([pads, label]) => (
+            <span key={pads.join("")} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}>{pads.map((pad) => <span key={pad} className="npFullscreenPadRound">{pad}</span>)}{label}</span>
           ))}
         </div>
 
@@ -2237,14 +2239,13 @@ function FullscreenControlsLegend() {
   return (
     <div style={{ width: "100%", padding: "10px 12px", boxSizing: "border-box", borderRadius: "8px", background: "var(--mix-surface, rgba(255,255,255,0.045))", border: "1px solid var(--mix-line, rgba(255,255,255,0.08))", fontSize: "0.78em", lineHeight: 1.5 }}>
       {([
-        [["LB", "RB"], t.fsLegendEffect],
-        [["X"], t.fsLegendView],
-        [["Y"], t.fsLegendCover],
-        [["LT"], t.fsLegendPrev],
-        [["RT"], t.fsLegendNext],
+        [["L1", "R1"], t.fsLegendVolume],
+        [["L2"], t.fsLegendPrev],
+        [["R2"], t.fsLegendNext],
         [["R3"], t.fsLegendPlayPause],
-        [["↑", "↓"], t.fsLegendRotate],
-        [["←", "→"], t.fsLegendWake],
+        [["X"], t.fsLegendUpNext],
+        [["Y"], t.fsLegendLyrics],
+        [["B"], t.back],
       ] as [string[], string][]).map(([buttons, label], index) => (
         <div key={index} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 0", borderTop: index === 0 ? undefined : "1px solid var(--mix-line, rgba(255,255,255,0.06))" }}>
           <span style={{ display: "flex", gap: "4px", flexWrap: "wrap", minWidth: "92px" }}>

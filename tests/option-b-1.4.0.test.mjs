@@ -65,9 +65,11 @@ test("Now Playing: five centred transport buttons, a speaker slider that works, 
   assert.match(route, /onActivate=\{\(\) => void localAudioPlayer\.playIndex\(row\.queueIndex\)/);
 });
 
-test("Now Playing: the D-pad reaches every control while they show; rotation only in the clock-only and effect-only views", () => {
+test("Now Playing: the D-pad reaches every control while they show (1.6.1: no layouts that take it over)", () => {
   const handler = route.slice(route.indexOf("onButtonDown={(event: any) => {"), route.indexOf("style={{"));
-  assert.match(handler, /button === GamepadButton\.DIR_UP \|\| button === GamepadButton\.DIR_DOWN\) \{\n\s*if \(viewFaded\) \{\n\s*event\?\.preventDefault\?\.\(\);\n\s*nudgeManualRotation/);
+  // 1.6.1 (AV4): the clock-only and effect-only layouts went with the Layout button; the page never takes the D-pad.
+  assert.doesNotMatch(handler, /GamepadButton\.DIR_(UP|DOWN|LEFT|RIGHT)/);
+  assert.doesNotMatch(route, /viewFaded|cycleViewMode/);
   // 1.5.0 (AJ1): any press restarts the 12 s countdown, and in Just Listening it only wakes the controls.
   assert.ok(handler.indexOf("if (wakeOnInput()) {") < handler.indexOf("GamepadButton.BUMPER_LEFT"));
   assert.doesNotMatch(route, /className="npFullscreenControlChain"\n\s*flow-children="horizontal"\n\s*onButtonDown/, "the control chain no longer swallows up / down");
@@ -137,7 +139,7 @@ test("Quick Access: the header row with a 34 px Expand button, the compact hero,
   const ytm = read("youtubeMusic.tsx");
   assert.match(ytm, /case "library":\n\s*return <>\n\s*\{renderSearchField\(\)\}\n\s*\{searchResults \? renderSearchResults\(\) : renderLibrary\(\["tracks", "albums", "playlists", "artists"\]\)\}/);
   assert.match(ytm, /\{continueItems\.length \? <>\{label\(t\.continueListening\)\}\{renderRows\(continueItems, true\)\}/);
-  assert.match(ytm, /progress=\{status\?\.fraction\}/);
+  assert.match(ytm, /progress=\{status\?\.fraction \?\? 0\}/);
   assert.match(read("mediaRows.tsx"), /className="npEpisodeProgress" aria-hidden="true"/);
 });
 

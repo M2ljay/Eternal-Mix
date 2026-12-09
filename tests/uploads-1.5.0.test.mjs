@@ -36,7 +36,7 @@ test("AI7: the Uploads pill sits right after Artists; its switch is Songs | Albu
 test("AI7: both Library views carry the pill, the switch and an empty state; Podcasts stays its own tab", () => {
   assert.match(ytm, /const pills = sections\.includes\("artists"\) \? withUploadsPill\(sections\) : sections;/, "Quick Access > Library");
   assert.match(ytm, /const sections = withUploadsPill<LibrarySection>\(\["playlists", "tracks", "albums", "artists", "podcasts"\]\);/, "full screen");
-  assert.equal((ytm.match(/className="npUploadsSwitch"/g) || []).length, 2);
+  assert.equal((ytm.match(/className="npUploadsSwitch[" ]/g) || []).length, 2);
   assert.equal((ytm.match(/UPLOAD_SECTIONS\.map\(\(section\) =>/g) || []).length, 2);
   assert.match(ytm, /\{uploadsOpen \? t\.uploadsEmpty : t\.nothingHere\}/);
   assert.match(ytm, /\{t\.uploadsEmpty\}<\/div>/);

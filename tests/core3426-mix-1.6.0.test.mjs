@@ -46,8 +46,11 @@ test("AN4: cover, play button and volume track share one centre line", () => {
   assert.match(css, /\.npFullscreenControls\{position:absolute;left:calc\(50% - \$\{u\(STAGE\.controlsWidth \/ 2\)\}\)/);
   const rects = stage.stageRects({ drawerOpen: false, listening: false });
   assert.equal(rects.cover.left + rects.cover.width / 2, rects.controls.left + rects.controls.width / 2);
-  // The heart has a hidden twin at the right end, so Play is the middle of the row.
-  assert.match(parts, /\{props\.like \? <span aria-hidden="true" className="amIcon" style=\{\{ visibility: "hidden" \}\}>/);
+  // The heart has a hidden twin at the right end, so Play is the middle of the row (1.6.1, AV4: the lyrics toggle stands
+  // there when it shows, and the twin then stands at the left when there is no heart).
+  assert.match(parts, /const twin = <span aria-hidden="true" className="amIcon" style=\{\{ visibility: "hidden" \}\}>/);
+  assert.match(parts, /\{props\.like \? <LikeButton like=\{props\.like\} size=\{iconSize\} minPx=\{20\} \/> : props\.lyrics \? twin : null\}/);
+  assert.match(parts, /: props\.like \? twin : null\}/);
 });
 
 test("AN4: Up Next slides with one transform, ease-out, 240-320 ms, and its list ends above the hints", () => {
@@ -96,7 +99,7 @@ test("lyrics: the model (timed window, plain preview, Read all, cache)", () => {
 
 test("lyrics: the panel on the stage, reachable by the controller, no scroll trap", () => {
   // Left from the heart (the leftmost control) reaches "Read all"; Right comes back.
-  assert.match(route, /onLeftEdge=\{\(\) => \{ if \(wakeOnInput\(\)\) return; try \{ lyricsReadAllRef\.current\?\.focus\?\.\(\); \}/);
+  assert.match(route, /onLeftEdge=\{\(\) => \{ if \(wakeOnInput\(\)\) return; if \(!lyricsShown\) return; try \{ lyricsReadAllRef\.current\?\.focus\?\.\(\); \}/);
   assert.match(parts, /props\.onLeftEdge && event\?\.detail\?\.button === GamepadButton\.DIR_LEFT && atLeftmost\(\)/);
   assert.match(panel, /onRightEdge: \(\) => void;/);
   // The stage holds no focusable scroller: the only focusable is "Read all"; the full view scrolls by D-pad and B closes.
@@ -145,10 +148,9 @@ test("AM9: Home tiles run the cover chain with each kind's own picture source", 
 });
 
 test("AN7: Quick Access Library / Podcasts draw from what is known at once and refresh behind", () => {
-  assert.equal(qam.nextVisibleRows(0, 100), 12);
-  assert.equal(qam.nextVisibleRows(12, 100), 36);
-  assert.equal(qam.nextVisibleRows(96, 100), 100);
-  assert.equal(qam.nextVisibleRows(0, 5), 5);
+  // 1.6.1 (AV5): the per-frame growth to the whole list is gone; the list is a window (core3427-mix-1.6.1.test.mjs).
+  assert.equal(qam.nextVisibleRows, undefined);
+  assert.equal(qam.firstListWindow(5), 5);
   const store = new Map();
   const storage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) };
   qam.writeLibraryPeek(storage, "tracks", { items: Array.from({ length: 80 }, (_, i) => ({ id: i })), next: "x", total: 400 });
@@ -163,10 +165,10 @@ test("AN7: Quick Access Library / Podcasts draw from what is known at once and r
   // A known list stays on screen while the refresh runs, silently (no spinner, no toast).
   assert.match(ytm, /void python\.youtubeMusicGetLibrary\(section, 120\)\.then\(\(result\) => \{ if \(result\?\.ok\) apply\(result\.data \?\? \{\}\); \}\)\.catch\(\(\) => undefined\);/);
   // "Nothing here yet" only for a real answer; before one, a loading line.
-  assert.match(ytm, /: library \? empty\(\) : <div style=\{\{ padding: "12px 8px", textAlign: "center", color: CORE\.hint, fontSize: uMin\(15, 13\) \}\}>\{t\.loadingYouTubeMusic\}<\/div>\)/);
-  // First rows at once, the rest a chunk per frame.
-  assert.match(ytm, /renderRows\(items, isTrackListSection\(shownSection\), "list", "", drawn\)/);
-  assert.match(ytm, /window\.requestAnimationFrame\(\(\) => setVisibleRows\(\(current\) => nextVisibleRows\(current, libraryCount\)\)\)/);
+  assert.match(ytm, /: library \? \(shownSection === "episodes" \? episodesEmpty\(\) : empty\(\)\) : <div style=\{\{ padding: "12px 8px", textAlign: "center", color: CORE\.hint, fontSize: uMin\(15, 13\) \}\}>\{t\.loadingYouTubeMusic\}<\/div>\)/);
+  // First rows at once (1.6.1, AV5: a window that grows only as focus nears its end).
+  assert.match(ytm, /renderRows\(items, isTrackListSection\(shownSection\), "list", "", Infinity, shownSection\)/);
+  assert.doesNotMatch(ytm, /setVisibleRows/);
 });
 
 test("rules: no :has(), the new motion is transform / opacity only", () => {

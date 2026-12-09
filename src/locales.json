@@ -65,14 +65,9 @@
       "effectParticleKnot": "Particle Knot",
       "effectParticleCone": "Particle Cone",
       "settingsFullscreenControls": "Fullscreen controls",
-      "fsLegendEffect": "Previous / next effect",
-      "fsLegendView": "Cycle info layout",
-      "fsLegendCover": "Cycle cover size",
-      "fsLegendWake": "Show controls / navigate",
       "fsLegendPrev": "Previous track",
       "fsLegendNext": "Next track",
       "fsLegendPlayPause": "Play / pause",
-      "fsLegendRotate": "Rotate the 3D effect",
       "settingsParticleResolution": "3D particle resolution",
       "surroundUpmix": "Surround upmix",
       "surroundUpmixHint": "Expands stereo audio into surround. Works with Your Music and YouTube Music.",
@@ -88,7 +83,10 @@
       "themeServiceColours": "Service colours",
       "gamesSection": "Games",
       "duckForGames": "Lower the music while a game runs",
-      "effectStarfield": "Core Starfield"
+      "effectStarfield": "Core Starfield",
+      "fsLegendVolume": "Volume down / up",
+      "fsLegendUpNext": "Up next",
+      "fsLegendLyrics": "Show / hide lyrics"
     },
     "localMusic": {
       "albums": "Albums",
@@ -272,7 +270,11 @@
       "songs": "Songs",
       "uploads": "Uploads",
       "uploadsEmpty": "No uploads yet. Music you upload to YouTube Music shows here.",
-      "newEpisodes": "New episodes"
+      "newEpisodes": "New episodes",
+      "newEpisodesEmpty": "No new episodes right now",
+      "newEpisodesEmptyHint": "When the shows you follow publish an episode, it appears here.",
+      "episodesEmpty": "No episodes yet",
+      "episodesEmptyHint": "Episodes you save for later and new ones from the shows you follow appear here."
     },
     "update": {
       "title": "Updates",
@@ -359,7 +361,6 @@
       "upNext": "Up next",
       "fromAlbum": "From {album}",
       "visualEffect": "Visual effect",
-      "layout": "Layout",
       "coverSize": "Cover size",
       "select": "Select",
       "pin": "Pin",
@@ -377,7 +378,9 @@
       "lyricsReadAll": "Read all",
       "lyricsNone": "No lyrics for this song",
       "lyricsLoading": "Looking for lyrics…",
-      "lyricsClose": "Close"
+      "lyricsClose": "Close",
+      "lyricsShow": "Show lyrics",
+      "lyricsHide": "Hide lyrics"
     }
   },
   "it": {
@@ -446,14 +449,9 @@
       "effectParticleKnot": "Nodo di particelle",
       "effectParticleCone": "Cono di particelle",
       "settingsFullscreenControls": "Comandi schermo intero",
-      "fsLegendEffect": "Effetto precedente / successivo",
-      "fsLegendView": "Cambia disposizione info",
-      "fsLegendCover": "Cambia dimensione cover",
-      "fsLegendWake": "Mostra controlli / naviga",
       "fsLegendPrev": "Brano precedente",
       "fsLegendNext": "Brano successivo",
       "fsLegendPlayPause": "Play / pausa",
-      "fsLegendRotate": "Ruota l'effetto 3D",
       "settingsParticleResolution": "Risoluzione particellari 3D",
       "surroundUpmix": "Upmix surround",
       "surroundUpmixHint": "Espande l'audio stereo in surround. Funziona con La tua musica e YouTube Music.",
@@ -469,7 +467,10 @@
       "themeServiceColours": "Colori dei servizi",
       "gamesSection": "Giochi",
       "duckForGames": "Abbassa la musica mentre un gioco è aperto",
-      "effectStarfield": "Campo stellare Core"
+      "effectStarfield": "Campo stellare Core",
+      "fsLegendVolume": "Volume giù / su",
+      "fsLegendUpNext": "In coda",
+      "fsLegendLyrics": "Mostra / nascondi il testo"
     },
     "localMusic": {
       "albums": "Album",
@@ -653,7 +654,11 @@
       "songs": "Brani",
       "uploads": "Caricamenti",
       "uploadsEmpty": "Nessun caricamento. La musica che carichi su YouTube Music appare qui.",
-      "newEpisodes": "Nuovi episodi"
+      "newEpisodes": "Nuovi episodi",
+      "newEpisodesEmpty": "Nessun nuovo episodio per ora",
+      "newEpisodesEmptyHint": "Quando i programmi che segui pubblicano un episodio, compare qui.",
+      "episodesEmpty": "Ancora nessun episodio",
+      "episodesEmptyHint": "Qui compaiono gli episodi salvati per dopo e quelli nuovi dei programmi che segui."
     },
     "update": {
       "title": "Aggiornamenti",
@@ -740,7 +745,6 @@
       "upNext": "Prossimi brani",
       "fromAlbum": "Da {album}",
       "visualEffect": "Effetto visivo",
-      "layout": "Layout",
       "coverSize": "Dimensione copertina",
       "select": "Seleziona",
       "pin": "Fissa",
@@ -758,7 +762,9 @@
       "lyricsReadAll": "Leggi tutto",
       "lyricsNone": "Nessun testo per questo brano",
       "lyricsLoading": "Cerco il testo…",
-      "lyricsClose": "Chiudi"
+      "lyricsClose": "Chiudi",
+      "lyricsShow": "Mostra il testo",
+      "lyricsHide": "Nascondi il testo"
     }
   },
   "es": {
@@ -827,14 +833,9 @@
       "effectParticleKnot": "Nudo de partículas",
       "effectParticleCone": "Cono de partículas",
       "settingsFullscreenControls": "Controles de pantalla completa",
-      "fsLegendEffect": "Efecto anterior / siguiente",
-      "fsLegendView": "Cambiar diseño de info",
-      "fsLegendCover": "Cambiar tamaño de la carátula",
-      "fsLegendWake": "Mostrar controles / navegar",
       "fsLegendPrev": "Pista anterior",
       "fsLegendNext": "Pista siguiente",
       "fsLegendPlayPause": "Reproducir / pausar",
-      "fsLegendRotate": "Girar el efecto 3D",
       "settingsParticleResolution": "Resolución de partículas 3D",
       "surroundUpmix": "Upmix envolvente",
       "surroundUpmixHint": "Expande el audio estéreo a sonido envolvente. Funciona con Mi música y YouTube Music.",
@@ -850,7 +851,10 @@
       "themeServiceColours": "Colores de cada servicio",
       "gamesSection": "Juegos",
       "duckForGames": "Bajar la música mientras hay un juego abierto",
-      "effectStarfield": "Campo estelar Core"
+      "effectStarfield": "Campo estelar Core",
+      "fsLegendVolume": "Bajar / subir volumen",
+      "fsLegendUpNext": "A continuación",
+      "fsLegendLyrics": "Mostrar / ocultar letra"
     },
     "localMusic": {
       "albums": "Álbumes",
@@ -1034,7 +1038,11 @@
       "songs": "Canciones",
       "uploads": "Subidas",
       "uploadsEmpty": "Aún no hay subidas. La música que subas a YouTube Music aparece aquí.",
-      "newEpisodes": "Episodios nuevos"
+      "newEpisodes": "Episodios nuevos",
+      "newEpisodesEmpty": "No hay episodios nuevos por ahora",
+      "newEpisodesEmptyHint": "Cuando los programas que sigues publiquen un episodio, aparecerá aquí.",
+      "episodesEmpty": "Aún no hay episodios",
+      "episodesEmptyHint": "Aquí aparecen los episodios guardados para después y los nuevos de los programas que sigues."
     },
     "update": {
       "title": "Actualizaciones",
@@ -1121,7 +1129,6 @@
       "upNext": "A continuación",
       "fromAlbum": "De {album}",
       "visualEffect": "Efecto visual",
-      "layout": "Diseño",
       "coverSize": "Tamaño de portada",
       "select": "Seleccionar",
       "pin": "Fijar",
@@ -1139,7 +1146,9 @@
       "lyricsReadAll": "Leer todo",
       "lyricsNone": "No hay letra para esta canción",
       "lyricsLoading": "Buscando la letra…",
-      "lyricsClose": "Cerrar"
+      "lyricsClose": "Cerrar",
+      "lyricsShow": "Mostrar letra",
+      "lyricsHide": "Ocultar letra"
     }
   },
   "fr": {
@@ -1208,14 +1217,9 @@
       "effectParticleKnot": "Nœud de particules",
       "effectParticleCone": "Cône de particules",
       "settingsFullscreenControls": "Commandes plein écran",
-      "fsLegendEffect": "Effet précédent / suivant",
-      "fsLegendView": "Changer la disposition des infos",
-      "fsLegendCover": "Changer la taille de la pochette",
-      "fsLegendWake": "Afficher les commandes / naviguer",
       "fsLegendPrev": "Piste précédente",
       "fsLegendNext": "Piste suivante",
       "fsLegendPlayPause": "Lecture / pause",
-      "fsLegendRotate": "Faire pivoter l'effet 3D",
       "settingsParticleResolution": "Résolution des particules 3D",
       "surroundUpmix": "Upmix surround",
       "surroundUpmixHint": "Étend l'audio stéréo en surround. Fonctionne avec Ma musique et YouTube Music.",
@@ -1231,7 +1235,10 @@
       "themeServiceColours": "Couleurs des services",
       "gamesSection": "Jeux",
       "duckForGames": "Baisser la musique pendant qu’un jeu est ouvert",
-      "effectStarfield": "Champ d’étoiles Core"
+      "effectStarfield": "Champ d’étoiles Core",
+      "fsLegendVolume": "Volume moins / plus",
+      "fsLegendUpNext": "À suivre",
+      "fsLegendLyrics": "Afficher / masquer les paroles"
     },
     "localMusic": {
       "albums": "Albums",
@@ -1415,7 +1422,11 @@
       "songs": "Titres",
       "uploads": "Importations",
       "uploadsEmpty": "Aucune importation. La musique que vous importez sur YouTube Music apparaît ici.",
-      "newEpisodes": "Nouveaux épisodes"
+      "newEpisodes": "Nouveaux épisodes",
+      "newEpisodesEmpty": "Aucun nouvel épisode pour le moment",
+      "newEpisodesEmptyHint": "Quand les émissions que vous suivez publient un épisode, il apparaît ici.",
+      "episodesEmpty": "Aucun épisode pour l’instant",
+      "episodesEmptyHint": "Les épisodes enregistrés pour plus tard et les nouveaux épisodes de vos émissions apparaissent ici."
     },
     "update": {
       "title": "Mises à jour",
@@ -1502,7 +1513,6 @@
       "upNext": "À suivre",
       "fromAlbum": "De {album}",
       "visualEffect": "Effet visuel",
-      "layout": "Disposition",
       "coverSize": "Taille de la pochette",
       "select": "Sélectionner",
       "pin": "Épingler",
@@ -1520,7 +1530,9 @@
       "lyricsReadAll": "Tout lire",
       "lyricsNone": "Pas de paroles pour ce titre",
       "lyricsLoading": "Recherche des paroles…",
-      "lyricsClose": "Fermer"
+      "lyricsClose": "Fermer",
+      "lyricsShow": "Afficher les paroles",
+      "lyricsHide": "Masquer les paroles"
     }
   },
   "de": {
@@ -1589,14 +1601,9 @@
       "effectParticleKnot": "Partikelknoten",
       "effectParticleCone": "Partikelkegel",
       "settingsFullscreenControls": "Vollbild-Steuerung",
-      "fsLegendEffect": "Voriger / nächster Effekt",
-      "fsLegendView": "Info-Layout wechseln",
-      "fsLegendCover": "Covergröße wechseln",
-      "fsLegendWake": "Steuerung anzeigen / navigieren",
       "fsLegendPrev": "Vorheriger Titel",
       "fsLegendNext": "Nächster Titel",
       "fsLegendPlayPause": "Wiedergabe / Pause",
-      "fsLegendRotate": "3D-Effekt drehen",
       "settingsParticleResolution": "Auflösung der 3D-Partikel",
       "surroundUpmix": "Surround-Upmix",
       "surroundUpmixHint": "Erweitert Stereo-Audio zu Surround. Funktioniert mit Meine Musik und YouTube Music.",
@@ -1612,7 +1619,10 @@
       "themeServiceColours": "Farben der Dienste",
       "gamesSection": "Spiele",
       "duckForGames": "Musik leiser stellen, während ein Spiel läuft",
-      "effectStarfield": "Core-Sternenfeld"
+      "effectStarfield": "Core-Sternenfeld",
+      "fsLegendVolume": "Lautstärke leiser / lauter",
+      "fsLegendUpNext": "Als Nächstes",
+      "fsLegendLyrics": "Songtext ein / aus"
     },
     "localMusic": {
       "albums": "Alben",
@@ -1796,7 +1806,11 @@
       "songs": "Songs",
       "uploads": "Uploads",
       "uploadsEmpty": "Noch keine Uploads. Musik, die du zu YouTube Music hochlädst, erscheint hier.",
-      "newEpisodes": "Neue Folgen"
+      "newEpisodes": "Neue Folgen",
+      "newEpisodesEmpty": "Gerade keine neuen Folgen",
+      "newEpisodesEmptyHint": "Sobald deine abonnierten Sendungen eine Folge veröffentlichen, erscheint sie hier.",
+      "episodesEmpty": "Noch keine Folgen",
+      "episodesEmptyHint": "Hier erscheinen für später gespeicherte Folgen und neue Folgen deiner Sendungen."
     },
     "update": {
       "title": "Updates",
@@ -1883,7 +1897,6 @@
       "upNext": "Als Nächstes",
       "fromAlbum": "Aus {album}",
       "visualEffect": "Visueller Effekt",
-      "layout": "Layout",
       "coverSize": "Covergröße",
       "select": "Auswählen",
       "pin": "Anheften",
@@ -1901,7 +1914,9 @@
       "lyricsReadAll": "Alles lesen",
       "lyricsNone": "Kein Songtext für diesen Titel",
       "lyricsLoading": "Songtext wird gesucht…",
-      "lyricsClose": "Schließen"
+      "lyricsClose": "Schließen",
+      "lyricsShow": "Songtext einblenden",
+      "lyricsHide": "Songtext ausblenden"
     }
   },
   "pt-br": {
@@ -1970,14 +1985,9 @@
       "effectParticleKnot": "Nó de partículas",
       "effectParticleCone": "Cone de partículas",
       "settingsFullscreenControls": "Controles de tela cheia",
-      "fsLegendEffect": "Efeito anterior / próximo",
-      "fsLegendView": "Alternar layout das informações",
-      "fsLegendCover": "Alternar tamanho da capa",
-      "fsLegendWake": "Mostrar controles / navegar",
       "fsLegendPrev": "Faixa anterior",
       "fsLegendNext": "Próxima faixa",
       "fsLegendPlayPause": "Reproduzir / pausar",
-      "fsLegendRotate": "Girar o efeito 3D",
       "settingsParticleResolution": "Resolução das partículas 3D",
       "surroundUpmix": "Upmix surround",
       "surroundUpmixHint": "Expande o áudio estéreo em surround. Funciona com Minha música e YouTube Music.",
@@ -1993,7 +2003,10 @@
       "themeServiceColours": "Cores dos serviços",
       "gamesSection": "Jogos",
       "duckForGames": "Abaixar a música enquanto um jogo está aberto",
-      "effectStarfield": "Campo estelar Core"
+      "effectStarfield": "Campo estelar Core",
+      "fsLegendVolume": "Diminuir / aumentar volume",
+      "fsLegendUpNext": "A seguir",
+      "fsLegendLyrics": "Mostrar / ocultar letra"
     },
     "localMusic": {
       "albums": "Álbuns",
@@ -2177,7 +2190,11 @@
       "songs": "Músicas",
       "uploads": "Envios",
       "uploadsEmpty": "Nenhum envio ainda. As músicas que você envia ao YouTube Music aparecem aqui.",
-      "newEpisodes": "Novos episódios"
+      "newEpisodes": "Novos episódios",
+      "newEpisodesEmpty": "Nenhum episódio novo no momento",
+      "newEpisodesEmptyHint": "Quando os programas que você segue publicarem um episódio, ele aparece aqui.",
+      "episodesEmpty": "Ainda não há episódios",
+      "episodesEmptyHint": "Aqui aparecem os episódios salvos para depois e os novos dos programas que você segue."
     },
     "update": {
       "title": "Atualizações",
@@ -2264,7 +2281,6 @@
       "upNext": "A seguir",
       "fromAlbum": "De {album}",
       "visualEffect": "Efeito visual",
-      "layout": "Layout",
       "coverSize": "Tamanho da capa",
       "select": "Selecionar",
       "pin": "Fixar",
@@ -2282,7 +2298,9 @@
       "lyricsReadAll": "Ler tudo",
       "lyricsNone": "Sem letra para esta música",
       "lyricsLoading": "Procurando a letra…",
-      "lyricsClose": "Fechar"
+      "lyricsClose": "Fechar",
+      "lyricsShow": "Mostrar letra",
+      "lyricsHide": "Ocultar letra"
     }
   },
   "ru": {
@@ -2351,14 +2369,9 @@
       "effectParticleKnot": "Узел частиц",
       "effectParticleCone": "Конус частиц",
       "settingsFullscreenControls": "Управление в полноэкранном режиме",
-      "fsLegendEffect": "Предыдущий / следующий эффект",
-      "fsLegendView": "Сменить расположение info",
-      "fsLegendCover": "Сменить размер обложки",
-      "fsLegendWake": "Показать управление / навигация",
       "fsLegendPrev": "Предыдущий трек",
       "fsLegendNext": "Следующий трек",
       "fsLegendPlayPause": "Воспроизведение / пауза",
-      "fsLegendRotate": "Вращать 3D-эффект",
       "settingsParticleResolution": "Разрешение 3D-частиц",
       "surroundUpmix": "Апмикс в surround",
       "surroundUpmixHint": "Расширяет стереозвук до объёмного. Работает с источниками «Моя музыка» и YouTube Music.",
@@ -2374,7 +2387,10 @@
       "themeServiceColours": "Цвета сервисов",
       "gamesSection": "Игры",
       "duckForGames": "Приглушать музыку, пока запущена игра",
-      "effectStarfield": "Звёздное поле Core"
+      "effectStarfield": "Звёздное поле Core",
+      "fsLegendVolume": "Громкость тише / громче",
+      "fsLegendUpNext": "Далее",
+      "fsLegendLyrics": "Показать / скрыть текст"
     },
     "localMusic": {
       "albums": "Альбомы",
@@ -2558,7 +2574,11 @@
       "songs": "Треки",
       "uploads": "Загрузки",
       "uploadsEmpty": "Загрузок пока нет. Музыка, которую вы загружаете в YouTube Music, появится здесь.",
-      "newEpisodes": "Новые выпуски"
+      "newEpisodes": "Новые выпуски",
+      "newEpisodesEmpty": "Новых выпусков пока нет",
+      "newEpisodesEmptyHint": "Когда шоу, на которые вы подписаны, выпустят эпизод, он появится здесь.",
+      "episodesEmpty": "Эпизодов пока нет",
+      "episodesEmptyHint": "Здесь появляются сохранённые эпизоды и новые выпуски шоу, на которые вы подписаны."
     },
     "update": {
       "title": "Обновления",
@@ -2645,7 +2665,6 @@
       "upNext": "Далее в очереди",
       "fromAlbum": "Из {album}",
       "visualEffect": "Визуальный эффект",
-      "layout": "Макет",
       "coverSize": "Размер обложки",
       "select": "Выбрать",
       "pin": "Закрепить",
@@ -2663,7 +2682,9 @@
       "lyricsReadAll": "Читать целиком",
       "lyricsNone": "Для этой песни нет текста",
       "lyricsLoading": "Ищем текст…",
-      "lyricsClose": "Закрыть"
+      "lyricsClose": "Закрыть",
+      "lyricsShow": "Показать текст",
+      "lyricsHide": "Скрыть текст"
     }
   },
   "ja": {
@@ -2732,14 +2753,9 @@
       "effectParticleKnot": "パーティクルノット",
       "effectParticleCone": "パーティクルコーン",
       "settingsFullscreenControls": "全画面の操作",
-      "fsLegendEffect": "前 / 次のエフェクト",
-      "fsLegendView": "情報レイアウトの切り替え",
-      "fsLegendCover": "カバーサイズの切り替え",
-      "fsLegendWake": "操作を表示 / 移動",
       "fsLegendPrev": "前の曲",
       "fsLegendNext": "次の曲",
       "fsLegendPlayPause": "再生 / 一時停止",
-      "fsLegendRotate": "3Dエフェクトを回転",
       "settingsParticleResolution": "3D パーティクルの解像度",
       "surroundUpmix": "サラウンドアップミックス",
       "surroundUpmixHint": "ステレオ音声をサラウンドに拡張します。マイミュージックとYouTube Musicで動作します。",
@@ -2755,7 +2771,10 @@
       "themeServiceColours": "サービスの色",
       "gamesSection": "ゲーム",
       "duckForGames": "ゲーム中は音楽を小さくする",
-      "effectStarfield": "Core スターフィールド"
+      "effectStarfield": "Core スターフィールド",
+      "fsLegendVolume": "音量を下げる / 上げる",
+      "fsLegendUpNext": "次に再生",
+      "fsLegendLyrics": "歌詞の表示 / 非表示"
     },
     "localMusic": {
       "albums": "アルバム",
@@ -2939,7 +2958,11 @@
       "songs": "曲",
       "uploads": "アップロード",
       "uploadsEmpty": "アップロードはまだありません。YouTube Music にアップロードした音楽がここに表示されます。",
-      "newEpisodes": "新しいエピソード"
+      "newEpisodes": "新しいエピソード",
+      "newEpisodesEmpty": "現在、新しいエピソードはありません",
+      "newEpisodesEmptyHint": "フォロー中の番組がエピソードを公開すると、ここに表示されます。",
+      "episodesEmpty": "まだエピソードはありません",
+      "episodesEmptyHint": "後で聴くに保存したエピソードと、フォロー中の番組の新しいエピソードがここに表示されます。"
     },
     "update": {
       "title": "アップデート",
@@ -3026,7 +3049,6 @@
       "upNext": "次に再生",
       "fromAlbum": "{album} から",
       "visualEffect": "ビジュアルエフェクト",
-      "layout": "レイアウト",
       "coverSize": "カバーサイズ",
       "select": "選択",
       "pin": "ピン留め",
@@ -3044,7 +3066,9 @@
       "lyricsReadAll": "すべて表示",
       "lyricsNone": "この曲の歌詞はありません",
       "lyricsLoading": "歌詞を検索中…",
-      "lyricsClose": "閉じる"
+      "lyricsClose": "閉じる",
+      "lyricsShow": "歌詞を表示",
+      "lyricsHide": "歌詞を隠す"
     }
   },
   "ko": {
@@ -3113,14 +3137,9 @@
       "effectParticleKnot": "파티클 노트",
       "effectParticleCone": "파티클 콘",
       "settingsFullscreenControls": "전체 화면 조작",
-      "fsLegendEffect": "이전 / 다음 효과",
-      "fsLegendView": "정보 레이아웃 전환",
-      "fsLegendCover": "커버 크기 전환",
-      "fsLegendWake": "컨트롤 표시 / 이동",
       "fsLegendPrev": "이전 곡",
       "fsLegendNext": "다음 곡",
       "fsLegendPlayPause": "재생 / 일시정지",
-      "fsLegendRotate": "3D 효과 회전",
       "settingsParticleResolution": "3D 파티클 해상도",
       "surroundUpmix": "서라운드 업믹스",
       "surroundUpmixHint": "스테레오 오디오를 서라운드로 확장합니다. 내 음악 및 YouTube Music에서 작동합니다.",
@@ -3136,7 +3155,10 @@
       "themeServiceColours": "서비스 색상",
       "gamesSection": "게임",
       "duckForGames": "게임 실행 중에는 음악 볼륨 낮추기",
-      "effectStarfield": "Core 별빛"
+      "effectStarfield": "Core 별빛",
+      "fsLegendVolume": "볼륨 낮추기 / 높이기",
+      "fsLegendUpNext": "다음 곡",
+      "fsLegendLyrics": "가사 표시 / 숨기기"
     },
     "localMusic": {
       "albums": "앨범",
@@ -3320,7 +3342,11 @@
       "songs": "노래",
       "uploads": "업로드",
       "uploadsEmpty": "아직 업로드가 없습니다. YouTube Music에 업로드한 음악이 여기에 표시됩니다.",
-      "newEpisodes": "새 에피소드"
+      "newEpisodes": "새 에피소드",
+      "newEpisodesEmpty": "지금은 새 에피소드가 없습니다",
+      "newEpisodesEmptyHint": "팔로우한 프로그램이 에피소드를 공개하면 여기에 표시됩니다.",
+      "episodesEmpty": "아직 에피소드가 없습니다",
+      "episodesEmptyHint": "나중에 듣기로 저장한 에피소드와 팔로우한 프로그램의 새 에피소드가 여기에 표시됩니다."
     },
     "update": {
       "title": "업데이트",
@@ -3407,7 +3433,6 @@
       "upNext": "다음 곡",
       "fromAlbum": "{album}에서",
       "visualEffect": "시각 효과",
-      "layout": "레이아웃",
       "coverSize": "커버 크기",
       "select": "선택",
       "pin": "고정",
@@ -3425,7 +3450,9 @@
       "lyricsReadAll": "전체 보기",
       "lyricsNone": "이 곡의 가사가 없습니다",
       "lyricsLoading": "가사를 찾는 중…",
-      "lyricsClose": "닫기"
+      "lyricsClose": "닫기",
+      "lyricsShow": "가사 표시",
+      "lyricsHide": "가사 숨기기"
     }
   },
   "zh": {
@@ -3494,14 +3521,9 @@
       "effectParticleKnot": "粒子结",
       "effectParticleCone": "粒子锥",
       "settingsFullscreenControls": "全屏控制",
-      "fsLegendEffect": "上一个 / 下一个效果",
-      "fsLegendView": "切换信息布局",
-      "fsLegendCover": "切换封面大小",
-      "fsLegendWake": "显示控制 / 导航",
       "fsLegendPrev": "上一曲",
       "fsLegendNext": "下一曲",
       "fsLegendPlayPause": "播放 / 暂停",
-      "fsLegendRotate": "旋转3D效果",
       "settingsParticleResolution": "3D 粒子分辨率",
       "surroundUpmix": "环绕声上混",
       "surroundUpmixHint": "将立体声音频扩展为环绕声。适用于我的音乐和 YouTube Music。",
@@ -3517,7 +3539,10 @@
       "themeServiceColours": "各服务配色",
       "gamesSection": "游戏",
       "duckForGames": "游戏运行时调低音乐",
-      "effectStarfield": "Core 星空"
+      "effectStarfield": "Core 星空",
+      "fsLegendVolume": "音量减小 / 增大",
+      "fsLegendUpNext": "接下来播放",
+      "fsLegendLyrics": "显示 / 隐藏歌词"
     },
     "localMusic": {
       "albums": "专辑",
@@ -3701,7 +3726,11 @@
       "songs": "歌曲",
       "uploads": "上传",
       "uploadsEmpty": "还没有上传内容。你上传到 YouTube Music 的音乐会显示在这里。",
-      "newEpisodes": "新单集"
+      "newEpisodes": "新单集",
+      "newEpisodesEmpty": "暂时没有新单集",
+      "newEpisodesEmptyHint": "你关注的节目发布新单集后会显示在这里。",
+      "episodesEmpty": "还没有单集",
+      "episodesEmptyHint": "稍后收听的单集和你关注节目的新单集会显示在这里。"
     },
     "update": {
       "title": "更新",
@@ -3788,7 +3817,6 @@
       "upNext": "接下来播放",
       "fromAlbum": "来自 {album}",
       "visualEffect": "视觉效果",
-      "layout": "布局",
       "coverSize": "封面大小",
       "select": "选择",
       "pin": "固定",
@@ -3806,7 +3834,9 @@
       "lyricsReadAll": "查看全部",
       "lyricsNone": "这首歌没有歌词",
       "lyricsLoading": "正在查找歌词…",
-      "lyricsClose": "关闭"
+      "lyricsClose": "关闭",
+      "lyricsShow": "显示歌词",
+      "lyricsHide": "隐藏歌词"
     }
   }
 }

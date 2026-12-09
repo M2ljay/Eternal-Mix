@@ -955,6 +955,11 @@ class YouTubeMusicService:
         result_type = str(forced_type or value.get("resultType") or value.get("type") or "").lower()
         video_id = str(value.get("videoId") or "").strip()
         browse_id = str(value.get("browseId") or value.get("playlistId") or value.get("id") or "").strip()
+        if not video_id and browse_id in self.NEW_EPISODES_IDS:
+            # Core 3.4.27 (AV3): YouTube Music's own "New Episodes" auto playlist (in Library > Playlists and Your
+            # shows, as VLRDPN or RDPN) is an episodes list, which the playlist and podcast pages cannot load: one
+            # id, which the frontend opens as the new-episodes list.
+            browse_id = "RDPN"
         is_upload = bool(upload) or self._is_upload_value(value, browse_id)
         if result_type == "upload":
             result_type = "track" if video_id else ("artist" if "artist" in browse_id else "album")
@@ -1044,7 +1049,7 @@ class YouTubeMusicService:
             "release_date": str(value.get("year") or ""),
             "owner": {"display_name": self._display_text(value.get("author") or value.get("owner") or channel_ref)},
         }
-        if is_podcast_show and kind == "playlist":
+        if (is_podcast_show or browse_id == "RDPN") and kind == "playlist":
             normalized["isPodcast"] = True
         if is_upload and kind in {"album", "artist"}:
             normalized["isUpload"] = True
@@ -2331,6 +2336,129 @@ class YouTubeMusicService:
             self._log(f"YouTube Music {wanted} picture unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
             return {"images": []}
 
+    # Core 3.4.27 (AV3): the episode feeds change by the hour. The library cache file kept them with no age limit, and
+    # kept an empty answer too, so "New episodes" and "Episodes" stayed empty (or stale) for good once one request
+    # failed. They are read from that file only while younger than FEED_CACHE_SECONDS and only when not empty.
+    FEED_SECTIONS = ("new_episodes", "episodes")
+    NEW_EPISODES_IDS = ("RDPN", "VLRDPN")
+    FEED_CACHE_SECONDS = 1800.0
+    # The renderers an episode list is drawn with: ytmusicapi reads RDPN as a shelf of multi-row items and SE as a
+    # playlist shelf of responsive items; when YouTube Music draws either one the other way, its parser finds nothing
+    # (or raises), so the raw page is walked for both kinds.
+    EPISODE_RENDERERS = ("musicMultiRowListItemRenderer", "musicResponsiveListItemRenderer")
+
+    def _library_cache_usable(self, section: str, cached: Dict[str, Any]) -> bool:
+        if section not in self.FEED_SECTIONS:
+            return True
+        payload = cached.get("payload") if isinstance(cached.get("payload"), dict) else {}
+        if not (isinstance(payload.get("items"), list) and payload.get("items")):
+            return False
+        try:
+            age = time.time() - float(cached.get("updatedAt") or 0.0)
+        except (TypeError, ValueError):
+            return False
+        return 0.0 <= age <= self.FEED_CACHE_SECONDS
+
+    def _forget_cached(self, key: str) -> None:
+        with self._lock:
+            self._cache.pop(key, None)
+        try:
+            path = self._response_cache_path(key)
+            if os.path.isfile(path):
+                os.remove(path)
+        except Exception as exc:
+            self._log(f"YouTube Music response cache cleanup error: {exc}")
+
+    def _episodes_from_page(self, response: Any) -> List[Dict[str, Any]]:
+        """Every episode row on a raw browse page, whichever renderer draws it (ytmusicapi's own parsers)."""
+        self._ensure_imports()
+        from ytmusicapi.parsers.playlists import parse_playlist_items
+        from ytmusicapi.parsers.podcasts import parse_episode
+
+        found: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+
+        def add(entry: Any) -> None:
+            if not isinstance(entry, dict):
+                return
+            video_id = str(entry.get("videoId") or "").strip()
+            if not video_id or video_id in seen:
+                return
+            seen.add(video_id)
+            entry.setdefault("videoType", "MUSIC_VIDEO_TYPE_PODCAST_EPISODE")
+            found.append(entry)
+
+        def walk(node: Any, depth: int = 0) -> None:
+            if depth > 40:
+                return
+            if isinstance(node, list):
+                for child in node:
+                    walk(child, depth + 1)
+                return
+            if not isinstance(node, dict):
+                return
+            for key, value in node.items():
+                if key == "musicMultiRowListItemRenderer" and isinstance(value, dict):
+                    try:
+                        add(parse_episode(value))
+                    except Exception:
+                        pass
+                    continue
+                if key == "musicResponsiveListItemRenderer" and isinstance(value, dict):
+                    try:
+                        for entry in parse_playlist_items([{key: value}]) or []:
+                            add(entry)
+                    except Exception:
+                        pass
+                    continue
+                walk(value, depth + 1)
+
+        walk(response)
+        return found
+
+    def _episodes_page(self, client: Any, browse_id: str) -> List[Dict[str, Any]]:
+        # Called inside get_library's request context (never nested: as_mobile swaps the client's context).
+        response = client._send_request("browse", {"browseId": browse_id})
+        return self._episodes_from_page(response)
+
+    def _episode_feed(self, client: Any, label: str, browse_id: str, parsed: Callable[[], Any]) -> List[Dict[str, Any]]:
+        """ytmusicapi's parse of an episode list, or the raw page walked when that raises or finds nothing; every
+        failure is logged (never only swallowed). A refused sign-in still raises."""
+        entries: List[Dict[str, Any]] = []
+        try:
+            value = parsed()
+            entries = [entry for entry in (value if isinstance(value, list) else []) if isinstance(entry, dict) and entry.get("videoId")]
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                raise
+            self._log(f"YouTube Music {label}: ytmusicapi could not read the list ({type(exc).__name__}: "
+                      f"{mix_speed_dial.short_error(exc)}); reading the page directly")
+        if entries:
+            return entries
+        try:
+            entries = self._episodes_page(client, browse_id)
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                raise
+            self._log(f"YouTube Music {label} unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)}); showing none")
+            return []
+        self._log(f"YouTube Music {label}: {len(entries)} from the page" if entries else f"YouTube Music {label}: YouTube Music returned none")
+        return entries
+
+    def _new_episodes_raw(self, client: Any) -> List[Dict[str, Any]]:
+        def parsed() -> Any:
+            value = client.get_episodes_playlist("RDPN")
+            return value.get("episodes") if isinstance(value, dict) else []
+        return self._episode_feed(client, "new episodes", "VLRDPN", parsed)
+
+    def _saved_episodes_raw(self, client: Any, limit: Optional[int]) -> List[Dict[str, Any]]:
+        # YouTube Music sometimes answers the SE playlist with a page that has no contents (seen logged out,
+        # 2026-11-28); ytmusicapi then raises "Unable to find 'contents' ...".
+        def parsed() -> Any:
+            value = client.get_saved_episodes(limit=limit or 100)
+            return value.get("tracks") if isinstance(value, dict) else []
+        return self._episode_feed(client, "saved episodes", "VLSE", parsed)
+
     def get_library(self, section: str, max_items: int = 100) -> Dict[str, Any]:
         if not self._has_auth():
             return {"artists": {"items": []}} if section == "artists" else {"items": []}
@@ -2343,7 +2471,7 @@ class YouTubeMusicService:
             with self._lock:
                 library_cache_generation = self._cache_generation
                 cached = self._read_library_cache().get(section)
-            if isinstance(cached, dict) and isinstance(cached.get("payload"), dict):
+            if isinstance(cached, dict) and isinstance(cached.get("payload"), dict) and self._library_cache_usable(section, cached):
                 payload = cached.get("payload")
                 if load_all and cached.get("complete"):
                     return payload
@@ -2390,39 +2518,35 @@ class YouTubeMusicService:
                     forced = "artist"
                 elif section == "new_episodes":
                     # "New episodes" from the podcasts the account follows (YouTube Music's RDPN list).
-                    try:
-                        latest = client.get_episodes_playlist("RDPN")
-                    except Exception as exc:
-                        if mix_speed_dial.is_auth_failure(exc):
-                            raise
-                        self._log(f"YouTube Music new episodes unavailable ({type(exc).__name__}: "
-                                  f"{mix_speed_dial.short_error(exc)}); showing none")
-                        latest = {}
-                    raw = latest.get("episodes") if isinstance(latest, dict) else []
+                    raw = self._new_episodes_raw(client)
                     forced = "episode"
                 elif section == "episodes":
-                    # "Episodes for Later" is the saved-episodes playlist (SE).
-                    try:
-                        saved = client.get_saved_episodes(limit=limit)
-                    except Exception as exc:
-                        # YouTube Music sometimes answers the SE playlist with a page that has
-                        # no contents (seen logged out, 2026-11-28); ytmusicapi then raises
-                        # "Unable to find 'contents' ...". Show no saved episodes instead.
-                        self._log(f"YouTube Music saved episodes unavailable ({type(exc).__name__}: "
-                                  f"{mix_speed_dial.short_error(exc)}); showing none")
-                        saved = {}
-                    raw = saved.get("tracks") if isinstance(saved, dict) else []
+                    # Core 3.4.27 (AV3): "Episodes" is the saved ones ("Episodes for Later", the SE playlist)
+                    # and then the followed shows' new episodes (RDPN), so it is not empty for an account that
+                    # never saves an episode.
+                    saved = self._saved_episodes_raw(client, limit)
+                    seen = {str(entry.get("videoId") or "") for entry in saved if isinstance(entry, dict)}
+                    raw = list(saved) + [entry for entry in self._new_episodes_raw(client)
+                                         if isinstance(entry, dict) and str(entry.get("videoId") or "") not in seen]
+                    if limit:
+                        raw = raw[:limit]
                     forced = "episode"
                 else:
                     raw = []
                     forced = "track"
             items = self._normalize_many(raw, forced, upload=section in self.UPLOAD_SECTIONS)
             payload = {"artists": {"items": items}} if section == "artists" else {"items": items}
-            self._write_library_cache(section, payload, load_all, library_cache_generation)
+            if items or section not in self.FEED_SECTIONS:
+                # Core 3.4.27 (AV3): an empty episode feed is never kept, so one failed or empty answer does not
+                # stand in for the feed from then on.
+                self._write_library_cache(section, payload, load_all, library_cache_generation)
             return payload
 
+        cache_key = f"library:{section}:{'all' if load_all else limit}"
         try:
-            result = self._without_unavailable(self._cached(f"library:{section}:{'all' if load_all else limit}", 360.0, produce))
+            result = self._without_unavailable(self._cached(cache_key, 360.0, produce))
+            if section in self.FEED_SECTIONS and not (result.get("items") if isinstance(result, dict) else None):
+                self._forget_cached(cache_key)
             if section == "uploaded_tracks":
                 self._remember_uploads_in(result)
             return result
@@ -2453,6 +2577,16 @@ class YouTubeMusicService:
                 if isinstance(album, dict) and not album.get("images"):
                     album["images"] = list(cover_images)
             return tracks
+
+        if kind == "playlist" and item_id in self.NEW_EPISODES_IDS:
+            # Core 3.4.27 (AV3): the "New Episodes" auto playlist is not a playlist page (get_playlist cannot read
+            # it): the followed shows' new episodes, read like Library's list.
+            episodes = self.get_library("new_episodes", 60)
+            tracks = episodes.get("items") if isinstance(episodes, dict) and isinstance(episodes.get("items"), list) else []
+            cover = (tracks[0].get("images") if tracks and isinstance(tracks[0], dict) else None) or []
+            item = {"id": "RDPN", "uri": "ytmusic:playlist:RDPN", "type": "playlist", "name": "New Episodes", "isPodcast": True,
+                    "description": "", "artists": [], "images": list(cover), "release_date": "", "owner": {"display_name": ""}}
+            return {"kind": kind, "item": item, "tracks": tracks, "albums": [], "unavailableCount": 0}
 
         def produce() -> Dict[str, Any]:
             if item_id.startswith(self.UPLOAD_PREFIX):

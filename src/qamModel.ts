@@ -385,19 +385,36 @@ export function rememberRecentTrack(storage: StorageLike | undefined, track: any
 // last visit), draws the first rows in the same frame and the rest a chunk at a time, and refreshes behind. A fetch
 // never blocks the switch; "Nothing here yet" shows only for an answer that is really empty.
 
-/** Rows drawn in the first frame, then per chunk. */
-export const QAM_FIRST_ROWS = 12;
-export const QAM_ROW_CHUNK = 24;
 /** A session list older than this is refreshed behind the shown one. */
 export const QAM_LIBRARY_STALE_MS = 5 * 60_000;
 export const LIBRARY_PEEK_PREFIX = "nowPlaying.qamLibraryPeek.";
 export const LIBRARY_PEEK_ITEMS = 30;
 
-/** How many rows to draw next: the first rows at once, then one chunk more per step, never more than `total`. */
-export function nextVisibleRows(current: number, total: number): number {
+// 1.6.1 (Core AV5, Vonn's TV pass on 3.4.26: "the first scroll of Library and Podcasts is smooth, every later one
+// stutters heavily"): 1.6.0 kept adding a chunk of rows every frame until the whole list (hundreds of rows, each with its
+// picture) was mounted, and every row re-drew on each podcast-progress tick. The list is now a window: QAM_LIST_FIRST
+// rows, QAM_LIST_STEP more only when focus comes within QAM_LIST_LEAD rows of its end (one state change per step, none
+// per scroll), each row memoised on plain values and its picture lazy at a fixed size.
+
+/** Rows mounted when a list opens. */
+export const QAM_LIST_FIRST = 30;
+/** Rows added when focus nears the end of the window. */
+export const QAM_LIST_STEP = 30;
+/** How close (in rows) focus comes to the window's end before it grows. */
+export const QAM_LIST_LEAD = 8;
+
+/** The rows a list opens with: QAM_LIST_FIRST, never more than `total`. */
+export function firstListWindow(total: number): number {
+  return Math.min(Math.max(0, Math.floor(Number(total) || 0)), QAM_LIST_FIRST);
+}
+
+/** The window after focus reached row `focused`: one step more when it is near the end, else unchanged (the same
+ *  number, so the caller sets no state). Never more than `total`, never fewer than the first window. */
+export function grownListWindow(current: number, focused: number, total: number): number {
   const count = Math.max(0, Math.floor(Number(total) || 0));
-  if (current <= 0) return Math.min(count, QAM_FIRST_ROWS);
-  return Math.min(count, current + QAM_ROW_CHUNK);
+  const shown = Math.min(count, Math.max(firstListWindow(count), Math.floor(Number(current) || 0)));
+  if (shown < count && Number(focused) >= shown - QAM_LIST_LEAD) return Math.min(count, shown + QAM_LIST_STEP);
+  return shown;
 }
 
 /** A library answer cut to its first rows for the peek (the artists section keeps its own container). */

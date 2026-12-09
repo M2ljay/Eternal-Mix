@@ -184,7 +184,7 @@ test("the full-screen page (1.4.0): four text tabs, no L1 / R1 glyphs on them, t
   assert.match(library, /\{sortPill\(\)\}/);
   assert.match(library, /className="npYtmSearchBox"/);
   assert.match(library, /!searchResults && !query\.trim\(\) && recentSearches\.length/);
-  assert.match(library, /\.\.\.liked, \.\.\.items\.filter\(\(item\) => !isLiked\(item\)\)/, "Liked Music and New episodes pinned");
+  assert.match(library, /\.\.\.pinned, \.\.\.liked, \.\.\.rest\.filter\(\(item\) => !isLiked\(item\)\)/, "Liked Music and New episodes pinned");
   assert.match(read("index.tsx"), /renderSettings=\{\(\) => <FullscreenSettingsBody inline/);
 });
 
@@ -241,7 +241,8 @@ test("the sign-in message: plain words, a sign-in button, both in the panel and 
 test("full-screen now playing keeps every button shortcut", () => {
   const index = read("index.tsx");
   const route = index.slice(index.indexOf("function FullscreenRoute()"), index.indexOf("function LocalMusicBigPictureRoute()"));
-  for (const button of ["BUMPER_LEFT", "BUMPER_RIGHT", "SECONDARY", "OPTIONS", "TRIGGER_LEFT", "TRIGGER_RIGHT", "RSTICK_CLICK", "DIR_UP", "DIR_DOWN", "DIR_LEFT"]) {
+  // 1.6.1 (AV4): L1 / R1 volume, Y lyrics; the D-pad is Steam's (no layouts that take it over; the drawer keeps Left).
+  for (const button of ["BUMPER_LEFT", "BUMPER_RIGHT", "SECONDARY", "OPTIONS", "TRIGGER_LEFT", "TRIGGER_RIGHT", "RSTICK_CLICK", "DIR_LEFT"]) {
     assert.match(route, new RegExp(`GamepadButton\\.${button}`), button);
   }
   assert.match(route, /ms: IDLE_MS,/, "1.5.0 (AJ1): the 12 s idle timer");

@@ -194,3 +194,26 @@ export function drawerFocusRow(rows: readonly DrawerRow[]): number {
   const next = rows.findIndex((row) => !row.playing);
   return next >= 0 ? next : 0;
 }
+
+// ---- 1.6.1 (Core AV4, supersedes AT2): the controller map and its legend ----
+// L1 / R1 step the volume (with the readout over the stage), L2 / R2 previous / next, X Up Next, Y shows or hides the
+// lyrics, B back. The Layout button and Y's layout cycle are gone; Just Listening stays automatic after IDLE_MS.
+
+/** How long the volume readout stays after an L1 / R1 press. */
+export const VOLUME_READOUT_MS = 1400;
+
+export type LegendLabels = { volume: string; previous: string; next: string; upNext: string; lyrics: string; back: string };
+
+/** The bottom-right button hints, in order. X and Y show where they act (the in-app player: Up Next and lyrics). */
+export function fullscreenLegend(options: { upNext: boolean; lyrics?: boolean; labels: LegendLabels }): Array<[string[], string]> {
+  const { labels } = options;
+  const lyrics = options.lyrics ?? options.upNext;
+  return [
+    [["L1", "R1"], labels.volume],
+    [["L2"], labels.previous],
+    [["R2"], labels.next],
+    ...(options.upNext ? [[["X"], labels.upNext] as [string[], string]] : []),
+    ...(lyrics ? [[["Y"], labels.lyrics] as [string[], string]] : []),
+    [["B"], labels.back],
+  ];
+}

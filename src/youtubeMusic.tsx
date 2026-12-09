@@ -23,14 +23,14 @@ import { MIX_BOOST, shortFocusRules } from "./mixFocus";
 import { takePageTabRequest } from "./pageRequest";
 import { PLUGIN_DISPLAY_NAME } from "./version";
 import { MixStars } from "./mixStars";
-import { clearLibraryPeeks, displayTrackNames, needsSignIn, nextVisibleRows, QAM_LIBRARY_STALE_MS, readLibraryPeek, recallLastPlayed, recallRecentSearches, recallRecentTracks, rememberSearch, resumeTiming, writeLibraryPeek, ytmVisibility } from "./qamModel";
+import { clearLibraryPeeks, displayTrackNames, firstListWindow, grownListWindow, needsSignIn, QAM_LIBRARY_STALE_MS, readLibraryPeek, recallLastPlayed, recallRecentSearches, recallRecentTracks, rememberSearch, resumeTiming, writeLibraryPeek, ytmVisibility } from "./qamModel";
 import { announceSignedIn, refreshAuthState, startYouTubeMusicSignIn, useYtmAuthState } from "./ytmAuth";
 import * as python from "./python";
 import { ArtistBackgroundPicker } from "./artistBackground";
 import { continueListeningEpisodes, localAudioPlayer, podcastProgress, podcastSpeed, speedBadge, useLocalAudioState, usePodcastProgressVersion } from "./localAudio";
 import { getTranslations, localizeRuntimeMessage } from "./i18n";
 import type { YouTubeMusicTranslation } from "./i18n";
-import { formatTrackDuration, imageCandidates, MediaArtwork, MediaRow, MediaTvCard, MediaTvTrack, TRACK_ROW_CSS } from "./mediaRows";
+import { formatTrackDuration, imageCandidates, itemArtLoader, MediaArtwork, MediaRow, MediaTvCard, MediaTvTrack, TRACK_ROW_CSS } from "./mediaRows";
 import { getSavedSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } from "./sourceVolume";
 import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, useCoreRoot, useQamThemeMatch } from "./themeMatch";
 import { CORE_ROOT_CSS } from "./corePalette";
@@ -111,6 +111,12 @@ const youtubeMusicLibraryStoredAt = new Map<LibrarySection, number>();
 const PEEK_SECTIONS: LibrarySection[] = ["tracks", "albums", "playlists", "artists", "podcasts", "episodes", ...UPLOAD_SECTIONS];
 
 function rememberYouTubeMusicLibrary(section: LibrarySection, value: any) {
+  // 1.6.1 (Core AV3): an empty Episodes answer is shown but not kept, so the next visit asks YouTube Music again.
+  if (section === "episodes" && !libraryItems(value, section).length) {
+    youtubeMusicLibrarySessionCache.delete(section);
+    youtubeMusicLibraryStoredAt.delete(section);
+    return;
+  }
   youtubeMusicLibrarySessionCache.set(section, value);
   youtubeMusicLibraryStoredAt.set(section, Date.now());
   writeLibraryPeek(storage(), section, value);
@@ -481,6 +487,10 @@ let homeCache: any = null;
 let homeRequest: Promise<any> | null = null;
 let newEpisodesCache: any[] | null = null;
 let newEpisodesRequest: Promise<any[]> | null = null;
+// 1.6.1 (Core AV3): when the new episodes were last read. An empty answer is not kept (the next open asks again), and a
+// kept list is read again after NEW_EPISODES_STALE_MS (the backend keeps the feed half an hour too).
+let newEpisodesAt = 0;
+const NEW_EPISODES_STALE_MS = 30 * 60_000;
 const HOME_EVENT = "nowPlaying:ytmHomeChanged";
 
 function announceHome() {
@@ -498,15 +508,30 @@ function loadSharedHome(force = false): Promise<any> {
   return homeRequest;
 }
 
-function loadNewEpisodes(): Promise<any[]> {
-  if (newEpisodesCache) return Promise.resolve(newEpisodesCache);
+function loadNewEpisodes(force = false): Promise<any[]> {
+  if (newEpisodesCache?.length && !force && Date.now() - newEpisodesAt < NEW_EPISODES_STALE_MS) return Promise.resolve(newEpisodesCache);
   if (!newEpisodesRequest) {
     newEpisodesRequest = python.youtubeMusicGetLibrary("new_episodes", 60)
-      .then((result) => { if (result?.ok) { newEpisodesCache = libraryItems(result.data, "episodes"); announceHome(); } else void refreshAuthState(); return newEpisodesCache ?? []; })
+      .then((result) => {
+        if (result?.ok) {
+          const found = libraryItems(result.data, "episodes");
+          // An empty answer replaces nothing that was found before, and is never kept as the answer.
+          if (found.length || !newEpisodesCache?.length) newEpisodesCache = found;
+          newEpisodesAt = found.length ? Date.now() : 0;
+          announceHome();
+        } else void refreshAuthState();
+        return newEpisodesCache ?? [];
+      })
       .catch(() => newEpisodesCache ?? [])
       .finally(() => { newEpisodesRequest = null; });
   }
   return newEpisodesRequest;
+}
+
+/** YouTube Music's "New Episodes" auto playlist (RDPN; VLRDPN in Your shows), or Mix's own tile for it. */
+export function isNewEpisodesItem(item: any): boolean {
+  const id = String(item?.id ?? item?.browseId ?? "").trim();
+  return id === "RDPN" || id === "VLRDPN";
 }
 
 /** The shared YouTube Music home and new episodes; loads them once (only while signed in). */
@@ -526,10 +551,127 @@ export function useYouTubeMusicHome(signedIn: boolean): { home: any; newEpisodes
 export function forgetYouTubeMusicHome() {
   homeCache = null;
   newEpisodesCache = null;
+  newEpisodesAt = 0;
   announceHome();
 }
 
 type QamViewProps = { view: QamView; onBack: () => void; signedOut: boolean; onOpenBigPicture?: () => void; embedded?: boolean };
+
+// 1.6.1 (Core AV3): what Podcasts shows when YouTube Music answers with no episodes: Mix's cassette, a plain sentence,
+// what will appear there, and Refresh (never a bare "Nothing here yet" or a raw error).
+export function EpisodesEmptyState({ title, hint, refreshLabel, onRefresh, compact = false }: { title: string; hint: string; refreshLabel: string; onRefresh: () => void; compact?: boolean }) {
+  return (
+    <Focusable className={`npEpisodesEmpty${compact ? " npEpisodesEmptyCompact" : ""}`} flow-children="vertical" style={{ display: "flex", flexDirection: "column", alignItems: compact ? "center" : "flex-start", textAlign: compact ? "center" : "left", gap: compact ? 8 : u(12), padding: compact ? "14px 8px" : `${u(18)} 0` }}>
+      <CassetteIcon size={compact ? "22px" : u(24)} />
+      <div style={{ color: CORE.steel, fontSize: compact ? uMin(16, 14) : u(24), fontWeight: 650 }}>{title}</div>
+      <div style={{ color: CORE.hint, fontSize: compact ? uMin(14, 12) : u(18), maxWidth: compact ? "100%" : u(760), lineHeight: 1.35 }}>{hint}</div>
+      <Focusable className="amFocus amPill" noFocusRing role="button" onActivate={onRefresh} onOKActionDescription={refreshLabel}><FaSyncAlt size="0.85em" />{refreshLabel}</Focusable>
+    </Focusable>
+  );
+}
+
+// 1.6.1 (Core AV5): Quick Access's lists (Library, Podcasts, an opened album or show, search, Home's rows). A window of
+// rows (qamModel.ts: firstListWindow / grownListWindow) in a vertical Focusable list, as Up Next is, so the D-pad walks
+// it and Steam scrolls it; each row is memoised on plain values (title, subtitle, progress) with a stable key, its
+// picture lazy in a fixed 40 px box. Focus near the window's end adds the next rows; nothing changes state per scroll.
+export const QAM_LIST_CSS = [
+  `.npQamList{display:flex;flex-direction:column;width:100%}`,
+  `.npQamListRow{gap:10px;min-height:56px;padding-top:6px;padding-bottom:6px;contain:layout style}`,
+  `.npQamListArt{position:relative;flex:none;width:40px;height:40px;border-radius:6px;overflow:hidden;background:${CORE.gunmetalRaised};color:${CORE.hint};contain:strict}`,
+  `.npQamListArtRound{border-radius:50%}`,
+  `.npQamListText{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}`,
+  `.npQamListTitle{color:${CORE.steel};font-size:max(13px, 0.88em);line-height:1.2}`,
+  `.npQamListSub{color:${CORE.hint};font-size:max(12px, 0.72em);line-height:1.25;margin-top:3px}`,
+  `.npQamListProgress{position:absolute;left:16px;right:16px;bottom:3px;height:3px;border-radius:3px;background:rgba(214,220,228,.14);overflow:hidden}`,
+  `.npQamListProgress>span{display:block;height:100%;width:100%;transform-origin:left center;background:${CORE.crimson}}`,
+].join("\n");
+
+type QamRowActivate = (items: any[], index: number, asQueue: boolean, pick: PickKind, playlistId: string) => void;
+
+const QamListRow = memo(function QamListRow({ item, index, title, subtitle, progress, round, onActivateIndex, onFocusIndex }: {
+  item: any;
+  index: number;
+  title: string;
+  subtitle: string;
+  progress: number;
+  round: boolean;
+  onActivateIndex: (index: number) => void;
+  onFocusIndex: (index: number) => void;
+}) {
+  const listened = progress > 0 && progress < 1 ? progress : 0;
+  return (
+    <Focusable
+      className="amFocus amRow npQamListRow npMediaResultButton"
+      noFocusRing
+      role="button"
+      onActivate={() => onActivateIndex(index)}
+      onFocus={(event: any) => {
+        try { event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch { /* best effort */ }
+        onFocusIndex(index);
+      }}
+    >
+      <span className={`npQamListArt${round ? " npQamListArtRound" : ""}`} aria-hidden="true">
+        <CoverImage urls={imageCandidates(item)} more={itemArtLoader(item)} lazy glyph={<FaMusic size="40%" />} />
+      </span>
+      <span className="npQamListText">
+        <span className="amOneLine npQamListTitle">{title}</span>
+        {subtitle ? <span className="amOneLine npQamListSub">{subtitle}</span> : null}
+      </span>
+      {listened ? <span className="npQamListProgress" aria-hidden="true"><span style={{ transform: `scaleX(${listened})` }} /></span> : null}
+    </Focusable>
+  );
+});
+
+const QamList = memo(function QamList({ items, asQueue, pick, playlistId, progressVersion, onActivate }: {
+  items: any[];
+  asQueue: boolean;
+  pick: PickKind;
+  playlistId: string;
+  /** The podcast-progress version: a new one re-reads the episodes' "12 min left" (rows whose text did not change stay). */
+  progressVersion: number;
+  onActivate: QamRowActivate;
+}) {
+  const t = useMemo(translations, []);
+  const [shown, setShown] = useState(() => firstListWindow(items.length));
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const latest = useRef({ items, asQueue, pick, playlistId, onActivate });
+  latest.current = { items, asQueue, pick, playlistId, onActivate };
+  const onFocusIndex = useCallback((index: number) => {
+    const current = latest.current.items;
+    prefetchTrack(current[index]);
+    const next = grownListWindow(shownRef.current, index, current.length);
+    if (next !== shownRef.current) { shownRef.current = next; setShown(next); }
+  }, []);
+  const onActivateIndex = useCallback((index: number) => {
+    const { items: current, asQueue: queue, pick: kind, playlistId: list, onActivate: activate } = latest.current;
+    activate(current, index, queue, kind, list);
+  }, []);
+  void progressVersion;
+  const count = grownListWindow(shown, -1, items.length);
+  if (!items.length) return null;
+  return (
+    <Focusable className="npQamList amHairList" flow-children="vertical">
+      {items.slice(0, count).map((item, index) => {
+        const status = episodeStatus(t, item);
+        const names = artistText(item);
+        return (
+          <QamListRow
+            key={`${item?.type}-${item?.id ?? item?.videoId}-${index}`}
+            item={item}
+            index={index}
+            title={String(item?.name ?? t.untitled)}
+            subtitle={status ? (names ? `${status.label} · ${names}` : status.label) : names}
+            progress={status?.fraction ?? 0}
+            round={itemType(item) === "artist"}
+            onActivateIndex={onActivateIndex}
+            onFocusIndex={onFocusIndex}
+          />
+        );
+      })}
+    </Focusable>
+  );
+});
 
 /**
  * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
@@ -539,7 +681,7 @@ type QamViewProps = { view: QamView; onBack: () => void; signedOut: boolean; onO
 function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture, embedded = false }: QamViewProps) {
   const t = useMemo(translations, []);
   const q = useMemo(() => getTranslations("qam"), []);
-  usePodcastProgressVersion();
+  const progressVersion = usePodcastProgressVersion();
   const { home, newEpisodes } = useYouTubeMusicHome(!signedOut);
   const [searchResults, setSearchResults] = useState<any>(null);
   const [query, setQuery] = useState("");
@@ -609,16 +751,6 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     sectionViewRef.current = view;
     if ((view === "library" || view === "podcasts") && !signedOut) loadLibrary(view === "podcasts" ? "podcasts" : "tracks");
   }, [view]);
-  // 1.6.0 (AN7): the first rows in the same frame as the switch, the rest a chunk per frame.
-  const [visibleRows, setVisibleRows] = useState(0);
-  const libraryCount = libraryItems(library, shownSection).length;
-  useEffect(() => { setVisibleRows(nextVisibleRows(0, libraryCount)); }, [shownSection, view]);
-  useEffect(() => {
-    if (visibleRows >= libraryCount) return;
-    const frame = window.requestAnimationFrame(() => setVisibleRows((current) => nextVisibleRows(current, libraryCount)));
-    return () => window.cancelAnimationFrame(frame);
-  }, [visibleRows, libraryCount]);
-
   const openDetail = (item: any) => {
     const kind = itemType(item);
     if (kind === "track") { void playItems([item], 0, "song"); return; }
@@ -627,9 +759,22 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     void run(() => python.youtubeMusicGetDetail(kind, next.id), (data) => setDetail({ ...next, data }));
   };
 
-  const rowSubtitle = (item: any) => { const status = episodeStatus(t, item); return status ? `${status.label} · ${artistText(item)}` : artistText(item); };
-  const renderRows = (items: any[], tracksAsQueue = false, pick: PickKind = "list", playlistId = "", limit = Infinity) => items.slice(0, limit).map((item, index) => { const status = episodeStatus(t, item); return <MediaRow key={`${item?.type}-${item?.id}-${index}`} item={item} subtitle={rowSubtitle(item)} progress={status?.fraction} roundImage={itemType(item) === "artist"} onFocus={() => prefetchTrack(item)} onActivate={() => tracksAsQueue && itemType(item) === "track" ? void playItems(items, index, pick, playlistId) : openDetail(item)} />; });
+  // 1.6.1 (Core AV5): every list here is a QamList (a window of memoised rows, see qamModel.ts). The rows call one
+  // stable function; it reads the current openDetail through a ref, so no row re-draws because the view did.
+  const openDetailRef = useRef(openDetail);
+  openDetailRef.current = openDetail;
+  const activateRow = useCallback((items: any[], index: number, asQueue: boolean, pick: PickKind, playlistId: string) => {
+    const item = items[index];
+    if (asQueue && itemType(item) === "track") void playItems(items, index, pick, playlistId);
+    else openDetailRef.current(item);
+  }, []);
+  const renderRows = (items: any[], tracksAsQueue = false, pick: PickKind = "list", playlistId = "", limit = Infinity, listKey = "") => <QamList key={listKey || undefined} items={limit === Infinity ? items : items.slice(0, limit)} asQueue={tracksAsQueue} pick={pick} playlistId={playlistId} progressVersion={progressVersion} onActivate={activateRow} />;
   const empty = () => (!loading ? <div style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.nothingHere}</div> : null);
+  // 1.6.1 (Core AV3): the episode lists' own empty state (compact), with Refresh.
+  // The shared list announces itself when read (useYouTubeMusicHome re-draws this view).
+  const refreshNewEpisodes = () => { void loadNewEpisodes(true); };
+  const newEpisodesEmpty = () => (!loading ? <EpisodesEmptyState compact title={t.newEpisodesEmpty} hint={t.newEpisodesEmptyHint} refreshLabel={t.refresh} onRefresh={refreshNewEpisodes} /> : null);
+  const episodesEmpty = () => (!loading ? <EpisodesEmptyState compact title={t.episodesEmpty} hint={t.episodesEmptyHint} refreshLabel={t.refresh} onRefresh={() => { youtubeMusicLibrarySessionCache.delete("episodes"); loadLibrary("episodes"); }} /> : null);
   const label = (text: string) => <div className="amLabel" style={{ margin: `${u(18)} 0 ${u(8)}` }}>{text}</div>;
 
   const renderDetail = () => {
@@ -656,7 +801,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
       {tracks.length ? <>{label(detail.kind === "artist" ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks)}{renderRows(tracks, true, "list", watchId)}</> : null}
       {unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ padding: "8px 8px 2px", textAlign: "center", color: CORE.hint, fontSize: uMin(13, 12) }}>{unavailableNote(t, detail.data)}</div> : null}
       {albums.length ? <>{label(t.albumsAndSingles)}{renderRows(albums)}</> : null}
-      {!tracks.length && !albums.length ? empty() : null}
+      {!tracks.length && !albums.length ? (detail.id === "RDPN" ? newEpisodesEmpty() : empty()) : null}
     </>;
   };
 
@@ -709,27 +854,26 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
 
   const renderLibrary = (sections: LibrarySection[]) => {
     const items = libraryItems(library, shownSection);
-    const drawn = Math.max(visibleRows, Math.min(items.length, 12));
     // 1.4.0: the sections are filter pills in one row (Tracks / Albums / Playlists / Artists; Shows / Episodes under
     // Podcasts); the tab's own heading names the section, so there is no second heading here.
     // 1.5.0 (AI7): Library's row ends Artists, Uploads; Uploads opens the Songs | Albums | Artists switch under it.
     const pills = sections.includes("artists") ? withUploadsPill(sections) : sections;
     const uploadsOpen = isUploadSection(shownSection);
     return <>
-      <Focusable flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", gap: u(8), width: "100%", marginBottom: u(10) }}>
+      <Focusable className="amSubTabs" flow-children="horizontal" role="tablist" style={{ gap: u(8), width: "100%", marginBottom: u(10) }}>
         {pills.map((section) => {
           const selected = section === UPLOADS_PILL ? uploadsOpen : shownSection === section;
           return (
-            <Focusable key={section} className={`amFocus amPill${selected ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={selected} onActivate={() => loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(shownSection, uploadsSection) : section)}>
+            <Focusable key={section} className={`amFocus amPill amSubTab${selected ? " amSelected" : ""}`} noFocusRing role="tab" aria-selected={selected} onActivate={() => loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(shownSection, uploadsSection) : section)}>
               {String((t as any)[section])}
             </Focusable>
           );
         })}
       </Focusable>
       {uploadsOpen ? (
-        <Focusable className="npUploadsSwitch" flow-children="horizontal" style={{ display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }}>
+        <Focusable className="npUploadsSwitch amSubTabs" flow-children="horizontal" role="tablist" style={{ display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }}>
           {UPLOAD_SECTIONS.map((section) => (
-            <Focusable key={section} className={`amFocus amPill${shownSection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={shownSection === section} onActivate={() => loadLibrary(section)}>
+            <Focusable key={section} className={`amFocus amPill amSubTab${shownSection === section ? " amSelected" : ""}`} noFocusRing role="tab" aria-selected={shownSection === section} onActivate={() => loadLibrary(section)}>
               {String((t as any)[uploadSwitchLabelKey(section)])}
             </Focusable>
           ))}
@@ -741,8 +885,8 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
           <div style={{ flex: 1 }}><CoreRow icon={<FiShuffle />} label={t.shuffle} chevron={false} onActivate={() => void playItems(shuffledCopy(items))} /></div>
         </Focusable>
       ) : null}
-      {renderRows(items, isTrackListSection(shownSection), "list", "", drawn)}
-      {!items.length ? (uploadsOpen ? (!loading ? <div className="npUploadsEmpty" style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.uploadsEmpty}</div> : null) : library ? empty() : <div style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.loadingYouTubeMusic}</div>) : null}
+      {renderRows(items, isTrackListSection(shownSection), "list", "", Infinity, shownSection)}
+      {!items.length ? (uploadsOpen ? (!loading ? <div className="npUploadsEmpty" style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.uploadsEmpty}</div> : null) : library ? (shownSection === "episodes" ? episodesEmpty() : empty()) : <div style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.loadingYouTubeMusic}</div>) : null}
     </>;
   };
 
@@ -772,7 +916,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         return items.length ? <>{renderRows(items)}</> : empty();
       }
       case "newEpisodes":
-        return newEpisodes?.length ? <>{renderRows(newEpisodes, true)}</> : empty();
+        return newEpisodes?.length ? <>{renderRows(newEpisodes, true)}</> : newEpisodesEmpty();
       case "search":
         return renderSearch();
       case "library":
@@ -796,6 +940,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   return (
     <Focusable className="npYtmBrowser" flow-children="vertical" onCancel={back} onCancelButton={back} style={{ width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
       <style>{`.npYtmBrowser .npMediaResultButton{scroll-margin-top:${u(60)}}`}</style>
+      <style>{QAM_LIST_CSS}</style>
       {showBack ? <CoreRow className="amButton" icon={<FiArrowLeft />} label={<><span style={{ color: CORE.hint }}>{t.back} · </span>{detail ? String(detail.data?.item?.name ?? detail.title) : titleOf[view]}</>} chevron={false} onActivate={() => void back()} /> : null}
       {loading ? <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px", fontSize: uMin(14, 13), color: CORE.hint }}><FaSyncAlt className="npYtmSpin" />{t.loadingYouTubeMusic}</div> : null}
       <div style={{ height: u(10) }} />
@@ -984,6 +1129,9 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   };
 
   const openDetail = (item: any) => {
+    // 1.6.1 (Core AV3): YouTube Music's own "New Episodes" auto playlist opens Mix's new-episodes list (the playlist
+    // page cannot load an episodes list).
+    if (isNewEpisodesItem(item)) { openNewEpisodes(); return; }
     const kind = itemType(item);
     if (kind === "track") { void playItems([item], 0, "song"); return; }
     if (kind !== "album" && kind !== "playlist" && kind !== "artist") return;
@@ -994,12 +1142,21 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     });
   };
   // New episodes (the followed shows' latest, YouTube Music's RDPN list) opened as a playlist of their own.
-  const newEpisodesItem = newEpisodes?.length ? { type: "playlist", id: "RDPN", name: t.newEpisodes, isPodcast: true, images: newEpisodes[0]?.images ?? newEpisodes[0]?.album?.images ?? [], artists: [] } : null;
-  const openNewEpisodes = () => {
-    if (!newEpisodesItem || !newEpisodes) return;
-    setDetail({ kind: "playlist", id: "RDPN", title: t.newEpisodes, data: { item: newEpisodesItem, tracks: newEpisodes } });
+  const episodesTile = (episodes: any[] | null) => ({ type: "playlist", id: "RDPN", name: t.newEpisodes, isPodcast: true, images: episodes?.[0]?.images ?? episodes?.[0]?.album?.images ?? [], artists: [] });
+  const newEpisodesItem = newEpisodes?.length ? episodesTile(newEpisodes) : null;
+  // 1.6.1 (Core AV3): it always opens: at once with the list known this session, else with a loading line, and the
+  // list is read (again, when it was empty or stale) behind it; nothing found shows EpisodesEmptyState.
+  function openNewEpisodes(force = false) {
+    const known = newEpisodes?.length ? newEpisodes : null;
+    setDetail({ kind: "playlist", id: "RDPN", title: t.newEpisodes, data: known && !force ? { item: episodesTile(known), tracks: known } : undefined });
     window.requestAnimationFrame(() => scrollRef.current?.scrollTo?.({ top: 0 }));
-  };
+    const serial = ++requestSerial.current;
+    setLoading(true);
+    void loadNewEpisodes(force || !known).then((episodes) => {
+      if (serial !== requestSerial.current) return;
+      setDetail((current) => (current?.id === "RDPN" ? { ...current, data: { item: episodesTile(episodes), tracks: episodes } } : current));
+    }).finally(() => { if (serial === requestSerial.current) setLoading(false); });
+  }
 
   const shelfId = (title: string) => `npYtmShelf-${title.replace(/[^A-Za-z0-9]+/g, "-")}`;
   const cardRow = (title: string, items: any[], round = false, progressOf?: (item: any) => { subtitle?: string; progress?: number; badge?: string }, onPlay?: (index: number) => void, wide = false) => items.length ? <section className="npYtmTvShelf" id={shelfId(title)} style={{ marginTop: u(30) }}><h2 className="npYtmShelfTitle">{title}</h2><Focusable className="npYtmTvRow" flow-children="horizontal" style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: wide ? u(360) : u(216), gap: u(20), overflowX: "auto", overflowY: "visible", width: "100%", padding: `${u(8)} 0 ${u(16)}`, scrollPaddingInline: 0 }}>{items.slice(0, 60).map((item, index) => <MediaTvCard key={`${item?.type}-${item?.id}-${index}`} item={item} round={round} wide={wide} {...(progressOf ? progressOf(item) : {})} onActivate={() => onPlay ? onPlay(index) : openDetail(item)} />)}</Focusable></section> : null;
@@ -1135,7 +1292,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     // columns made every tile about 400 px wide on the TV).
     if (section === "artists" || section === "uploaded_artists") return <Focusable className="amHairList" flow-children="vertical" style={{ maxWidth: u(1100) }}>{items.map((item, index) => <MediaRow key={`${item?.id}-${index}`} item={item} roundImage subtitle={t.artist} onActivate={() => openDetail(item)} />)}</Focusable>;
     return <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: u(18), alignItems: "start" }}>
-      {visibleItems.map((item, index) => <MediaTvCard key={`${item?.id}-${index}`} item={item} onActivate={() => item?.id === "RDPN" ? openNewEpisodes() : openDetail(item)} />)}
+      {visibleItems.map((item, index) => <MediaTvCard key={`${item?.id}-${index}`} item={item} onActivate={() => openDetail(item)} />)}
     </Focusable>;
   };
   const sortPill = () => <Focusable className="amFocus amPill" noFocusRing role="button" aria-label={sortMode === "recent" ? t.sortRecent : t.sortAZ} onActivate={() => setSortMode((mode) => mode === "recent" ? "az" : "recent")}>{sortMode === "recent" ? t.sortRecent : t.sortAZ}<FiChevronDown size="1em" /></Focusable>;
@@ -1146,15 +1303,18 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     let items = sorted(libraryItems(library, librarySection));
     // Pinned at the top of Playlists: Liked Music (when the library lists it) and New episodes.
     if (librarySection === "playlists") {
-      const liked = items.filter(isLiked);
-      items = [...(newEpisodesItem && visible.newEpisodes ? [newEpisodesItem] : []), ...liked, ...items.filter((item) => !isLiked(item))];
+      // 1.6.1 (Core AV3): one New episodes tile (Mix's, with the latest episode's art), not YouTube Music's beside it.
+      const pinned = newEpisodesItem && visible.newEpisodes ? [newEpisodesItem] : [];
+      const rest = pinned.length ? items.filter((item) => !isNewEpisodesItem(item)) : items;
+      const liked = rest.filter(isLiked);
+      items = [...pinned, ...liked, ...rest.filter((item) => !isLiked(item))];
     }
     return <>
       <Focusable className="npYtmLibBar" flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: u(10) }}>
-        {sections.map((section) => {
+        <Focusable className="amSubTabs" flow-children="horizontal" role="tablist">{sections.map((section) => {
           const selected = section === UPLOADS_PILL ? uploadsOpen : librarySection === section && !searchResults;
-          return <Focusable key={section} className={`amFocus amPill${selected ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={selected} onActivate={() => { clearSearch(); loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(librarySection, uploadsSection) : section); }}>{filterLabel(section)}</Focusable>;
-        })}
+          return <Focusable key={section} className={`amFocus amPill amSubTab${selected ? " amSelected" : ""}`} noFocusRing role="tab" aria-selected={selected} onActivate={() => { clearSearch(); loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(librarySection, uploadsSection) : section); }}>{filterLabel(section)}</Focusable>;
+        })}</Focusable>
         {sortPill()}
         <div ref={searchBoxRef} className="npYtmSearchBox"><TextField value={query} {...({ placeholder: t.searchYouTubeMusic, "aria-label": t.searchYouTubeMusic } as any)} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event?.key === "Enter") searchFor(query); }} /></div>
         <Focusable className="amFocus amPill" noFocusRing role="button" aria-label={t.search} onActivate={() => searchFor(query)}><FaSearch size="0.9em" />{t.search}</Focusable>
@@ -1164,7 +1324,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
         <Focusable flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", gap: u(10) }}>{recentSearches.map((entry) => <Focusable key={entry} className="amFocus amPill" noFocusRing role="button" onActivate={() => searchFor(entry)}><FiClock size="0.9em" />{entry}</Focusable>)}</Focusable>
       </div> : null}
       {uploadsOpen ? <Focusable className="npUploadsSwitch" flow-children="horizontal" style={{ display: "flex", gap: u(10), marginTop: u(16) }}>
-        {UPLOAD_SECTIONS.map((section) => <Focusable key={section} className={`amFocus amPill${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)}>{String((t as any)[uploadSwitchLabelKey(section)])}</Focusable>)}
+        <Focusable className="amSubTabs" flow-children="horizontal" role="tablist">{UPLOAD_SECTIONS.map((section) => <Focusable key={section} className={`amFocus amPill amSubTab${librarySection === section ? " amSelected" : ""}`} noFocusRing role="tab" aria-selected={librarySection === section} onActivate={() => loadLibrary(section)}>{String((t as any)[uploadSwitchLabelKey(section)])}</Focusable>)}</Focusable>
       </Focusable> : null}
       <div style={{ height: u(22) }} />
       {searchResults ? renderSearchResults() : <>{renderItems(librarySection, items)}{!items.length && !loading ? <div className={uploadsOpen ? "npUploadsEmpty" : undefined} style={{ fontSize: u(19), color: CORE.hint }}>{uploadsOpen ? t.uploadsEmpty : t.nothingHere}</div> : null}</>}
@@ -1181,10 +1341,12 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
         <Focusable className="amHairList" flow-children="vertical">{continueItems.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} badge={speed || undefined} {...statusProps(episode)} onActivate={() => void playItems(continueItems, index)} />)}</Focusable>
       </section> : null}
       <Focusable flow-children="horizontal" style={{ display: "flex", gap: u(10), marginBottom: u(18) }}>
-        {(["podcasts", "episodes"] as LibrarySection[]).map((section) => <Focusable key={section} className={`amFocus amPill${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)}>{filterLabel(section)}</Focusable>)}
+        <Focusable className="amSubTabs" flow-children="horizontal" role="tablist">{(["podcasts", "episodes"] as LibrarySection[]).map((section) => <Focusable key={section} className={`amFocus amPill amSubTab${librarySection === section ? " amSelected" : ""}`} noFocusRing role="tab" aria-selected={librarySection === section} onActivate={() => loadLibrary(section)}>{filterLabel(section)}</Focusable>)}</Focusable>
       </Focusable>
       {renderItems(librarySection, items)}
-      {!items.length && !loading ? <div style={{ fontSize: u(19), color: CORE.hint }}>{t.nothingHere}</div> : null}
+      {!items.length && !loading ? (librarySection === "episodes"
+        ? <EpisodesEmptyState title={t.episodesEmpty} hint={t.episodesEmptyHint} refreshLabel={t.refresh} onRefresh={() => { youtubeMusicLibrarySessionCache.delete("episodes"); loadLibrary("episodes"); }} />
+        : <div style={{ fontSize: u(19), color: CORE.hint }}>{t.nothingHere}</div>) : null}
     </>;
   };
 
@@ -1218,7 +1380,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     }
     return <>
       {isArtist ? <section style={{ position: "relative", width: "100%", height: u(520), overflow: "hidden", borderRadius: "10px", background: "var(--mix-bg, #090909)" }}>{(artistHero || imageUrl(item)) ? <img src={artistHero || imageUrl(item)} style={{ position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", filter: artistHero ? "saturate(1.1) brightness(.82)" : "blur(24px) saturate(1.25) brightness(.68)", transform: "scale(1.05)" }} /> : null}<div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.04) 62%),linear-gradient(180deg,transparent,rgba(0,0,0,.72) 80%,#000)" }} />{backButton(true)}<div style={{ position: "absolute", left: "46px", right: "46px", bottom: "46px", zIndex: 2 }}><h1 style={{ margin: 0, fontSize: "clamp(58px,7vw,102px)", lineHeight: 1, letterSpacing: "-.052em", fontWeight: 610 }}>{String(item?.name ?? detail.title)}</h1>{tracks.length ? <DialogButton className="amCompact" style={{ width: "156px", minWidth: "156px", height: "48px", marginTop: "22px" }} onClick={() => void playItems(tracks, 0, "list", watchId)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><FaPlay />{t.play}</span></DialogButton> : null}</div></section> : <>{backButton()}<div style={{ display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", alignItems: "end", gap: "32px", marginTop: "20px", minHeight: "250px" }}><div style={{ position: "relative", width: "250px", height: "250px", borderRadius: "10px", overflow: "hidden", background: "var(--mix-surface, rgba(255,255,255,.08))" }}><CoverImage urls={imageCandidates(item)} glyph={<FaMusic size={68} />} /></div><div style={{ minWidth: 0, paddingBottom: "8px" }}><div style={{ textTransform: "uppercase", letterSpacing: ".13em", fontSize: "12px", fontWeight: 650, color: CORE.hint }}>{String(item?.isPodcast ? t.podcast : (t as any)[detail.kind])}</div><h1 style={{ margin: "10px 0 0", fontSize: "56px", lineHeight: 1.02, letterSpacing: "-.052em", fontWeight: 610 }}>{String(item?.name ?? detail.title)}</h1><div style={{ marginTop: "15px", fontSize: "17px", color: CORE.hint }}>{artistText(item)}</div><Focusable flow-children="horizontal" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "22px" }}>{tracks.length ? <DialogButton className="amCompact" style={{ width: "156px", minWidth: "156px", height: "48px" }} onClick={() => void playItems(tracks, 0, "list", watchId)}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 560 }}><FaPlay /> {t.play}</span></DialogButton> : null}{detail.kind === "album" && primaryArtist ? <DialogButton className="amCompact" style={{ width: "156px", minWidth: "156px", height: "48px" }} onClick={() => openDetail({ id: primaryArtist.id, name: primaryArtist.name, type: "artist" })}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontWeight: 520 }}><FaUser /> {t.artist}</span></DialogButton> : null}</Focusable></div></div></>}
-      <section style={{ marginTop: "30px" }}><h2 className="npYtmShelfTitle">{isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks}</h2><Focusable flow-children="vertical">{tracks.slice(0, detailTrackVisibleCount).map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} showArtwork={detail.kind !== "album"} {...statusProps(track)} onFocus={() => { prefetchTrack(track); const shown = Math.min(tracks.length, detailTrackVisibleCount); if (index >= shown - 18 && shown < tracks.length) setDetailTrackVisibleCount((count) => Math.min(tracks.length, count + 120)); }} onActivate={() => void playItems(tracks, index, "list", watchId)} />)}</Focusable>{!tracks.length && !loading ? <div style={{ fontSize: "19px", color: CORE.hint }}>{t.noTracks}</div> : null}{unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ marginTop: "14px", fontSize: "16px", color: CORE.hint }}>{unavailableNote(t, detail.data)}</div> : null}</section>
+      <section style={{ marginTop: "30px" }}><h2 className="npYtmShelfTitle">{isArtist ? t.popularTracks : item?.isPodcast ? t.episodes : t.tracks}</h2><Focusable flow-children="vertical">{tracks.slice(0, detailTrackVisibleCount).map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} showArtwork={detail.kind !== "album"} {...statusProps(track)} onFocus={() => { prefetchTrack(track); const shown = Math.min(tracks.length, detailTrackVisibleCount); if (index >= shown - 18 && shown < tracks.length) setDetailTrackVisibleCount((count) => Math.min(tracks.length, count + 120)); }} onActivate={() => void playItems(tracks, index, "list", watchId)} />)}</Focusable>{!tracks.length && !loading ? (detail.id === "RDPN" ? <EpisodesEmptyState title={t.newEpisodesEmpty} hint={t.newEpisodesEmptyHint} refreshLabel={t.refresh} onRefresh={() => openNewEpisodes(true)} /> : <div style={{ fontSize: "19px", color: CORE.hint }}>{t.noTracks}</div>) : null}{unavailableNote(t, detail.data) ? <div className="npYtmUnavailableNote" style={{ marginTop: "14px", fontSize: "16px", color: CORE.hint }}>{unavailableNote(t, detail.data)}</div> : null}</section>
       {cardRow(t.albumsAndSingles, albums)}
       {isArtist ? <DialogButton className="npYtmMinimalButton amCompact" style={{ width: 250, minWidth: 250, height: 48, marginTop: 26 }} onClick={() => setBackgroundSettingsOpen(true)}><span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: ".82em", fontWeight: 430 }}><FaCog /> {coreT.artistBackgroundSettings}</span></DialogButton> : null}
     </>;

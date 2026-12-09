@@ -17,7 +17,7 @@ import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward
 import * as python from "./python";
 import { COVER_STALL_MS, isBlankImage, nextCoverStep, proxyCandidates, type RequestState } from "./coverChain";
 import { CORE, CORE_RADII } from "./corePalette";
-import { focusCssText } from "./coreFocus";
+import { CORE_FOCUS, focusCssText } from "./coreFocus";
 import { MIX_BOOST, primaryFocusRules, shortFocusRules } from "./mixFocus";
 import { formatClock, type AuthState } from "./qamModel";
 import { SmoothProgressFill, SmoothProgressTime } from "./smoothProgress";
@@ -159,6 +159,13 @@ export const CORE_PARTS_CSS = [
   // 1.6.0 (AM9): one marker per row: while focus is in the row only the focused tab shows the line (the open tab's line
   // comes back when focus leaves the row). The row's own focus-within state carries it (no parent selector).
   `.amTextTabs:is(:focus-within,.gpfocuswithin) .amTextTab${B}.amTabActive:not(:focus):not(.gpfocus)::after{background:transparent!important}`,
+  // 1.6.1 (Core AS11, tour 3.4.26 69-71: the open tab read as a grey pill). Core's tab: no plate for the open tab, only
+  // white text and the 28 x 3 crimson line under it (the tab's bottom padding keeps the line 8 px or more below the
+  // words). The #4B545D plate shows only once the controller has moved focus: the page puts focus on the open tab when
+  // it opens, and the row stays "quiet" (data-am-quiet, set before the first paint) until a button is pressed in it.
+  // Nothing animates on these tabs (the marker and plate swap at once, so a switch never shows two lines).
+  `.amFocus.amTextTab,.amFocus.amSubTab{transition:none}`,
+  `.amTextTabs[data-am-quiet] .amTextTab${B}:is(:focus,.gpfocus){background-color:transparent!important;background-image:none!important}`,
   // Ghost links (the Now Playing page's top bar): icon and word, no box at rest; focused, the grey plate and the short
   // line.
   `.amGhost{display:inline-flex;align-items:center;gap:${u(10)};padding:${uMin(10, 8)} ${uMin(16, 12)} ${uMin(15, 13)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(18, 14)};font-weight:600;white-space:nowrap}`,
@@ -173,6 +180,15 @@ export const CORE_PARTS_CSS = [
   `.amPill.amSelected${B}{color:${CORE.white}}`,
   `.amPill.amSelected${B}:not(:focus):not(.gpfocus){background-color:${CORE.gunmetalRaised}!important}`,
   shortFocusRules(".amPill"),
+  // 1.6.1 (Core AS11): sub-tabs (Library's Playlists / Songs / ..., the Uploads switch, Podcasts' Your shows / Episodes)
+  // are Core tabs, not chosen pills: the open one is white with the crimson line under its words and no plate; the
+  // focused one takes the #4B545D plate with the line (9 px corners, the tab's); while focus is in their row only the
+  // focused tab shows a line (one marker).
+  `.amPill.amSubTab{border-radius:${R.control}px;padding-bottom:8px}`,
+  `.amPill.amSubTab.amSelected${B}:not(:focus):not(.gpfocus){background-color:transparent!important;background-image:none!important}`,
+  `.amPill.amSubTab.amSelected${B}::after{background:${CORE_FOCUS.bar}!important}`,
+  `.amSubTabs:is(:focus-within,.gpfocuswithin) .amPill.amSubTab${B}.amSelected:not(:focus):not(.gpfocus)::after{background:transparent!important}`,
+  `.amSubTabs{display:flex;flex-wrap:wrap;align-items:center;gap:${u(10)}}`,
   // Hairline lists: rows straight on the starfield, a 1 px line between them.
   `.amHairList>*{box-shadow:inset 0 -1px 0 rgba(214,220,228,.08)}`,
   `.amHairList>*:last-child{box-shadow:none}`,
@@ -577,6 +593,9 @@ export function TextTabs({ tabs, current, onSelect, tabRef, noFocusSelect = [] }
   useEffect(() => cancelSettle, []);
   const rowRef = useRef<HTMLElement | null>(null);
   const tabEls = useRef<Record<string, HTMLElement | null>>({});
+  // 1.6.1 (Core AS11): quiet until the first controller press in the row (see CORE_PARTS_CSS).
+  useLayoutEffect(() => { rowRef.current?.setAttribute?.("data-am-quiet", ""); }, []);
+  const wake = () => { rowRef.current?.removeAttribute?.("data-am-quiet"); };
   useEffect(() => {
     const row = rowRef.current;
     const target = tabEls.current[current];
@@ -588,7 +607,7 @@ export function TextTabs({ tabs, current, onSelect, tabRef, noFocusSelect = [] }
     }
   }, [current]);
   return (
-    <Focusable ref={(element: any) => { rowRef.current = element as HTMLElement | null; }} className="amTextTabs" flow-children="horizontal" role="tablist">
+    <Focusable ref={(element: any) => { rowRef.current = element as HTMLElement | null; }} className="amTextTabs" flow-children="horizontal" role="tablist" onButtonDown={wake} onPointerDown={wake}>
       {tabs.map((tab) => (
         <Focusable
           key={tab.key}
@@ -769,7 +788,19 @@ export type ControlRowProps = {
   onRightEdge?: () => void;
   /** 1.6.0 (Core 3.4.26 AN4): D-pad Left from the leftmost button (the heart, else Shuffle), e.g. to the lyrics. */
   onLeftEdge?: () => void;
+  /** 1.6.1 (Core AV4): the lyrics toggle at the row's far right, opposite the heart (Y does the same). */
+  lyrics?: { shown: boolean; onToggle: () => void; label: string; labelShown: string };
 };
+
+/** Lyrics: three lines of text with a speech mark, a crisp vector (the lyrics toggle). */
+export function LyricsGlyph() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em" style={{ display: "block", flex: "none" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 6h11" /><path d="M4 11h8" /><path d="M4 16h6" />
+      <path d="M15.5 12.5v5.2a2 2 0 1 1-1.6-1.96" /><path d="M15.5 12.5l4 -1.2" />
+    </svg>
+  );
+}
 
 function repeatOne(mode: string) {
   return mode === "Track" || mode === "One";
@@ -798,6 +829,9 @@ export function ControlRow(props: ControlRowProps) {
       {glyph}
     </Focusable>
   );
+  // The heart and the lyrics toggle face each other; when only one of them shows, an equal hidden space stands opposite
+  // so Play stays in the middle of the row.
+  const twin = <span aria-hidden="true" className="amIcon" style={{ visibility: "hidden" }}><span style={{ display: "inline-flex", fontSize: uMin(iconSize, 20) }}><HeartGlyph filled={false} /></span></span>;
   const rowRef = useRef<HTMLElement | null>(null);
   const atLeftmost = () => {
     const first = rowRef.current?.querySelector(".amFocus") as HTMLElement | null;
@@ -805,9 +839,11 @@ export function ControlRow(props: ControlRowProps) {
     const active = typeof document !== "undefined" ? document.activeElement : null;
     return first.classList.contains("gpfocus") || (active !== null && first.contains(active));
   };
+  // 1.6.1 (AV4): the lyrics toggle, when shown, is the rightmost button.
+  const rightmostKey = props.lyrics ? "lyrics" : "repeat";
   const buttonDown = (event: any) => {
     props.onButtonDown?.(event);
-    if (props.onRightEdge && event?.detail?.button === GamepadButton.DIR_RIGHT && focusedKey.current === "repeat") {
+    if (props.onRightEdge && event?.detail?.button === GamepadButton.DIR_RIGHT && focusedKey.current === rightmostKey) {
       event?.preventDefault?.();
       event?.stopPropagation?.();
       props.onRightEdge();
@@ -825,7 +861,7 @@ export function ControlRow(props: ControlRowProps) {
       onButtonDown={props.onRightEdge || props.onLeftEdge ? buttonDown : props.onButtonDown}
       style={{ display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }}
     >
-      {props.like ? <LikeButton like={props.like} size={iconSize} minPx={20} /> : null}
+      {props.like ? <LikeButton like={props.like} size={iconSize} minPx={20} /> : props.lyrics ? twin : null}
       {icon("shuffle", <FiShuffle size="1em" style={{ fontSize: uMin(iconSize, 20) }} />, props.onShuffle, props.canShuffle !== false, props.shuffleActive ? " amIconOn" : " amIconDim", labels.shuffle)}
       {icon("previous", <FiSkipBack size="1em" style={{ fontSize: uMin(iconSize + 4, 22) }} />, props.onPrevious, props.canPrevious, "", labels.previous)}
       <Focusable
@@ -848,7 +884,9 @@ export function ControlRow(props: ControlRowProps) {
           {repeatOne(props.repeatMode) ? <b style={{ position: "absolute", right: `${u(-7)}`, bottom: `${u(-7)}`, fontSize: uMin(11, 10), lineHeight: 1 }}>1</b> : null}
         </span>
       ), props.onRepeat, props.canRepeat !== false, repeatOn ? " amIconOn" : " amIconDim", labels.repeat)}
-      {props.like ? <span aria-hidden="true" className="amIcon" style={{ visibility: "hidden" }}><span style={{ display: "inline-flex", fontSize: uMin(iconSize, 20) }}><HeartGlyph filled={false} /></span></span> : null}
+      {props.lyrics
+        ? icon("lyrics", <span style={{ display: "inline-flex", fontSize: uMin(iconSize, 20) }}><LyricsGlyph /></span>, props.lyrics.onToggle, true, props.lyrics.shown ? " amIconOn npLyricsToggle" : " amIconDim npLyricsToggle", props.lyrics.shown ? props.lyrics.labelShown : props.lyrics.label)
+        : props.like ? twin : null}
     </Focusable>
   );
 }

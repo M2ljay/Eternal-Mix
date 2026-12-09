@@ -126,7 +126,8 @@ test("AJ1: Just Listening fades the top bar, controls and hints; the words stay;
   assert.match(route, /<div className="npFsHairline" aria-hidden="true">\n\s*\{Number\(current\?\.length \|\| 0\) > 0 \? <SmoothProgressFill [^\n]*background: CORE\.crimson/);
   // The faded elements: brand and links (npFullscreenControlsFade), the controls, chip and footer.
   assert.match(route, /<div className="npFullscreenControls npFullscreenControlsFade">/);
-  assert.match(route, /<div className="npFullscreenChip npFullscreenControlsFade">/);
+  // 1.6.1 (AV4): the L1 / R1 effect chip is gone (L1 / R1 change the volume).
+  assert.doesNotMatch(route, /<div className="npFullscreenChip/);
   assert.match(route, /<div className="npFullscreenFooter npFullscreenControlsFade">/);
   assert.match(route, /<div className="npFsWords npFullscreenMeta">/);
   assert.doesNotMatch(route.slice(route.indexOf('<div className="npFsWords'), route.indexOf('<div className="npFsStage">')), /ControlsFade/, "the words stay");
@@ -213,10 +214,11 @@ test("AJ4: focus lands on the next track (the playing one when nothing follows) 
   assert.match(route, /\{drawerOpen \? \(\n\s*<Focusable className="amHairList npFsDrawerList"/);
   // ControlRow: Right on Repeat (the rightmost button) calls onRightEdge instead of leaving the row.
   const row = parts.slice(parts.indexOf("export function ControlRow("), parts.indexOf("export function SlimVolume("));
-  assert.match(row, /event\?\.detail\?\.button === GamepadButton\.DIR_RIGHT && focusedKey\.current === "repeat"/);
+  assert.match(row, /const rightmostKey = props\.lyrics \? "lyrics" : "repeat";/);
+  assert.match(row, /event\?\.detail\?\.button === GamepadButton\.DIR_RIGHT && focusedKey\.current === rightmostKey/);
   assert.match(row, /onBlur=\{blurOff\(key\)\}/, "a key that lost focus no longer counts");
-  // The footer names X.
-  assert.match(route, /\["X", qT\.upNext\]/);
+  // The footer names X (1.6.1, AV4: fullscreenLegend in stageModel.ts).
+  assert.match(route, /fullscreenLegend\(\{ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: \{ volume: t\.volume, previous: qT\.previous, next: qT\.next, upNext: qT\.upNext, lyrics: qT\.lyrics, back: qT\.back \} \}\)/);
 });
 
 test("AJ4: the drawer: translucent black over the stars, row form, hairlines; the stage slides to 39 %", () => {

@@ -1375,7 +1375,7 @@ export function LocalMusicBigPicture({ onExit, onOpenVisualizer, onOpenSettings,
       <Focusable className="npLocalPage" flow-children="vertical" style={{ position: "absolute", inset: 0, zIndex: 10, ["--amu" as any]: "calc(100vw / 1920)" }}>
         {!detail ? <Focusable className="npLocalCustomTabs npLocalTop" flow-children="horizontal" onButtonDown={(event: any) => { if (event?.detail?.button === GamepadButton.DIR_UP) { event?.preventDefault?.(); event?.stopPropagation?.(); } }}>
           <div className="npLocalBrand"><CassetteIcon size={u(22)} /><span>{t.yourMusic}</span></div>
-          <TextTabs tabs={pageTabs} current={tab} onSelect={(key) => switchRootTab(key as PageTab)} tabRef={(key, element) => { tabRefs.current[key as PageTab] = element; }} />
+          <TextTabs tabs={pageTabs} current={tab} onSelect={(key) => switchRootTab(key as PageTab)} tabRef={(key, element) => { tabRefs.current[key as PageTab] = element; }} noFocusSelect={renderSettings ? [] : ["settings"]} />
         </Focusable> : null}
         <main className="npLocalTvScroll" style={{ padding: detail ? `${u(56)} ${u(96)} ${u(80)}` : `${u(150)} ${u(96)} ${u(80)}`, scrollPaddingTop: detail ? u(40) : u(150), scrollPaddingBottom: u(60) }}>
           <div className="npLocalTabContent" style={{ position: "relative", zIndex: 1 }}>{detail ? renderDetail() : activeTabContent}</div>

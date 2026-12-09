@@ -197,9 +197,9 @@ test("AJ4: focus lands on the next track (the playing one when nothing follows) 
   assert.equal(stage.drawerFocusRow([]), -1);
 
   // The hand-off in the page: X / Right open, focus goes into the list; Left / B / X close, focus goes to Play/Pause.
-  assert.match(route, /const openDrawer = \(\) => \{\n\s*if \(!queueRows\.length\) return;\n\s*drawerFocusTarget\.current = drawerFocusRow\(queueRows\);\n\s*setDrawerOpen\(true\);/);
+  assert.match(route, /const openDrawer = \(\) => \{\n\s*if \(!queueRows\.length\) return;\n\s*drawerFocusTarget\.current = drawerFocusRow\(queueRows\);\n[^}]*setDrawerOpen\(true\);/);
   assert.match(route, /const element = drawerRowRefs\.current\[drawerFocusTarget\.current\] \?\? null;/);
-  assert.match(route, /const closeDrawer = \(\) => \{\n\s*setDrawerOpen\(false\);\n\s*focusPlayPauseSoon\(\);/);
+  assert.match(route, /const closeDrawer = \(\) => \{\n\s*setDrawerOpen\(false\);\n[\s\S]{0,260}?focusPlayPauseSoon\(\);\n\s*\};/);
   assert.match(route, /const element = playPauseRef\.current as HTMLElement \| null;/);
   assert.match(route, /onRightEdge=\{queueRows\.length \? openDrawerFromEdge : undefined\}/);
   assert.match(route, /drawerAction\("secondary", \{ open: drawerOpenRef\.current/);
@@ -207,8 +207,10 @@ test("AJ4: focus lands on the next track (the playing one when nothing follows) 
   assert.match(route, /onCancelButton=\{\(event: any\) => \{ event\?\.stopPropagation\?\.\(\); if \(drawerAction\("cancel"/);
   assert.match(route, /ref=\{\(element: any\) => \{ drawerRowRefs\.current\[index\] = element as HTMLElement \| null; \}\}/);
   assert.match(route, /onActivate=\{\(\) => void localAudioPlayer\.playIndex\(row\.queueIndex\)/, "A plays that track");
-  // Rows exist only while the drawer is open, so focus cannot wander into a closed drawer.
-  assert.match(route, /\{drawerOpen \? <>/);
+  // Focusable rows exist only while the drawer is open, so focus cannot wander into a closed drawer (1.6.0: while it
+  // slides out the same rows stay drawn, not focusable).
+  assert.match(route, /\{drawerOpen \|\| drawerLeaving \? <>/);
+  assert.match(route, /\{drawerOpen \? \(\n\s*<Focusable className="amHairList npFsDrawerList"/);
   // ControlRow: Right on Repeat (the rightmost button) calls onRightEdge instead of leaving the row.
   const row = parts.slice(parts.indexOf("export function ControlRow("), parts.indexOf("export function SlimVolume("));
   assert.match(row, /event\?\.detail\?\.button === GamepadButton\.DIR_RIGHT && focusedKey\.current === "repeat"/);
@@ -218,7 +220,7 @@ test("AJ4: focus lands on the next track (the playing one when nothing follows) 
 });
 
 test("AJ4: the drawer: translucent black over the stars, row form, hairlines; the stage slides to 39 %", () => {
-  assert.match(css, /`\.npFsDrawer\{[^`]*background:rgba\(0,0,0,\.62\);transform:translate3d\(100%,0,0\);opacity:0;/);
+  assert.match(css, /`\.npFsDrawer\{[^`]*background:rgba\(0,0,0,\.62\);transform:translate3d\(100%,0,0\);/);
   assert.match(css, /"\.npFsDrawer \.amHairList>\*\{box-shadow:inset 0 -1px 0 rgba\(255,255,255,\.06\)\}"/);
   assert.match(route, /className=\{`amFocus amRow npFsQueueRow/);
   assert.match(css, /`\.npFsDrawerOpen \.npFsStage\{transform:translate3d\(\$\{u\(Math\.round\(drawerShift\(\) \* 10\) \/ 10\)\},0,0\)\}`/);

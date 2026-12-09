@@ -4704,6 +4704,11 @@ class Plugin:
     async def youtube_music_get_up_next(self, request: Dict[str, Any]) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_up_next, request if isinstance(request, dict) else {})
 
+    async def youtube_music_get_lyrics(self, video_id: str) -> Dict[str, Any]:
+        """Lyrics (Core 3.4.26): {"videoId", "status": "timed" | "plain" | "none", "lines", "source"} for the
+        playing YouTube Music song, cached per videoId; asked without the sign-in."""
+        return await self._youtube_music_result(self._youtube_music.get_lyrics, str(video_id or ""))
+
     async def youtube_music_get_like_status(self, video_id: str, upload: bool = False) -> Dict[str, Any]:
         """Like (Core 3.4.23 review): {"videoId", "liked": True | False | None} for the playing song. An upload's
         heart (Core 3.4.25) is its membership of the "Liked Uploads" playlist."""
@@ -4722,6 +4727,11 @@ class Plugin:
         except Exception as exc:
             self._log(f"YouTube Music picture error: {type(exc).__name__}")
             return {"ok": False, "data": ""}
+
+    async def youtube_music_get_item_art(self, kind: str, browse_id: str) -> Dict[str, Any]:
+        """Pictures for a Home tile whose own pictures did not load (Core 3.4.26): an album's, a playlist's (or its first
+        tracks'), an artist's or a podcast show's, {"images": [...]}, best first."""
+        return await self._youtube_music_result(self._youtube_music.get_item_art, str(kind or ""), str(browse_id or ""))
 
     async def youtube_music_get_podcast_art(self, browse_id: str) -> Dict[str, Any]:
         """A podcast show's own pictures from its page: {"images": [...]}."""

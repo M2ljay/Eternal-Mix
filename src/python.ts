@@ -294,12 +294,24 @@ export function youtubeMusicGetLikeStatus(videoId: string, upload = false): Prom
   return call<[videoId: string, upload: boolean], ApiResult<{ videoId: string; liked: boolean | null }>>("youtube_music_get_like_status", videoId, upload);
 }
 
+// 1.6.0 (Core 3.4.26 AN4): the playing song's lyrics (timed lines when YouTube Music has timestamps, else plain text).
+export type LyricsAnswer = { videoId: string; status: "timed" | "plain" | "none"; lines: Array<{ text: string; start?: number; end?: number }>; source: string };
+
+export function youtubeMusicGetLyrics(videoId: string): Promise<ApiResult<LyricsAnswer>> {
+  return call<[videoId: string], ApiResult<LyricsAnswer>>("youtube_music_get_lyrics", videoId);
+}
+
 export function youtubeMusicRateSong(videoId: string, liked: boolean, upload = false): Promise<ApiResult<{ videoId: string; liked: boolean }>> {
   return call<[videoId: string, liked: boolean, upload: boolean], ApiResult<{ videoId: string; liked: boolean }>>("youtube_music_rate_song", videoId, liked, upload);
 }
 
 export function youtubeMusicGetImage(url: string): Promise<ApiResult<string>> {
   return call<[url: string], ApiResult<string>>("youtube_music_get_image", url);
+}
+
+// 1.6.0 (Core 3.4.26 AM9): pictures for a Home tile whose own did not load (album, playlist, artist or podcast show).
+export function youtubeMusicGetItemArt(kind: string, browseId: string): Promise<ApiResult<{ images: any[] }>> {
+  return call<[kind: string, browseId: string], ApiResult<{ images: any[] }>>("youtube_music_get_item_art", kind, browseId);
 }
 
 export function youtubeMusicGetPodcastArt(browseId: string): Promise<ApiResult<{ images: any[] }>> {

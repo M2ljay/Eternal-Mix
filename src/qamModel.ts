@@ -379,3 +379,55 @@ export function rememberRecentTrack(storage: StorageLike | undefined, track: any
   try { storage?.setItem(RECENT_TRACKS_PREFIX + record.sourceKey, JSON.stringify(next)); } catch { /* storage full or gone */ }
   return next;
 }
+
+// 1.6.0 (Core 3.4.26 AN7, video 9040: switching Quick Access to Library or Podcasts froze 1.5-2 s and flashed "Nothing
+// here yet"): the tab renders from what is known at once (this session's list, else the peek kept on this PC from the
+// last visit), draws the first rows in the same frame and the rest a chunk at a time, and refreshes behind. A fetch
+// never blocks the switch; "Nothing here yet" shows only for an answer that is really empty.
+
+/** Rows drawn in the first frame, then per chunk. */
+export const QAM_FIRST_ROWS = 12;
+export const QAM_ROW_CHUNK = 24;
+/** A session list older than this is refreshed behind the shown one. */
+export const QAM_LIBRARY_STALE_MS = 5 * 60_000;
+export const LIBRARY_PEEK_PREFIX = "nowPlaying.qamLibraryPeek.";
+export const LIBRARY_PEEK_ITEMS = 30;
+
+/** How many rows to draw next: the first rows at once, then one chunk more per step, never more than `total`. */
+export function nextVisibleRows(current: number, total: number): number {
+  const count = Math.max(0, Math.floor(Number(total) || 0));
+  if (current <= 0) return Math.min(count, QAM_FIRST_ROWS);
+  return Math.min(count, current + QAM_ROW_CHUNK);
+}
+
+/** A library answer cut to its first rows for the peek (the artists section keeps its own container). */
+export function libraryPeek(payload: any, section: string): any | null {
+  const container = section === "artists" ? payload?.artists : payload;
+  const items = Array.isArray(container?.items) ? container.items.slice(0, LIBRARY_PEEK_ITEMS) : null;
+  if (!items || !items.length) return null;
+  return section === "artists" ? { artists: { items } } : { items };
+}
+
+export function readLibraryPeek(storage: Storage | undefined, section: string): any | null {
+  try {
+    const raw = JSON.parse(String(storage?.getItem(LIBRARY_PEEK_PREFIX + section) || "null"));
+    return raw && typeof raw === "object" && raw.payload ? libraryPeek(raw.payload, section) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLibraryPeek(storage: Storage | undefined, section: string, payload: any): void {
+  const peek = libraryPeek(payload, section);
+  try {
+    if (peek) storage?.setItem(LIBRARY_PEEK_PREFIX + section, JSON.stringify({ at: Date.now(), payload: peek }));
+  } catch { /* storage unavailable */ }
+}
+
+/** Forget every peek (sign-out, cache cleared). */
+export function clearLibraryPeeks(storage: Storage | undefined, sections: readonly string[]): void {
+  for (const section of sections) {
+    try { storage?.removeItem(LIBRARY_PEEK_PREFIX + section); } catch { /* storage unavailable */ }
+  }
+}
+

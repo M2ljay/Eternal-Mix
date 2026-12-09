@@ -96,6 +96,24 @@ export function podcastArtLoader(item: any): (() => Promise<string[]>) | undefin
     .catch(() => []);
 }
 
+/**
+ * 1.6.0 (Core 3.4.26 AM9: Home's "Listen again" and "Forgotten favourites" tiles were mostly empty art): the same
+ * picture chain as podcast shows (coverChain.ts), with each kind's own source behind it: an album's, a playlist's (or
+ * its first tracks'), an artist's picture, a podcast show's page art. Only YouTube Music items (ytmusic: uri); an
+ * upload has no public page.
+ */
+export function itemArtLoader(item: any): (() => Promise<string[]>) | undefined {
+  const podcast = podcastArtLoader(item);
+  if (podcast) return podcast;
+  if (!String(item?.uri ?? "").startsWith("ytmusic:") || item?.isUpload) return undefined;
+  const kind = String(item?.type ?? "").toLowerCase();
+  const id = String(item?.id ?? "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (!id || (kind !== "album" && kind !== "playlist" && kind !== "artist")) return undefined;
+  return () => python.youtubeMusicGetItemArt(kind, id)
+    .then((result) => (result?.ok ? imageCandidates({ images: result.data?.images ?? [] }) : []))
+    .catch(() => []);
+}
+
 function releaseYear(item: any): string {
   const value = String(item?.release_date ?? "").trim();
   const match = value.match(/^\d{4}/);
@@ -187,7 +205,7 @@ export function MediaRow({
           textAlign: "left",
         }}
       >
-        <MediaArtwork url={leadingImage ?? imageUrl(item)} urls={leadingImage ? undefined : imageCandidates(item)} more={leadingImage ? undefined : podcastArtLoader(item)} size={42} round={roundImage} />
+        <MediaArtwork url={leadingImage ?? imageUrl(item)} urls={leadingImage ? undefined : imageCandidates(item)} more={leadingImage ? undefined : itemArtLoader(item)} size={42} round={roundImage} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <strong
             style={{
@@ -313,7 +331,7 @@ export function MediaTvCard({
             justifyContent: "center",
           }}
         >
-          <CoverImage urls={imageCandidates(item)} more={podcastArtLoader(item)} glyph={<FaMusic size="30%" />} />
+          <CoverImage urls={imageCandidates(item)} more={itemArtLoader(item)} glyph={<FaMusic size="30%" />} />
           {badge ? <span className="npMediaTvBadge" style={{ position: "absolute", right: "8px", bottom: "10px", padding: "2px 7px", borderRadius: "6px", background: "rgba(0,0,0,.78)", color: "#D6DCE4", fontSize: "13px", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{badge}</span> : null}
           {progress && progress > 0 ? <span className="npMediaTvProgress" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "4px", background: "rgba(0,0,0,.6)" }}><span style={{ display: "block", height: "100%", width: `${Math.round(Math.min(1, progress) * 100)}%`, background: "var(--mix-accent, #E0314A)" }} /></span> : null}
         </span>

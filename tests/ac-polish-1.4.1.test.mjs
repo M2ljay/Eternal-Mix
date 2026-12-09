@@ -28,7 +28,7 @@ test("AC5: smaller grids, podcast show art, no grey boxes in Settings or behind 
   assert.doesNotMatch(ytm, /repeat\(4,minmax\(0,1fr\)\)", gap: u\(20\), alignItems/);
   // Pictures that do not load: the show's own page art, then the backend's copy, then Core's placeholder.
   assert.match(read("mediaRows.tsx"), /export function podcastArtLoader\(item: any\)/);
-  assert.match(read("mediaRows.tsx"), /<CoverImage urls=\{imageCandidates\(item\)\} more=\{podcastArtLoader\(item\)\}/);
+  assert.match(read("mediaRows.tsx"), /<CoverImage urls=\{imageCandidates\(item\)\} more=\{itemArtLoader\(item\)\}/);
   const cover = parts.slice(parts.indexOf("export function CoverImage("), parts.indexOf("function Art("));
   assert.ok(cover.indexOf("moreRef.current().then") < cover.indexOf("firstProxied(listRef.current)"), "page art before the backend copy");
   assert.match(parts, /python\.youtubeMusicGetImage\(url\)/);

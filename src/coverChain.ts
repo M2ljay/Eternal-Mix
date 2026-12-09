@@ -40,3 +40,15 @@ export const PROXY_ATTEMPTS = 6;
 export function proxyCandidates(urls: readonly string[], isProxyHost: (url: string) => boolean): string[] {
   return urls.filter((url) => isProxyHost(url)).slice(0, PROXY_ATTEMPTS);
 }
+
+// 1.6.0 (Core 3.4.26 AM9, 68-plugin-mix-home: most Home tiles drew the empty art box, neither a picture nor the
+// placeholder): a picture that never answers (the request hangs) or answers with a blank pixel never reached onError,
+// so the chain never moved on. A picture that has not loaded after COVER_STALL_MS, or that loads at 2 x 2 px or less,
+// now counts as failed and the next candidate (then the item's own source, then the backend's copy) is tried. Lazy
+// pictures off screen are not timed.
+export const COVER_STALL_MS = 8000;
+
+/** A loaded picture too small to be art (YouTube's blank answers are 1 x 1). */
+export function isBlankImage(naturalWidth: number, naturalHeight: number): boolean {
+  return !(Number(naturalWidth) > 2 && Number(naturalHeight) > 2);
+}

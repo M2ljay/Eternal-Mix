@@ -133,5 +133,5 @@ test("P1: CoverImage keeps each answer unless the tile moved on (1.4.2 threw bot
   assert.match(cover, /if \(!current\(\)\) return;\n[^\n]*const known = listRef\.current;/);
   assert.match(cover, /setMoreState\("done"\);/);
   assert.match(cover, /void firstProxied\(listRef\.current\)\.then\(\(data\) => \{\n\s*if \(!current\(\)\) return;\n\s*if \(data\) setProxied\(data\);/);
-  assert.match(read("mediaRows.tsx"), /<CoverImage urls=\{imageCandidates\(item\)\} more=\{podcastArtLoader\(item\)\}/);
+  assert.match(read("mediaRows.tsx"), /<CoverImage urls=\{imageCandidates\(item\)\} more=\{itemArtLoader\(item\)\}/);
 });

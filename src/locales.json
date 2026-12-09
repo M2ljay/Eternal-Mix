@@ -372,7 +372,12 @@
       "openAlbum": "Album",
       "expand": "Expand",
       "like": "Like",
-      "unlike": "Liked: remove like"
+      "unlike": "Liked: remove like",
+      "lyrics": "Lyrics",
+      "lyricsReadAll": "Read all",
+      "lyricsNone": "No lyrics for this song",
+      "lyricsLoading": "Looking for lyrics…",
+      "lyricsClose": "Close"
     }
   },
   "it": {
@@ -748,7 +753,12 @@
       "openAlbum": "Album",
       "expand": "Espandi",
       "like": "Mi piace",
-      "unlike": "Ti piace: rimuovi"
+      "unlike": "Ti piace: rimuovi",
+      "lyrics": "Testo",
+      "lyricsReadAll": "Leggi tutto",
+      "lyricsNone": "Nessun testo per questo brano",
+      "lyricsLoading": "Cerco il testo…",
+      "lyricsClose": "Chiudi"
     }
   },
   "es": {
@@ -1124,7 +1134,12 @@
       "openAlbum": "Álbum",
       "expand": "Ampliar",
       "like": "Me gusta",
-      "unlike": "Te gusta: quitar"
+      "unlike": "Te gusta: quitar",
+      "lyrics": "Letra",
+      "lyricsReadAll": "Leer todo",
+      "lyricsNone": "No hay letra para esta canción",
+      "lyricsLoading": "Buscando la letra…",
+      "lyricsClose": "Cerrar"
     }
   },
   "fr": {
@@ -1500,7 +1515,12 @@
       "openAlbum": "Album",
       "expand": "Agrandir",
       "like": "J'aime",
-      "unlike": "Aimé : retirer"
+      "unlike": "Aimé : retirer",
+      "lyrics": "Paroles",
+      "lyricsReadAll": "Tout lire",
+      "lyricsNone": "Pas de paroles pour ce titre",
+      "lyricsLoading": "Recherche des paroles…",
+      "lyricsClose": "Fermer"
     }
   },
   "de": {
@@ -1876,7 +1896,12 @@
       "openAlbum": "Album",
       "expand": "Vergrößern",
       "like": "Gefällt mir",
-      "unlike": "Gefällt dir: entfernen"
+      "unlike": "Gefällt dir: entfernen",
+      "lyrics": "Songtext",
+      "lyricsReadAll": "Alles lesen",
+      "lyricsNone": "Kein Songtext für diesen Titel",
+      "lyricsLoading": "Songtext wird gesucht…",
+      "lyricsClose": "Schließen"
     }
   },
   "pt-br": {
@@ -2252,7 +2277,12 @@
       "openAlbum": "Álbum",
       "expand": "Expandir",
       "like": "Curtir",
-      "unlike": "Curtida: remover"
+      "unlike": "Curtida: remover",
+      "lyrics": "Letra",
+      "lyricsReadAll": "Ler tudo",
+      "lyricsNone": "Sem letra para esta música",
+      "lyricsLoading": "Procurando a letra…",
+      "lyricsClose": "Fechar"
     }
   },
   "ru": {
@@ -2628,7 +2658,12 @@
       "openAlbum": "Альбом",
       "expand": "Развернуть",
       "like": "Нравится",
-      "unlike": "Нравится: убрать"
+      "unlike": "Нравится: убрать",
+      "lyrics": "Текст",
+      "lyricsReadAll": "Читать целиком",
+      "lyricsNone": "Для этой песни нет текста",
+      "lyricsLoading": "Ищем текст…",
+      "lyricsClose": "Закрыть"
     }
   },
   "ja": {
@@ -3004,7 +3039,12 @@
       "openAlbum": "アルバム",
       "expand": "全画面",
       "like": "高評価",
-      "unlike": "高評価済み: 取り消す"
+      "unlike": "高評価済み: 取り消す",
+      "lyrics": "歌詞",
+      "lyricsReadAll": "すべて表示",
+      "lyricsNone": "この曲の歌詞はありません",
+      "lyricsLoading": "歌詞を検索中…",
+      "lyricsClose": "閉じる"
     }
   },
   "ko": {
@@ -3380,7 +3420,12 @@
       "openAlbum": "앨범",
       "expand": "확장",
       "like": "좋아요",
-      "unlike": "좋아요 취소"
+      "unlike": "좋아요 취소",
+      "lyrics": "가사",
+      "lyricsReadAll": "전체 보기",
+      "lyricsNone": "이 곡의 가사가 없습니다",
+      "lyricsLoading": "가사를 찾는 중…",
+      "lyricsClose": "닫기"
     }
   },
   "zh": {
@@ -3756,7 +3801,12 @@
       "openAlbum": "专辑",
       "expand": "展开",
       "like": "喜欢",
-      "unlike": "已喜欢：取消"
+      "unlike": "已喜欢：取消",
+      "lyrics": "歌词",
+      "lyricsReadAll": "查看全部",
+      "lyricsNone": "这首歌没有歌词",
+      "lyricsLoading": "正在查找歌词…",
+      "lyricsClose": "关闭"
     }
   }
 }

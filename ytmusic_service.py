@@ -120,6 +120,9 @@ class YouTubeMusicService:
         # An upload plays through the signed-in path first and is liked through the "Liked Uploads" playlist.
         self._upload_ids: Dict[str, float] = {}
         self._upload_ids_scanned = False
+        # Core 3.4.26 (AN4): lyrics per song (videoId -> (when, answer)), memory first, then the
+        # response cache on disk. A song without lyrics is kept for a day, lyrics for 30 days; failures are not kept.
+        self._lyrics_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
         # The "Liked Uploads" playlist's members as last read or changed here: (when, {videoId: setVideoId}).
         self._liked_uploads_members_cache: Optional[Tuple[float, Dict[str, str]]] = None
         self._liked_uploads_lock = threading.RLock()
@@ -1814,6 +1817,98 @@ class YouTubeMusicService:
                 return {"tracks": fresh, "playlistId": returned}
         return {"tracks": [], "playlistId": playlist_id or song_radio}
 
+    # ---- Lyrics (Core 3.4.26 AN4) ----
+
+    LYRICS_TTL = 30 * 86400.0
+    NO_LYRICS_TTL = 86400.0
+    LYRICS_MAX_LINES = 400
+    LYRICS_MAX_CHARS = 300
+
+    @classmethod
+    def _lyric_text(cls, value: Any) -> str:
+        return " ".join(str(value or "").replace("\u200b", "").split())[:cls.LYRICS_MAX_CHARS]
+
+    @classmethod
+    def _lyrics_answer(cls, vid: str, raw: Any) -> Dict[str, Any]:
+        """ytmusicapi's get_lyrics answer as {"videoId", "status": "timed" | "plain" | "none", "lines", "source"}.
+
+        Timed lines are {"text", "start", "end"} in milliseconds, in order; plain lines are {"text"}. Blank lines stay
+        (verse breaks) but never lead or trail."""
+        none = {"videoId": vid, "status": "none", "lines": [], "source": ""}
+        if not isinstance(raw, dict):
+            return none
+        source = cls._lyric_text(raw.get("source"))
+        lyrics = raw.get("lyrics")
+        lines: List[Dict[str, Any]] = []
+        status = "none"
+        if raw.get("hasTimestamps") and isinstance(lyrics, list):
+            for entry in lyrics:
+                get = entry.get if isinstance(entry, dict) else (lambda key, entry=entry: getattr(entry, key, None))
+                try:
+                    start = int(get("start_time") or 0)
+                    end = int(get("end_time") or 0)
+                except (TypeError, ValueError):
+                    continue
+                lines.append({"text": cls._lyric_text(get("text")), "start": max(0, start), "end": max(start, end)})
+            lines.sort(key=lambda line: line["start"])
+            status = "timed"
+        elif isinstance(lyrics, str):
+            lines = [{"text": cls._lyric_text(line)} for line in lyrics.replace("\r\n", "\n").split("\n")]
+            status = "plain"
+        while lines and not lines[0]["text"]:
+            lines.pop(0)
+        while lines and not lines[-1]["text"]:
+            lines.pop()
+        if not lines:
+            return none
+        return {"videoId": vid, "status": status, "lines": lines[:cls.LYRICS_MAX_LINES], "source": source}
+
+    def get_lyrics(self, video_id: Any) -> Dict[str, Any]:
+        """The playing song's lyrics: get_watch_playlist(videoId) names the lyrics page, get_lyrics reads it (timed
+        when YouTube Music has timestamps, else plain text). Cached per videoId. Asked without the sign-in (lyrics
+        are public), so no credential is ever sent or logged for them; an upload has none."""
+        vid = self._watch_id(video_id)
+        if not vid or self.is_upload(vid):
+            return {"videoId": vid, "status": "none", "lines": [], "source": ""}
+        now = time.time()
+        with self._lock:
+            known = self._lyrics_cache.get(vid)
+        if known:
+            ttl = self.NO_LYRICS_TTL if known[1].get("status") == "none" else self.LYRICS_TTL
+            if now - known[0] <= ttl:
+                return known[1]
+        key = "lyrics-v1:" + vid
+        stored = self._read_response_cache(key, self.LYRICS_TTL)
+        if isinstance(stored, dict) and stored.get("videoId") == vid and stored.get("status") in {"timed", "plain"}:
+            with self._lock:
+                self._lyrics_cache[vid] = (now, stored)
+            return stored
+        stored_none = self._read_response_cache(key + ":none", self.NO_LYRICS_TTL)
+        if isinstance(stored_none, dict) and stored_none.get("videoId") == vid:
+            with self._lock:
+                self._lyrics_cache[vid] = (now, stored_none)
+            return stored_none
+        client = self._independent_client_for_request(False)
+        try:
+            watch = client.get_watch_playlist(videoId=vid, limit=1)
+            browse_id = str((watch or {}).get("lyrics") or "") if isinstance(watch, dict) else ""
+            raw: Any = None
+            if browse_id:
+                try:
+                    raw = client.get_lyrics(browse_id, timestamps=True)
+                except Exception:
+                    raw = client.get_lyrics(browse_id, timestamps=False)
+        except Exception as exc:
+            self._log(f"YouTube Music lyrics unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
+            raise RuntimeError("Lyrics unavailable") from None
+        answer = self._lyrics_answer(vid, raw)
+        with self._lock:
+            self._lyrics_cache[vid] = (now, answer)
+            while len(self._lyrics_cache) > 200:
+                self._lyrics_cache.pop(next(iter(self._lyrics_cache)))
+        self._write_response_cache(key if answer["status"] != "none" else key + ":none", answer)
+        return answer
+
     # ---- Like (Core 3.4.23 review) ----
 
     LIKE_STATE_TTL = 900.0
@@ -2163,6 +2258,77 @@ class YouTubeMusicService:
             return self._cached(f"podcast-art2:{show}", 86400.0, produce)
         except Exception as exc:
             self._log(f"YouTube Music podcast picture unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
+            return {"images": []}
+
+    ITEM_ART_TRACKS = 4
+
+    def get_item_art(self, kind: Any, browse_id: Any) -> Dict[str, Any]:
+        """Pictures for a Home tile whose own pictures did not load (Core 3.4.26 AM9: most "Listen
+        again" and "Forgotten favourites" tiles stayed empty): {"images": [...]}, best first, from where YouTube Music
+        keeps each kind's art:
+          album    (MPRE...)            get_album()["thumbnails"]
+          playlist (VL / PL / RD / LM)  get_playlist()["thumbnails"], then its first tracks' pictures; a mix get_playlist
+                                        cannot read falls back to its watch playlist's tracks
+          artist   (UC...)              get_artist()["thumbnails"]
+          podcast  (MPSP...)            get_podcast_art
+        Cached a day; an answer without pictures is not kept."""
+        item_id = re.sub(r"[^A-Za-z0-9_-]", "", str(browse_id or ""))[:80]
+        wanted = str(kind or "").lower()
+        if item_id.startswith("MPSP"):
+            return self.get_podcast_art(item_id)
+        if item_id.startswith("MPRE") or wanted == "album" and not item_id.startswith(("VL", "PL", "RD", "OLAK")):
+            wanted = "album"
+        elif item_id.startswith("UC"):
+            wanted = "artist"
+        elif wanted not in {"album", "artist"}:
+            wanted = "playlist"
+        if not item_id or wanted == "album" and not item_id.startswith("MPRE"):
+            return {"images": []}
+
+        def collect(images: List[Dict[str, Any]], seen: set, value: Any) -> None:
+            for image in self._images(value if isinstance(value, dict) else {}):
+                if image["url"] not in seen:
+                    seen.add(image["url"])
+                    images.append(image)
+
+        def produce() -> Dict[str, Any]:
+            client = self._independent_client_for_request()
+            images: List[Dict[str, Any]] = []
+            seen: set = set()
+            if wanted == "album":
+                with self._request_context(client):
+                    collect(images, seen, client.get_album(item_id))
+            elif wanted == "artist":
+                with self._request_context(client):
+                    collect(images, seen, client.get_artist(item_id))
+            else:
+                playlist = item_id[2:] if item_id.startswith("VL") else item_id
+                try:
+                    with self._request_context(client):
+                        value = client.get_playlist(playlist, limit=self.ITEM_ART_TRACKS)
+                    value = value if isinstance(value, dict) else {}
+                    collect(images, seen, value)
+                    for track in (value.get("tracks") if isinstance(value.get("tracks"), list) else [])[: self.ITEM_ART_TRACKS]:
+                        collect(images, seen, track)
+                except Exception as exc:
+                    if mix_speed_dial.is_auth_failure(exc):
+                        raise
+                    self._log(f"YouTube Music playlist page unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
+                if not images:
+                    with self._request_context(client):
+                        value = client.get_watch_playlist(playlistId=playlist, limit=self.ITEM_ART_TRACKS)
+                    for track in ((value or {}).get("tracks") if isinstance(value, dict) else None) or []:
+                        collect(images, seen, self._watch_track(track))
+                        if len(images) >= self.ITEM_ART_TRACKS:
+                            break
+            if not images:
+                raise LookupError("no pictures")
+            return {"images": images}
+
+        try:
+            return self._cached(f"item-art1:{wanted}:{item_id}", 86400.0, produce)
+        except Exception as exc:
+            self._log(f"YouTube Music {wanted} picture unavailable ({type(exc).__name__}: {mix_speed_dial.short_error(exc)})")
             return {"images": []}
 
     def get_library(self, section: str, max_items: int = 100) -> Dict[str, Any]:

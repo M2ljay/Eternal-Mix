@@ -11,8 +11,9 @@
 /** The controls fade after this long without input (was 5 s). */
 export const IDLE_MS = 12_000;
 
-/** Why the countdown is held: focus in the Up Next drawer, seeking or changing the volume, or playback paused. */
-export type IdleHold = "drawer" | "adjusting" | "paused";
+/** Why the countdown is held: focus in the Up Next drawer, seeking or changing the volume, playback paused, or the
+ *  lyrics' full view open (1.6.0). */
+export type IdleHold = "drawer" | "adjusting" | "paused" | "lyrics";
 
 export type IdleScheduler = { set: (run: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
 
@@ -100,7 +101,26 @@ export const STAGE = {
   wordsTop: 112,
   wordsMaxWidth: 520,
   wordsHeight: 230,
+  /** 1.6.0 (AN4): the lyrics panel at the left under the album words (lyricsPanel.tsx). */
+  lyricsLeft: 64,
+  lyricsTop: 380,
+  lyricsWidth: 520,
+  lyricsHeight: 420,
+  /** The button hints' row at the bottom right (top edge, board units): the drawer's list ends above it. */
+  hintsTop: 1010,
+  /** The drawer's list stops this far above the hints. */
+  drawerHintGap: 24,
 } as const;
+
+/** 1.6.0 (AN4: "the Up Next drawer appears and leaves without a smooth slide"): the drawer and the stage move with one
+ *  transform, ease-out, in this time; nothing else animates with them. */
+export const DRAWER_MOTION_MS = 280;
+export const DRAWER_EASE = "cubic-bezier(.22,.61,.36,1)";
+
+/** The drawer's bottom padding: its list never reaches the hint row. */
+export function drawerBottomPadding(): number {
+  return STAGE.boardHeight - STAGE.hintsTop + STAGE.drawerHintGap;
+}
 
 export type StageState = { drawerOpen: boolean; listening: boolean };
 
@@ -113,7 +133,7 @@ export function stageCenter(state: StageState): { x: number; y: number } {
 }
 
 /** Where the cover, the album words and the drawer sit, in board units. */
-export function stageRects(state: StageState): { cover: Rect; controls: Rect; words: Rect; drawer: Rect | null } {
+export function stageRects(state: StageState): { cover: Rect; controls: Rect; words: Rect; drawer: Rect | null; lyrics: Rect | null } {
   const center = stageCenter(state);
   const side = STAGE.cover * (state.listening && !state.drawerOpen ? STAGE.listeningScale : 1);
   const cx = center.x * STAGE.boardWidth;
@@ -123,7 +143,9 @@ export function stageRects(state: StageState): { cover: Rect; controls: Rect; wo
   const controls = { left: cx - STAGE.controlsWidth / 2, top: baseBottom + STAGE.controlsGap, width: STAGE.controlsWidth, height: 250 };
   const words = { left: STAGE.wordsLeft, top: STAGE.wordsTop, width: STAGE.wordsMaxWidth, height: STAGE.wordsHeight };
   const drawer = state.drawerOpen ? { left: STAGE.boardWidth - STAGE.drawerWidth, top: 0, width: STAGE.drawerWidth, height: STAGE.boardHeight } : null;
-  return { cover, controls, words, drawer };
+  // The lyrics fade while the drawer is open (the stage moves left under them).
+  const lyrics = state.drawerOpen ? null : { left: STAGE.lyricsLeft, top: STAGE.lyricsTop, width: STAGE.lyricsWidth, height: STAGE.lyricsHeight };
+  return { cover, controls, words, drawer, lyrics };
 }
 
 export function overlaps(a: Rect | null, b: Rect | null): boolean {

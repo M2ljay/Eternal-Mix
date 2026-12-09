@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
 import * as python from "./python";
-import { nextCoverStep, proxyCandidates, type RequestState } from "./coverChain";
+import { COVER_STALL_MS, isBlankImage, nextCoverStep, proxyCandidates, type RequestState } from "./coverChain";
 import { CORE, CORE_RADII } from "./corePalette";
 import { focusCssText } from "./coreFocus";
 import { MIX_BOOST, primaryFocusRules, shortFocusRules } from "./mixFocus";
@@ -156,6 +156,9 @@ export const CORE_PARTS_CSS = [
   `.amTextTab${B}{background-color:transparent!important;background-image:none!important}`,
   `.amTextTab.amTabActive${B}{color:${CORE.white}}`,
   shortFocusRules(".amTextTab", { selected: ".amTabActive" }),
+  // 1.6.0 (AM9): one marker per row: while focus is in the row only the focused tab shows the line (the open tab's line
+  // comes back when focus leaves the row). The row's own focus-within state carries it (no parent selector).
+  `.amTextTabs:is(:focus-within,.gpfocuswithin) .amTextTab${B}.amTabActive:not(:focus):not(.gpfocus)::after{background:transparent!important}`,
   // Ghost links (the Now Playing page's top bar): icon and word, no box at rest; focused, the grey plate and the short
   // line.
   `.amGhost{display:inline-flex;align-items:center;gap:${u(10)};padding:${uMin(10, 8)} ${uMin(16, 12)} ${uMin(15, 13)};border-radius:${R.control}px;color:${CORE.steel};font-size:${uMin(18, 14)};font-weight:600;white-space:nowrap}`,
@@ -369,8 +372,16 @@ export function CoverImage({ urls, glyph, fit = "cover", lazy = false, more }: {
     }
   }, [step, signature]);
   const style: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" };
-  if (exhausted && proxied) return <img key="proxied" src={proxied} alt="" draggable={false} onError={() => setProxied("")} style={style} />;
   const url = list[index];
+  // 1.6.0 (AM9): a picture that hangs or answers blank moves the chain on like one that fails (coverChain.ts).
+  const [loadedUrl, setLoadedUrl] = useState("");
+  const skip = (failed: string) => setIndex((current) => (listRef.current[current] === failed ? current + 1 : current));
+  useEffect(() => {
+    if (lazy || !url || loadedUrl === url || (exhausted && proxied)) return;
+    const timer = window.setTimeout(() => skip(url), COVER_STALL_MS);
+    return () => window.clearTimeout(timer);
+  }, [url, loadedUrl, lazy, exhausted, proxied]);
+  if (exhausted && proxied) return <img key="proxied" src={proxied} alt="" draggable={false} onError={() => setProxied("")} style={style} />;
   if (!url) return <span className="amArtPlaceholder" aria-hidden="true">{glyph ?? <FiMusic size="38%" />}</span>;
   return (
     <img
@@ -381,6 +392,11 @@ export function CoverImage({ urls, glyph, fit = "cover", lazy = false, more }: {
       loading={lazy ? "lazy" : undefined}
       draggable={false}
       onError={() => setIndex((current) => current + 1)}
+      onLoad={(event) => {
+        const image = event.currentTarget;
+        if (isBlankImage(image.naturalWidth, image.naturalHeight)) skip(url);
+        else setLoadedUrl(url);
+      }}
       style={style}
     />
   );
@@ -549,20 +565,45 @@ export type TextTab = { key: string; label: string };
 /**
  * The full-screen pages' top tabs (1.4.0): uppercase words, no L1 / R1 glyphs beside them (L1 / R1 still cycle them).
  * One marker per tab: the open tab's short crimson line, the focused tab's grey plate with it.
+ *
+ * 1.6.0 (Core 3.4.26 AM9: HOME kept its focus plate while PODCASTS was the open tab, two markers on one row): focus
+ * moving along the row opens the tab it rests on (Steam's behaviour; after TAB_FOCUS_SETTLE_MS, A opens at once), when
+ * the open tab changes while focus is in the row focus follows it, and while focus is in the row only the focused tab
+ * shows a marker. `noFocusSelect` lists tabs that open only with A (one that would leave the page).
  */
-export function TextTabs({ tabs, current, onSelect, tabRef }: { tabs: TextTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void }) {
+export function TextTabs({ tabs, current, onSelect, tabRef, noFocusSelect = [] }: { tabs: TextTab[]; current: string; onSelect: (key: string) => void; tabRef?: (key: string, element: HTMLElement | null) => void; noFocusSelect?: string[] }) {
+  const settle = useRef<number | undefined>(undefined);
+  const cancelSettle = () => { if (settle.current !== undefined) { window.clearTimeout(settle.current); settle.current = undefined; } };
+  useEffect(() => cancelSettle, []);
+  const rowRef = useRef<HTMLElement | null>(null);
+  const tabEls = useRef<Record<string, HTMLElement | null>>({});
+  useEffect(() => {
+    const row = rowRef.current;
+    const target = tabEls.current[current];
+    if (!row || !target || typeof document === "undefined") return;
+    const active = document.activeElement;
+    const inRow = (active !== null && row.contains(active)) || row.classList.contains("gpfocuswithin");
+    if (inRow && !target.contains(active) && !target.classList.contains("gpfocus")) {
+      try { target.focus(); } catch { /* keep focus */ }
+    }
+  }, [current]);
   return (
-    <Focusable className="amTextTabs" flow-children="horizontal" role="tablist">
+    <Focusable ref={(element: any) => { rowRef.current = element as HTMLElement | null; }} className="amTextTabs" flow-children="horizontal" role="tablist">
       {tabs.map((tab) => (
         <Focusable
           key={tab.key}
-          ref={tabRef ? ((element: any) => tabRef(tab.key, element as HTMLElement | null)) : undefined}
+          ref={(element: any) => { tabEls.current[tab.key] = element as HTMLElement | null; tabRef?.(tab.key, element as HTMLElement | null); }}
           className={`amFocus amTextTab${tab.key === current ? " amTabActive" : ""}`}
           noFocusRing
           role="tab"
           aria-selected={tab.key === current}
-          onActivate={() => onSelect(tab.key)}
+          onActivate={() => { cancelSettle(); onSelect(tab.key); }}
           onOKActionDescription={tab.label}
+          onFocus={() => {
+            cancelSettle();
+            if (tab.key !== current && !noFocusSelect.includes(tab.key)) settle.current = window.setTimeout(() => { settle.current = undefined; onSelect(tab.key); }, TAB_FOCUS_SETTLE_MS);
+          }}
+          onBlur={cancelSettle}
         >
           {tab.label}
         </Focusable>
@@ -726,6 +767,8 @@ export type ControlRowProps = {
   like?: LikeProps;
   /** 1.5.0 (AJ4): D-pad Right on the rightmost button (Repeat) calls this instead of leaving the row (Up Next). */
   onRightEdge?: () => void;
+  /** 1.6.0 (Core 3.4.26 AN4): D-pad Left from the leftmost button (the heart, else Shuffle), e.g. to the lyrics. */
+  onLeftEdge?: () => void;
 };
 
 function repeatOne(mode: string) {
@@ -755,6 +798,13 @@ export function ControlRow(props: ControlRowProps) {
       {glyph}
     </Focusable>
   );
+  const rowRef = useRef<HTMLElement | null>(null);
+  const atLeftmost = () => {
+    const first = rowRef.current?.querySelector(".amFocus") as HTMLElement | null;
+    if (!first) return false;
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    return first.classList.contains("gpfocus") || (active !== null && first.contains(active));
+  };
   const buttonDown = (event: any) => {
     props.onButtonDown?.(event);
     if (props.onRightEdge && event?.detail?.button === GamepadButton.DIR_RIGHT && focusedKey.current === "repeat") {
@@ -762,11 +812,17 @@ export function ControlRow(props: ControlRowProps) {
       event?.stopPropagation?.();
       props.onRightEdge();
     }
+    if (props.onLeftEdge && event?.detail?.button === GamepadButton.DIR_LEFT && atLeftmost()) {
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      props.onLeftEdge();
+    }
   };
   return (
     <Focusable
       flow-children="horizontal"
-      onButtonDown={props.onRightEdge ? buttonDown : props.onButtonDown}
+      ref={(element: any) => { rowRef.current = element as HTMLElement | null; }}
+      onButtonDown={props.onRightEdge || props.onLeftEdge ? buttonDown : props.onButtonDown}
       style={{ display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }}
     >
       {props.like ? <LikeButton like={props.like} size={iconSize} minPx={20} /> : null}

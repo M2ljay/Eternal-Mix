@@ -25,7 +25,8 @@ import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } f
 import { ReactiveParticlesLayer, PARTICLE_RESOLUTION_KEY, PARTICLE_RESOLUTION_EVENT, particlePixelRatio } from "./reactiveParticles";
 import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
-import { createIdleTimer, drawerAction, drawerFocusRow, drawerRows, drawerShift, IDLE_MS, listeningDrop, STAGE, stageCenter, type IdleTimer } from "./stageModel";
+import { createIdleTimer, DRAWER_EASE, DRAWER_MOTION_MS, drawerAction, drawerBottomPadding, drawerFocusRow, drawerRows, drawerShift, IDLE_MS, listeningDrop, STAGE, stageCenter, type IdleTimer } from "./stageModel";
+import { LYRICS_CSS, LyricsPanel } from "./lyricsPanel";
 import { SmoothProgressFill } from "./smoothProgress";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { MixStars } from "./mixStars";
@@ -1216,7 +1217,8 @@ const FULLSCREEN_CORE_CSS = [
   // Core 3.4.25 (AJ2, Centered Stage): the cover centred in the visualizer's halo (41 % from the top), the controls stacked
   // under it; the whole stage slides to 39 % when Up Next opens and the cover drops to 48 % and grows 11 % in Just
   // Listening. Transform and opacity only; the resting state has no transform change, so nothing moves on page load.
-  `.npFsStage{position:absolute;inset:0;z-index:3;pointer-events:none;transform:translate3d(0,0,0);transition:transform .45s cubic-bezier(.2,.7,.2,1)}`,
+  // 3.4.26 (AN4): the stage moves with the drawer, on the drawer's own time and ease-out.
+  `.npFsStage{position:absolute;inset:0;z-index:3;pointer-events:none;transform:translate3d(0,0,0);transition:transform ${DRAWER_MOTION_MS}ms ${DRAWER_EASE}}`,
   `.npFsDrawerOpen .npFsStage{transform:translate3d(${u(Math.round(drawerShift() * 10) / 10)},0,0)}`,
   `.npFullscreenCover{position:absolute;left:calc(50% - ${u(STAGE.cover / 2)});top:${u(Math.round(STAGE.coverCenterY * STAGE.boardHeight - STAGE.cover / 2))};width:${u(STAGE.cover)};height:${u(STAGE.cover)};overflow:hidden;background:${CORE.gunmetal};box-shadow:0 30px 70px rgba(0,0,0,.6);transform:translate3d(0,0,0) scale(1);transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .5s ease}`,
   `.npFsListening .npFullscreenCover{transform:translate3d(0,${u(Math.round(listeningDrop()))},0) scale(${STAGE.listeningScale})}`,
@@ -1235,9 +1237,11 @@ const FULLSCREEN_CORE_CSS = [
   ".npFsListening .npFsHairline{opacity:1}",
   // AJ4: Up Next, a translucent black drawer at the right (the stars show through), rows with 1 px hairlines; a focused
   // row takes Core's row form (the grey plate, the 3 px crimson bar in its gutter).
-  `.npFsDrawer{position:absolute;top:0;right:0;bottom:0;width:${u(STAGE.drawerWidth)};z-index:7;box-sizing:border-box;padding:${u(96)} 0 ${u(48)};background:rgba(0,0,0,.62);transform:translate3d(100%,0,0);opacity:0;pointer-events:none;transition:transform .36s cubic-bezier(.2,.7,.2,1),opacity .3s ease}`,
-  ".npFsDrawerOpen .npFsDrawer{transform:translate3d(0,0,0);opacity:1;pointer-events:auto}",
-  `.npFsDrawerList{max-height:${u(900)};overflow-y:auto;overflow-x:hidden;scrollbar-width:none}`,
+  // 3.4.26 (AN4, video 9036: it appeared and left without a slide): the drawer slides in and out with one transform
+  // (DRAWER_MOTION_MS, ease-out), no fade; its rows stay drawn until it is out of sight; its list ends above the hints.
+  `.npFsDrawer{position:absolute;top:0;right:0;bottom:0;width:${u(STAGE.drawerWidth)};z-index:7;box-sizing:border-box;display:flex;flex-direction:column;padding:${u(96)} 0 ${u(drawerBottomPadding())};background:rgba(0,0,0,.62);transform:translate3d(100%,0,0);pointer-events:none;will-change:transform;transition:transform ${DRAWER_MOTION_MS}ms ${DRAWER_EASE}}`,
+  ".npFsDrawerOpen .npFsDrawer{transform:translate3d(0,0,0);pointer-events:auto}",
+  `.npFsDrawerList{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}`,
   ".npFsDrawerList::-webkit-scrollbar{display:none}",
   ".npFsDrawer .amHairList>*{box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)}",
   ".npFsDrawer .amHairList>*:last-child{box-shadow:none}",
@@ -1247,13 +1251,18 @@ const FULLSCREEN_CORE_CSS = [
   `.npFullscreenAlbum{margin-top:${u(6)};font-size:${u(20)};color:${CORE.hint}}`,
   ".npFullscreenControlChain{display:flex;flex-direction:column;align-items:stretch}",
   `.npFullscreenSeek{display:flex;justify-content:center;gap:${u(12)};margin-top:${u(-24)};margin-bottom:${u(4)};align-items:center}`,
-  `.npFullscreenSeek .amIcon{font-size:${u(14)};color:${CORE.hint};padding:${u(4)} ${u(10)};font-variant-numeric:tabular-nums}`,
+  // 3.4.26 (AN4, Vonn's photo: the focus line cut through "10 s"): the pills keep room under the label for the short line
+  // (28 x 3 px, 4 px up): their bottom padding is at least 13 px, so the line sits inside the pill, clear of the text.
+  `.npFullscreenSeek .amIcon{font-size:${u(14)};color:${CORE.hint};padding:max(6px,${u(6)}) max(12px,${u(14)}) max(13px,${u(16)});font-variant-numeric:tabular-nums;line-height:1}`,
   `.npFullscreenControlChain>.npFullscreenSeek+div,.npFullscreenControlChain>div:last-child{margin-top:${u(14)}}`,
   `.npFullscreenVolume{margin:${u(22)} auto 0;width:${u(520)};max-width:100%}`,
+  // 3.4.26 (AN4: the controls were not centred under the cover): the speaker takes the same width as the "20%" at the
+  // right, so the volume track is centred under the cover like the progress bar and the play button.
+  `.npFullscreenVolume .amVolume>svg:first-child{width:max(38px,${u(40)})!important}`,
   `.npFsQueueRow{display:flex;align-items:center;gap:${u(14)};min-height:${u(76)};padding:0 ${u(16)} 0 ${u(22)}}`,
   `.npFullscreenChip{position:absolute;left:${u(120)};top:${u(930)};display:flex;align-items:center;gap:${u(12)};height:${u(46)};padding:0 ${u(16)};font-size:${u(16)};color:${CORE.steel};z-index:3}`,
   `.npFullscreenPad{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint}}`,
-  `.npFullscreenFooter{position:absolute;right:${u(64)};bottom:${u(30)};display:flex;gap:${u(28)};font-size:${u(16)};color:${CORE.steel};z-index:3}`,
+  `.npFullscreenFooter{position:absolute;right:${u(64)};bottom:${u(30)};display:flex;gap:${u(28)};font-size:${u(16)};color:${CORE.steel};z-index:8}`,
   `.npFullscreenPadRound{width:${u(30)};height:${u(30)};border-radius:50%;border:1.5px solid ${CORE.steel};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700}`,
   ".npFullscreenControlsFade{transition:opacity .55s ease}",
   ".npFullscreenControlsHidden .npFullscreenControlsFade{opacity:0!important;pointer-events:none}",
@@ -1266,6 +1275,22 @@ function queueImage(track: any): string {
   if (!Array.isArray(images) || !images.length) return "";
   const small = images.find((entry: any) => Number(entry?.width || 0) >= 60) ?? images[0];
   return String(small?.url ?? "");
+}
+
+/** One Up Next row's picture, title, artist and time (3.4.26: shared by the live rows and the rows sliding out). */
+function drawerRowContent(row: { track: any; playing: boolean }) {
+  const names = displayTrackNames(row.track);
+  const qT = getTranslations("qam");
+  return <>
+    <div style={{ width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }}>
+      {queueImage(row.track) ? <img src={queueImage(row.track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+    </div>
+    <div style={{ minWidth: 0, flex: 1 }}>
+      <div className="amOneLine" style={{ fontSize: u(17), color: row.playing ? CORE.white : CORE.steel }}>{names.title}</div>
+      <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{names.artist}</div>
+    </div>
+    <span style={{ fontSize: u(14), color: row.playing ? CORE.crimsonText : CORE.hint, fontVariantNumeric: "tabular-nums" }}>{row.playing ? qT.nowPlaying : Number(row.track?.duration_ms) > 0 ? formatClock(Number(row.track.duration_ms)) : ""}</span>
+  </>;
 }
 
 function FullscreenRoute() {
@@ -1298,6 +1323,12 @@ function FullscreenRoute() {
   drawerOpenRef.current = drawerOpen;
   const drawerRowRefs = useRef<Array<HTMLElement | null>>([]);
   const drawerFocusTarget = useRef(-1);
+  // 3.4.26 (AN4): the rows stay drawn (not focusable) while the drawer slides out, so it leaves with its content.
+  const [drawerLeaving, setDrawerLeaving] = useState<boolean>(false);
+  const drawerLeaveTimer = useRef<number>(0);
+  useEffect(() => () => window.clearTimeout(drawerLeaveTimer.current), []);
+  // 3.4.26 (AN4): lyrics; D-pad Left from the heart reaches "Read all".
+  const lyricsReadAllRef = useRef<HTMLElement | null>(null);
   const stageCenterRef = useRef(stageCenter({ drawerOpen: false, listening: false }));
   const playPauseRef = useRef<any>(null);
   const [coverUrl, setCoverUrl] = useState<string>("");
@@ -1472,6 +1503,8 @@ function FullscreenRoute() {
   const openDrawer = () => {
     if (!queueRows.length) return;
     drawerFocusTarget.current = drawerFocusRow(queueRows);
+    window.clearTimeout(drawerLeaveTimer.current);
+    setDrawerLeaving(false);
     setDrawerOpen(true);
   };
   const focusPlayPauseSoon = () => {
@@ -1485,6 +1518,9 @@ function FullscreenRoute() {
   };
   const closeDrawer = () => {
     setDrawerOpen(false);
+    setDrawerLeaving(true);
+    window.clearTimeout(drawerLeaveTimer.current);
+    drawerLeaveTimer.current = window.setTimeout(() => setDrawerLeaving(false), DRAWER_MOTION_MS + 60);
     focusPlayPauseSoon();
   };
   useEffect(() => {
@@ -1916,6 +1952,7 @@ function FullscreenRoute() {
         {coreClass || fullscreenEffect === "starfield" ? <MixStars /> : null}
         <style>{CORE_PARTS_CSS}</style>
         <style>{FULLSCREEN_CORE_CSS}</style>
+        <style>{LYRICS_CSS}</style>
         <EffectLayerBoundary key={fullscreenEffect}>
           <FullscreenEffectLayer
             effect={fullscreenEffect}
@@ -1964,6 +2001,20 @@ function FullscreenRoute() {
           <p className="npFullscreenText amOneLine">{artist}</p>
           <p className="npFullscreenText npFullscreenAlbum amOneLine">{album}</p>
         </div>
+
+        {/* 3.4.26 (AN4): lyrics at the left under the album words (YouTube Music songs). */}
+        {localMusicFullscreen ? (
+          <LyricsPanel
+            track={audio.track}
+            position={Number(audio.position || 0)}
+            playing={isPlaying}
+            rate={Number(audio.playbackRate || 1)}
+            labels={{ lyrics: qT.lyrics, readAll: qT.lyricsReadAll, none: qT.lyricsNone, loading: qT.lyricsLoading, close: qT.lyricsClose }}
+            readAllRef={lyricsReadAllRef}
+            onRightEdge={focusPlayPauseSoon}
+            onOpenChange={(open) => idleRef.current!.hold("lyrics", open)}
+          />
+        ) : null}
 
         {/* AJ2: the Centered Stage, the cover in the halo and the controls stacked under it. */}
         <div className="npFsStage">
@@ -2018,6 +2069,7 @@ function FullscreenRoute() {
                 labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
                 like={like.show ? { liked: like.liked, onToggle: guarded(like.toggle), label: qT.like, labelLiked: qT.unlike } : undefined}
                 onRightEdge={queueRows.length ? openDrawerFromEdge : undefined}
+                onLeftEdge={() => { if (wakeOnInput()) return; try { lyricsReadAllRef.current?.focus?.(); } catch { /* keep focus */ } }}
               />
             </Focusable>
             <div className="npFullscreenVolume" onFocus={adjusting(true)} onBlur={adjusting(false)}>
@@ -2040,35 +2092,35 @@ function FullscreenRoute() {
           }}
           onCancelButton={(event: any) => { event?.stopPropagation?.(); if (drawerAction("cancel", { open: drawerOpenRef.current, atRightmostTransport: false, hasRows: true }) === "close") closeDrawer(); }}
         >
-          {drawerOpen ? <>
+          {drawerOpen || drawerLeaving ? <>
             <div style={{ display: "flex", alignItems: "baseline", padding: `0 ${u(24)} ${u(10)} ${u(28)}` }}>
               <span className="amLabel">{qT.upNext}</span>
               {queueAlbum ? <span className="amOneLine" style={{ marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }}>{formatTranslation(qT.fromAlbum, { album: queueAlbum })}</span> : null}
             </div>
-            <Focusable className="amHairList npFsDrawerList" flow-children="vertical">
-              {queueRows.map((row, index) => (
-                <Focusable
-                  key={`${row.track?.id}-${row.queueIndex}`}
-                  ref={(element: any) => { drawerRowRefs.current[index] = element as HTMLElement | null; }}
-                  className={`amFocus amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`}
-                  noFocusRing
-                  role="button"
-                  aria-label={displayTrackNames(row.track).title}
-                  aria-current={row.playing ? "true" : undefined}
-                  onActivate={() => void localAudioPlayer.playIndex(row.queueIndex).catch(() => undefined)}
-                  onOKActionDescription={ytT.play}
-                >
-                  <div style={{ width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }}>
-                    {queueImage(row.track) ? <img src={queueImage(row.track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="amOneLine" style={{ fontSize: u(17), color: row.playing ? CORE.white : CORE.steel }}>{displayTrackNames(row.track).title}</div>
-                    <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{displayTrackNames(row.track).artist}</div>
-                  </div>
-                  <span style={{ fontSize: u(14), color: row.playing ? CORE.crimsonText : CORE.hint, fontVariantNumeric: "tabular-nums" }}>{row.playing ? qT.nowPlaying : Number(row.track?.duration_ms) > 0 ? formatClock(Number(row.track.duration_ms)) : ""}</span>
-                </Focusable>
-              ))}
-            </Focusable>
+            {drawerOpen ? (
+              <Focusable className="amHairList npFsDrawerList" flow-children="vertical">
+                {queueRows.map((row, index) => (
+                  <Focusable
+                    key={`${row.track?.id}-${row.queueIndex}`}
+                    ref={(element: any) => { drawerRowRefs.current[index] = element as HTMLElement | null; }}
+                    className={`amFocus amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`}
+                    noFocusRing
+                    role="button"
+                    aria-label={displayTrackNames(row.track).title}
+                    aria-current={row.playing ? "true" : undefined}
+                    onActivate={() => void localAudioPlayer.playIndex(row.queueIndex).catch(() => undefined)}
+                    onOKActionDescription={ytT.play}
+                  >
+                    {drawerRowContent(row)}
+                  </Focusable>
+                ))}
+              </Focusable>
+            ) : (
+              // Sliding out: the same rows, drawn only (focus is back on Play/Pause).
+              <div className="amHairList npFsDrawerList" aria-hidden="true">
+                {queueRows.map((row) => <div key={`${row.track?.id}-${row.queueIndex}`} className={`amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`}>{drawerRowContent(row)}</div>)}
+              </div>
+            )}
           </> : null}
         </Focusable>
 

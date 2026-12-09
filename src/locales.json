@@ -86,7 +86,8 @@
       "effectStarfield": "Core Starfield",
       "fsLegendVolume": "Volume down / up",
       "fsLegendUpNext": "Up next",
-      "fsLegendLyrics": "Show / hide lyrics"
+      "fsLegendLyrics": "Show / hide lyrics",
+      "fsLegendEffect": "Next visual effect"
     },
     "localMusic": {
       "albums": "Albums",
@@ -375,6 +376,7 @@
       "like": "Like",
       "unlike": "Liked: remove like",
       "lyrics": "Lyrics",
+      "effect": "Effect",
       "lyricsReadAll": "Read all",
       "lyricsNone": "No lyrics for this song",
       "lyricsLoading": "Looking for lyrics…",
@@ -470,7 +472,8 @@
       "effectStarfield": "Campo stellare Core",
       "fsLegendVolume": "Volume giù / su",
       "fsLegendUpNext": "In coda",
-      "fsLegendLyrics": "Mostra / nascondi il testo"
+      "fsLegendLyrics": "Mostra / nascondi il testo",
+      "fsLegendEffect": "Effetto visivo successivo"
     },
     "localMusic": {
       "albums": "Album",
@@ -759,6 +762,7 @@
       "like": "Mi piace",
       "unlike": "Ti piace: rimuovi",
       "lyrics": "Testo",
+      "effect": "Effetto",
       "lyricsReadAll": "Leggi tutto",
       "lyricsNone": "Nessun testo per questo brano",
       "lyricsLoading": "Cerco il testo…",
@@ -854,7 +858,8 @@
       "effectStarfield": "Campo estelar Core",
       "fsLegendVolume": "Bajar / subir volumen",
       "fsLegendUpNext": "A continuación",
-      "fsLegendLyrics": "Mostrar / ocultar letra"
+      "fsLegendLyrics": "Mostrar / ocultar letra",
+      "fsLegendEffect": "Siguiente efecto visual"
     },
     "localMusic": {
       "albums": "Álbumes",
@@ -1143,6 +1148,7 @@
       "like": "Me gusta",
       "unlike": "Te gusta: quitar",
       "lyrics": "Letra",
+      "effect": "Efecto",
       "lyricsReadAll": "Leer todo",
       "lyricsNone": "No hay letra para esta canción",
       "lyricsLoading": "Buscando la letra…",
@@ -1238,7 +1244,8 @@
       "effectStarfield": "Champ d’étoiles Core",
       "fsLegendVolume": "Volume moins / plus",
       "fsLegendUpNext": "À suivre",
-      "fsLegendLyrics": "Afficher / masquer les paroles"
+      "fsLegendLyrics": "Afficher / masquer les paroles",
+      "fsLegendEffect": "Effet visuel suivant"
     },
     "localMusic": {
       "albums": "Albums",
@@ -1527,6 +1534,7 @@
       "like": "J'aime",
       "unlike": "Aimé : retirer",
       "lyrics": "Paroles",
+      "effect": "Effet",
       "lyricsReadAll": "Tout lire",
       "lyricsNone": "Pas de paroles pour ce titre",
       "lyricsLoading": "Recherche des paroles…",
@@ -1622,7 +1630,8 @@
       "effectStarfield": "Core-Sternenfeld",
       "fsLegendVolume": "Lautstärke leiser / lauter",
       "fsLegendUpNext": "Als Nächstes",
-      "fsLegendLyrics": "Songtext ein / aus"
+      "fsLegendLyrics": "Songtext ein / aus",
+      "fsLegendEffect": "Nächster visueller Effekt"
     },
     "localMusic": {
       "albums": "Alben",
@@ -1911,6 +1920,7 @@
       "like": "Gefällt mir",
       "unlike": "Gefällt dir: entfernen",
       "lyrics": "Songtext",
+      "effect": "Effekt",
       "lyricsReadAll": "Alles lesen",
       "lyricsNone": "Kein Songtext für diesen Titel",
       "lyricsLoading": "Songtext wird gesucht…",
@@ -2006,7 +2016,8 @@
       "effectStarfield": "Campo estelar Core",
       "fsLegendVolume": "Diminuir / aumentar volume",
       "fsLegendUpNext": "A seguir",
-      "fsLegendLyrics": "Mostrar / ocultar letra"
+      "fsLegendLyrics": "Mostrar / ocultar letra",
+      "fsLegendEffect": "Próximo efeito visual"
     },
     "localMusic": {
       "albums": "Álbuns",
@@ -2295,6 +2306,7 @@
       "like": "Curtir",
       "unlike": "Curtida: remover",
       "lyrics": "Letra",
+      "effect": "Efeito",
       "lyricsReadAll": "Ler tudo",
       "lyricsNone": "Sem letra para esta música",
       "lyricsLoading": "Procurando a letra…",
@@ -2390,7 +2402,8 @@
       "effectStarfield": "Звёздное поле Core",
       "fsLegendVolume": "Громкость тише / громче",
       "fsLegendUpNext": "Далее",
-      "fsLegendLyrics": "Показать / скрыть текст"
+      "fsLegendLyrics": "Показать / скрыть текст",
+      "fsLegendEffect": "Следующий визуальный эффект"
     },
     "localMusic": {
       "albums": "Альбомы",
@@ -2679,6 +2692,7 @@
       "like": "Нравится",
       "unlike": "Нравится: убрать",
       "lyrics": "Текст",
+      "effect": "Эффект",
       "lyricsReadAll": "Читать целиком",
       "lyricsNone": "Для этой песни нет текста",
       "lyricsLoading": "Ищем текст…",
@@ -2774,7 +2788,8 @@
       "effectStarfield": "Core スターフィールド",
       "fsLegendVolume": "音量を下げる / 上げる",
       "fsLegendUpNext": "次に再生",
-      "fsLegendLyrics": "歌詞の表示 / 非表示"
+      "fsLegendLyrics": "歌詞の表示 / 非表示",
+      "fsLegendEffect": "次のビジュアルエフェクト"
     },
     "localMusic": {
       "albums": "アルバム",
@@ -3063,6 +3078,7 @@
       "like": "高評価",
       "unlike": "高評価済み: 取り消す",
       "lyrics": "歌詞",
+      "effect": "エフェクト",
       "lyricsReadAll": "すべて表示",
       "lyricsNone": "この曲の歌詞はありません",
       "lyricsLoading": "歌詞を検索中…",
@@ -3158,7 +3174,8 @@
       "effectStarfield": "Core 별빛",
       "fsLegendVolume": "볼륨 낮추기 / 높이기",
       "fsLegendUpNext": "다음 곡",
-      "fsLegendLyrics": "가사 표시 / 숨기기"
+      "fsLegendLyrics": "가사 표시 / 숨기기",
+      "fsLegendEffect": "다음 시각 효과"
     },
     "localMusic": {
       "albums": "앨범",
@@ -3447,6 +3464,7 @@
       "like": "좋아요",
       "unlike": "좋아요 취소",
       "lyrics": "가사",
+      "effect": "효과",
       "lyricsReadAll": "전체 보기",
       "lyricsNone": "이 곡의 가사가 없습니다",
       "lyricsLoading": "가사를 찾는 중…",
@@ -3542,7 +3560,8 @@
       "effectStarfield": "Core 星空",
       "fsLegendVolume": "音量减小 / 增大",
       "fsLegendUpNext": "接下来播放",
-      "fsLegendLyrics": "显示 / 隐藏歌词"
+      "fsLegendLyrics": "显示 / 隐藏歌词",
+      "fsLegendEffect": "下一个视觉效果"
     },
     "localMusic": {
       "albums": "专辑",
@@ -3831,6 +3850,7 @@
       "like": "喜欢",
       "unlike": "已喜欢：取消",
       "lyrics": "歌词",
+      "effect": "效果",
       "lyricsReadAll": "查看全部",
       "lyricsNone": "这首歌没有歌词",
       "lyricsLoading": "正在查找歌词…",

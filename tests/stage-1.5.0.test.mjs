@@ -218,7 +218,7 @@ test("AJ4: focus lands on the next track (the playing one when nothing follows) 
   assert.match(row, /event\?\.detail\?\.button === GamepadButton\.DIR_RIGHT && focusedKey\.current === rightmostKey/);
   assert.match(row, /onBlur=\{blurOff\(key\)\}/, "a key that lost focus no longer counts");
   // The footer names X (1.6.1, AV4: fullscreenLegend in stageModel.ts).
-  assert.match(route, /fullscreenLegend\(\{ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: \{ volume: t\.volume, previous: qT\.previous, next: qT\.next, upNext: qT\.upNext, lyrics: qT\.lyrics, back: qT\.back \} \}\)/);
+  assert.match(route, /fullscreenLegend\(\{ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: \{ volume: t\.volume, previous: qT\.previous, next: qT\.next, upNext: qT\.upNext, lyrics: qT\.lyrics, effect: qT\.effect, back: qT\.back \} \}\)/); // 1.6.2 (BA2): Select Effect
 });
 
 test("AJ4: the drawer: translucent black over the stars, row form, hairlines; the stage slides to 39 %", () => {

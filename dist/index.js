@@ -681,7 +681,8 @@ var en = {
 		effectStarfield: "Core Starfield",
 		fsLegendVolume: "Volume down / up",
 		fsLegendUpNext: "Up next",
-		fsLegendLyrics: "Show / hide lyrics"
+		fsLegendLyrics: "Show / hide lyrics",
+		fsLegendEffect: "Next visual effect"
 	},
 	localMusic: {
 		albums: "Albums",
@@ -970,6 +971,7 @@ var en = {
 		like: "Like",
 		unlike: "Liked: remove like",
 		lyrics: "Lyrics",
+		effect: "Effect",
 		lyricsReadAll: "Read all",
 		lyricsNone: "No lyrics for this song",
 		lyricsLoading: "Looking for lyrics…",
@@ -1065,7 +1067,8 @@ var it = {
 		effectStarfield: "Campo stellare Core",
 		fsLegendVolume: "Volume giù / su",
 		fsLegendUpNext: "In coda",
-		fsLegendLyrics: "Mostra / nascondi il testo"
+		fsLegendLyrics: "Mostra / nascondi il testo",
+		fsLegendEffect: "Effetto visivo successivo"
 	},
 	localMusic: {
 		albums: "Album",
@@ -1354,6 +1357,7 @@ var it = {
 		like: "Mi piace",
 		unlike: "Ti piace: rimuovi",
 		lyrics: "Testo",
+		effect: "Effetto",
 		lyricsReadAll: "Leggi tutto",
 		lyricsNone: "Nessun testo per questo brano",
 		lyricsLoading: "Cerco il testo…",
@@ -1449,7 +1453,8 @@ var es = {
 		effectStarfield: "Campo estelar Core",
 		fsLegendVolume: "Bajar / subir volumen",
 		fsLegendUpNext: "A continuación",
-		fsLegendLyrics: "Mostrar / ocultar letra"
+		fsLegendLyrics: "Mostrar / ocultar letra",
+		fsLegendEffect: "Siguiente efecto visual"
 	},
 	localMusic: {
 		albums: "Álbumes",
@@ -1738,6 +1743,7 @@ var es = {
 		like: "Me gusta",
 		unlike: "Te gusta: quitar",
 		lyrics: "Letra",
+		effect: "Efecto",
 		lyricsReadAll: "Leer todo",
 		lyricsNone: "No hay letra para esta canción",
 		lyricsLoading: "Buscando la letra…",
@@ -1833,7 +1839,8 @@ var fr = {
 		effectStarfield: "Champ d’étoiles Core",
 		fsLegendVolume: "Volume moins / plus",
 		fsLegendUpNext: "À suivre",
-		fsLegendLyrics: "Afficher / masquer les paroles"
+		fsLegendLyrics: "Afficher / masquer les paroles",
+		fsLegendEffect: "Effet visuel suivant"
 	},
 	localMusic: {
 		albums: "Albums",
@@ -2122,6 +2129,7 @@ var fr = {
 		like: "J'aime",
 		unlike: "Aimé : retirer",
 		lyrics: "Paroles",
+		effect: "Effet",
 		lyricsReadAll: "Tout lire",
 		lyricsNone: "Pas de paroles pour ce titre",
 		lyricsLoading: "Recherche des paroles…",
@@ -2217,7 +2225,8 @@ var de = {
 		effectStarfield: "Core-Sternenfeld",
 		fsLegendVolume: "Lautstärke leiser / lauter",
 		fsLegendUpNext: "Als Nächstes",
-		fsLegendLyrics: "Songtext ein / aus"
+		fsLegendLyrics: "Songtext ein / aus",
+		fsLegendEffect: "Nächster visueller Effekt"
 	},
 	localMusic: {
 		albums: "Alben",
@@ -2506,6 +2515,7 @@ var de = {
 		like: "Gefällt mir",
 		unlike: "Gefällt dir: entfernen",
 		lyrics: "Songtext",
+		effect: "Effekt",
 		lyricsReadAll: "Alles lesen",
 		lyricsNone: "Kein Songtext für diesen Titel",
 		lyricsLoading: "Songtext wird gesucht…",
@@ -2601,7 +2611,8 @@ var ru = {
 		effectStarfield: "Звёздное поле Core",
 		fsLegendVolume: "Громкость тише / громче",
 		fsLegendUpNext: "Далее",
-		fsLegendLyrics: "Показать / скрыть текст"
+		fsLegendLyrics: "Показать / скрыть текст",
+		fsLegendEffect: "Следующий визуальный эффект"
 	},
 	localMusic: {
 		albums: "Альбомы",
@@ -2890,6 +2901,7 @@ var ru = {
 		like: "Нравится",
 		unlike: "Нравится: убрать",
 		lyrics: "Текст",
+		effect: "Эффект",
 		lyricsReadAll: "Читать целиком",
 		lyricsNone: "Для этой песни нет текста",
 		lyricsLoading: "Ищем текст…",
@@ -2985,7 +2997,8 @@ var ja = {
 		effectStarfield: "Core スターフィールド",
 		fsLegendVolume: "音量を下げる / 上げる",
 		fsLegendUpNext: "次に再生",
-		fsLegendLyrics: "歌詞の表示 / 非表示"
+		fsLegendLyrics: "歌詞の表示 / 非表示",
+		fsLegendEffect: "次のビジュアルエフェクト"
 	},
 	localMusic: {
 		albums: "アルバム",
@@ -3274,6 +3287,7 @@ var ja = {
 		like: "高評価",
 		unlike: "高評価済み: 取り消す",
 		lyrics: "歌詞",
+		effect: "エフェクト",
 		lyricsReadAll: "すべて表示",
 		lyricsNone: "この曲の歌詞はありません",
 		lyricsLoading: "歌詞を検索中…",
@@ -3369,7 +3383,8 @@ var ko = {
 		effectStarfield: "Core 별빛",
 		fsLegendVolume: "볼륨 낮추기 / 높이기",
 		fsLegendUpNext: "다음 곡",
-		fsLegendLyrics: "가사 표시 / 숨기기"
+		fsLegendLyrics: "가사 표시 / 숨기기",
+		fsLegendEffect: "다음 시각 효과"
 	},
 	localMusic: {
 		albums: "앨범",
@@ -3658,6 +3673,7 @@ var ko = {
 		like: "좋아요",
 		unlike: "좋아요 취소",
 		lyrics: "가사",
+		effect: "효과",
 		lyricsReadAll: "전체 보기",
 		lyricsNone: "이 곡의 가사가 없습니다",
 		lyricsLoading: "가사를 찾는 중…",
@@ -3753,7 +3769,8 @@ var zh = {
 		effectStarfield: "Core 星空",
 		fsLegendVolume: "音量减小 / 增大",
 		fsLegendUpNext: "接下来播放",
-		fsLegendLyrics: "显示 / 隐藏歌词"
+		fsLegendLyrics: "显示 / 隐藏歌词",
+		fsLegendEffect: "下一个视觉效果"
 	},
 	localMusic: {
 		albums: "专辑",
@@ -4042,6 +4059,7 @@ var zh = {
 		like: "喜欢",
 		unlike: "已喜欢：取消",
 		lyrics: "歌词",
+		effect: "效果",
 		lyricsReadAll: "查看全部",
 		lyricsNone: "这首歌没有歌词",
 		lyricsLoading: "正在查找歌词…",
@@ -4143,7 +4161,8 @@ var catalogs = {
 		effectStarfield: "Campo estelar Core",
 		fsLegendVolume: "Diminuir / aumentar volume",
 		fsLegendUpNext: "A seguir",
-		fsLegendLyrics: "Mostrar / ocultar letra"
+		fsLegendLyrics: "Mostrar / ocultar letra",
+		fsLegendEffect: "Próximo efeito visual"
 	},
 	localMusic: {
 		albums: "Álbuns",
@@ -4432,6 +4451,7 @@ var catalogs = {
 		like: "Curtir",
 		unlike: "Curtida: remover",
 		lyrics: "Letra",
+		effect: "Efeito",
 		lyricsReadAll: "Ler tudo",
 		lyricsNone: "Sem letra para esta música",
 		lyricsLoading: "Procurando a letra…",
@@ -9122,7 +9142,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.6.1";
+var version = "1.6.2";
 var packageInfo = {
 	version: version};
 
@@ -10356,6 +10376,43 @@ const QamList = SP_REACT.memo(function QamList({ items, asQueue, pick, playlistI
             return (SP_JSX.jsx(QamListRow, { item: item, index: index, title: String(item?.name ?? t.untitled), subtitle: status ? (names ? `${status.label} · ${names}` : status.label) : names, progress: status?.fraction ?? 0, round: itemType(item) === "artist", onActivateIndex: onActivateIndex, onFocusIndex: onFocusIndex }, `${item?.type}-${item?.id ?? item?.videoId}-${index}`));
         }) }));
 });
+// Core 3.4.28 (BA1 / BC6, Vonn's video 9081): in Quick Access, D-pad Down from a sub-tab row (Podcasts' Your shows /
+// Episodes, Library's sections, the Uploads switch) did not enter a list that sits right under the row (Podcasts, and
+// Library's Albums / Playlists / Artists: only Tracks, with Play / Shuffle between, worked). The row now hands focus to
+// what is drawn under it: the next row's open tab, else its first focusable item (Play, the first list row, Refresh).
+// The press is kept only when that focus took, so Steam's own move still runs if it did not.
+const QAM_BELOW_ITEM = ".amFocus, button";
+/** Focus the first item drawn under `row` (among its next siblings); true when focus moved there. */
+function focusBelowRow(row) {
+    let next = row?.nextElementSibling ?? null;
+    while (next) {
+        const element = next;
+        const target = (element.matches?.(QAM_BELOW_ITEM) ? element : element.querySelector?.(".amSubTab.amSelected") ?? element.querySelector?.(QAM_BELOW_ITEM));
+        if (target && typeof target.focus === "function") {
+            try {
+                target.focus();
+            }
+            catch {
+                return false;
+            }
+            const active = target.ownerDocument?.activeElement ?? null;
+            return Boolean(active && (active === target || target.contains(active)));
+        }
+        next = next.nextElementSibling;
+    }
+    return false;
+}
+/** A sub-tab row's button handler: Down goes into what is under the row (see focusBelowRow). */
+function downIntoBelow(row) {
+    return (event) => {
+        if (event?.detail?.button !== DFL.GamepadButton.DIR_DOWN)
+            return;
+        if (!focusBelowRow(row.current))
+            return;
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+    };
+}
 /**
  * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
  * peer tab (`embedded`: Search, Library, Podcasts) it has no Back row of its own: only an
@@ -10378,6 +10435,11 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     const [loading, setLoading] = SP_REACT.useState(false);
     const [uploadsSection, setUploadsSection] = SP_REACT.useState("uploaded_tracks");
     const requestSerial = SP_REACT.useRef(0);
+    // Core 3.4.28 (BA1): the sub-tab rows, for Down into the list under them.
+    const sectionRowRef = SP_REACT.useRef(null);
+    const uploadsRowRef = SP_REACT.useRef(null);
+    const onSectionRowButton = SP_REACT.useMemo(() => downIntoBelow(sectionRowRef), []);
+    const onUploadsRowButton = SP_REACT.useMemo(() => downIntoBelow(uploadsRowRef), []);
     // The view the section was last set for: until the view's effect runs, the view's first section is shown.
     const sectionViewRef = SP_REACT.useRef(view);
     const shownSection = sectionViewRef.current === view ? librarySection : (view === "podcasts" ? "podcasts" : "tracks");
@@ -10520,10 +10582,10 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         // 1.5.0 (AI7): Library's row ends Artists, Uploads; Uploads opens the Songs | Albums | Artists switch under it.
         const pills = sections.includes("artists") ? withUploadsPill(sections) : sections;
         const uploadsOpen = isUploadSection(shownSection);
-        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.Focusable, { className: "amSubTabs", "flow-children": "horizontal", role: "tablist", style: { gap: u(8), width: "100%", marginBottom: u(10) }, children: pills.map((section) => {
+        return SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.Focusable, { className: "amSubTabs", "flow-children": "horizontal", role: "tablist", ref: (element) => { sectionRowRef.current = element; }, onButtonDown: onSectionRowButton, style: { gap: u(8), width: "100%", marginBottom: u(10) }, children: pills.map((section) => {
                         const selected = section === UPLOADS_PILL ? uploadsOpen : shownSection === section;
                         return (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amPill amSubTab${selected ? " amSelected" : ""}`, noFocusRing: true, role: "tab", "aria-selected": selected, onActivate: () => loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(shownSection, uploadsSection) : section), children: String(t[section]) }, section));
-                    }) }), uploadsOpen ? (SP_JSX.jsx(DFL.Focusable, { className: "npUploadsSwitch amSubTabs", "flow-children": "horizontal", role: "tablist", style: { display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }, children: UPLOAD_SECTIONS.map((section) => (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amPill amSubTab${shownSection === section ? " amSelected" : ""}`, noFocusRing: true, role: "tab", "aria-selected": shownSection === section, onActivate: () => loadLibrary(section), children: String(t[uploadSwitchLabelKey(section)]) }, section))) })) : null, isTrackListSection(shownSection) && items.length ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: u(8), marginBottom: u(8) }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(items) }) }), SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiShuffle, {}), label: t.shuffle, chevron: false, onActivate: () => void playItems(shuffledCopy(items)) }) })] })) : null, renderRows(items, isTrackListSection(shownSection), "list", "", Infinity, shownSection), !items.length ? (uploadsOpen ? (!loading ? SP_JSX.jsx("div", { className: "npUploadsEmpty", style: { padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }, children: t.uploadsEmpty }) : null) : library ? (shownSection === "episodes" ? episodesEmpty() : empty()) : SP_JSX.jsx("div", { style: { padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }, children: t.loadingYouTubeMusic })) : null] });
+                    }) }), uploadsOpen ? (SP_JSX.jsx(DFL.Focusable, { className: "npUploadsSwitch amSubTabs", "flow-children": "horizontal", role: "tablist", ref: (element) => { uploadsRowRef.current = element; }, onButtonDown: onUploadsRowButton, style: { display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }, children: UPLOAD_SECTIONS.map((section) => (SP_JSX.jsx(DFL.Focusable, { className: `amFocus amPill amSubTab${shownSection === section ? " amSelected" : ""}`, noFocusRing: true, role: "tab", "aria-selected": shownSection === section, onActivate: () => loadLibrary(section), children: String(t[uploadSwitchLabelKey(section)]) }, section))) })) : null, isTrackListSection(shownSection) && items.length ? (SP_JSX.jsxs(DFL.Focusable, { "flow-children": "horizontal", style: { display: "flex", gap: u(8), marginBottom: u(8) }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiPlay, {}), label: t.play, chevron: false, onActivate: () => void playItems(items) }) }), SP_JSX.jsx("div", { style: { flex: 1 }, children: SP_JSX.jsx(CoreRow, { icon: SP_JSX.jsx(FiShuffle, {}), label: t.shuffle, chevron: false, onActivate: () => void playItems(shuffledCopy(items)) }) })] })) : null, renderRows(items, isTrackListSection(shownSection), "list", "", Infinity, shownSection), !items.length ? (uploadsOpen ? (!loading ? SP_JSX.jsx("div", { className: "npUploadsEmpty", style: { padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }, children: t.uploadsEmpty }) : null) : library ? (shownSection === "episodes" ? episodesEmpty() : empty()) : SP_JSX.jsx("div", { style: { padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }, children: t.loadingYouTubeMusic })) : null] });
     };
     const homeSections = Array.isArray(home?.sections) ? home.sections : [];
     const continueItems = continueListeningEpisodes();
@@ -10555,7 +10617,9 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
                 return SP_JSX.jsxs(SP_JSX.Fragment, { children: [renderSearchField(), searchResults ? renderSearchResults() : renderLibrary(["tracks", "albums", "playlists", "artists"])] });
             case "podcasts":
                 // Continue listening first (each episode with its crimson progress bar), then the shows and saved episodes.
-                return SP_JSX.jsxs(SP_JSX.Fragment, { children: [continueItems.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.continueListening), renderRows(continueItems, true), SP_JSX.jsx("div", { style: { height: u(8) } })] }) : null, renderLibrary(["podcasts", "episodes"])] });
+                // Core 3.4.28 (BA1 / BC6): one vertical column, as Library's is: Continue listening, the Your shows / Episodes
+                // row, then the list (the same window of rows); Down from the row enters the list and focus scrolls it.
+                return (SP_JSX.jsxs(DFL.Focusable, { className: "npQamPodcasts", "flow-children": "vertical", style: { display: "flex", flexDirection: "column", width: "100%" }, children: [continueItems.length ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [label(t.continueListening), renderRows(continueItems, true), SP_JSX.jsx("div", { style: { height: u(8) } })] }) : null, renderLibrary(["podcasts", "episodes"])] }));
             default:
                 return null;
         }
@@ -43819,6 +43883,18 @@ function drawerFocusRow(rows) {
 // lyrics, B back. The Layout button and Y's layout cycle are gone; Just Listening stays automatic after IDLE_MS.
 /** How long the volume readout stays after an L1 / R1 press. */
 const VOLUME_READOUT_MS = 1400;
+/** The pad name Select is drawn with in the legend (a wide chip: the word does not fit the round one). */
+const SELECT_PAD = "Select";
+/** The effect after `current` in `keys` (`step` -1 for the one before), wrapping; an unknown `current` gives the first. */
+function steppedEffect(keys, current, step = 1) {
+    if (!keys.length)
+        return current;
+    const at = keys.indexOf(current);
+    if (at < 0)
+        return keys[0];
+    const move = step < 0 ? -1 : 1;
+    return keys[(at + move + keys.length) % keys.length];
+}
 /** The bottom-right button hints, in order. X and Y show where they act (the in-app player: Up Next and lyrics). */
 function fullscreenLegend(options) {
     const { labels } = options;
@@ -43829,6 +43905,7 @@ function fullscreenLegend(options) {
         [["R2"], labels.next],
         ...(options.upNext ? [[["X"], labels.upNext]] : []),
         ...(lyrics ? [[["Y"], labels.lyrics]] : []),
+        ...(labels.effect ? [[[SELECT_PAD], labels.effect]] : []),
         [["B"], labels.back],
     ];
 }
@@ -45223,6 +45300,8 @@ const FULLSCREEN_CORE_CSS = [
     `.npFullscreenPad{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint}}`,
     `.npFullscreenFooter{position:absolute;right:${u(64)};bottom:${u(30)};display:flex;gap:${u(28)};font-size:${u(16)};color:${CORE.steel};z-index:8}`,
     `.npFullscreenPadRound{width:${u(30)};height:${u(30)};border-radius:50%;border:1.5px solid ${CORE.steel};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700}`,
+    // Core 3.4.28 (BA2): Select's chip is the round one stretched to fit the word.
+    `.npFullscreenPadWide{width:auto;min-width:${u(30)};padding:0 ${u(10)};border-radius:${u(15)}}`,
     ".npFullscreenControlsFade{transition:opacity .55s ease}",
     ".npFullscreenControlsHidden .npFullscreenControlsFade{opacity:0!important;pointer-events:none}",
     ".npFullscreenView-clockOnly .npFsStage,.npFullscreenView-effectOnly .npFsStage{opacity:0!important}",
@@ -45245,7 +45324,8 @@ function FullscreenRoute() {
     const t = useTranslations();
     const { coreVars, coreClass } = useCoreRoot();
     const [snapshot, setSnapshot] = SP_REACT.useState(emptySnapshot);
-    const [fullscreenEffect] = SP_REACT.useState(loadFullscreenEffect);
+    // Core 3.4.28 (BA2 / BC6): Select steps through the effects (the Layout button went in 1.6.1, which left the page on one).
+    const [fullscreenEffect, setFullscreenEffect] = SP_REACT.useState(loadFullscreenEffect);
     const [effectToastLabel, setEffectToastLabel] = SP_REACT.useState("");
     const [effectToastVisible, setEffectToastVisible] = SP_REACT.useState(false);
     const effectToastTimerRef = SP_REACT.useRef(0);
@@ -45413,7 +45493,7 @@ function FullscreenRoute() {
             refreshingRef.current = false;
         }
     }
-    // The small readout over the stage (it showed the effect's name for L1 / R1 before Core 3.4.27); now the volume.
+    // The small readout over the stage: the volume (L1 / R1) and, since Core 3.4.28 (BA2), the effect Select moved to.
     const showReadout = (label) => {
         setEffectToastLabel(label);
         setEffectToastVisible(true);
@@ -45429,6 +45509,14 @@ function FullscreenRoute() {
         const next = steppedVolume(volumeValueRef.current, direction);
         changeVolume(next);
         showReadout(`${qT.musicVolume} ${clamp(Math.round(next), 0, 100)}%`);
+    };
+    // Core 3.4.28 (BA2 / BC6): Select (View) moves to the next visual effect in Settings' list, saves it as Settings does
+    // and names it in the readout the volume uses.
+    const nextVisualEffect = () => {
+        const next = steppedEffect(fullscreenEffects.map((option) => option.key), fullscreenEffect, 1);
+        setFullscreenEffect(next);
+        saveFullscreenEffect(next);
+        showReadout(formatEffectLabel(t, next));
     };
     const toggleLyrics = () => {
         setLyricsShown((shown) => {
@@ -45664,6 +45752,12 @@ function FullscreenRoute() {
             else if (button === DFL.GamepadButton.OPTIONS) {
                 event?.preventDefault?.();
                 toggleLyrics();
+            }
+            else if (button === DFL.GamepadButton.SELECT) {
+                // Core 3.4.28 (BA2 / BC6): the page keeps the press (nothing above it acts on Select here).
+                event?.preventDefault?.();
+                event?.stopPropagation?.();
+                nextVisualEffect();
             }
             else if (button === DFL.GamepadButton.TRIGGER_LEFT) {
                 if (canUsePrevious)
@@ -45932,7 +46026,7 @@ function FullscreenRoute() {
                         }, onCancelButton: (event) => { event?.stopPropagation?.(); if (drawerAction("cancel", { open: drawerOpenRef.current, atRightmostTransport: false, hasRows: true }) === "close")
                             closeDrawer(); }, children: drawerOpen || drawerLeaving ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "baseline", padding: `0 ${u(24)} ${u(10)} ${u(28)}` }, children: [SP_JSX.jsx("span", { className: "amLabel", children: qT.upNext }), queueAlbum ? SP_JSX.jsx("span", { className: "amOneLine", style: { marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }, children: formatTranslation(qT.fromAlbum, { album: queueAlbum }) }) : null] }), drawerOpen ? (SP_JSX.jsx(DFL.Focusable, { className: "amHairList npFsDrawerList", "flow-children": "vertical", children: queueRows.map((row, index) => (SP_JSX.jsx(DFL.Focusable, { ref: (element) => { drawerRowRefs.current[index] = element; }, className: `amFocus amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`, noFocusRing: true, role: "button", "aria-label": displayTrackNames(row.track).title, "aria-current": row.playing ? "true" : undefined, onActivate: () => void localAudioPlayer.playIndex(row.queueIndex).catch(() => undefined), onOKActionDescription: ytT.play, children: drawerRowContent(row) }, `${row.track?.id}-${row.queueIndex}`))) })) : (
                                 // Sliding out: the same rows, drawn only (focus is back on Play/Pause).
-                                SP_JSX.jsx("div", { className: "amHairList npFsDrawerList", "aria-hidden": "true", children: queueRows.map((row) => SP_JSX.jsx("div", { className: `amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`, children: drawerRowContent(row) }, `${row.track?.id}-${row.queueIndex}`)) }))] }) : null }), SP_JSX.jsx("div", { className: "npFullscreenFooter npFullscreenControlsFade", children: fullscreenLegend({ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: { volume: t.volume, previous: qT.previous, next: qT.next, upNext: qT.upNext, lyrics: qT.lyrics, back: qT.back } }).map(([pads, label]) => (SP_JSX.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: u(10) }, children: [pads.map((pad) => SP_JSX.jsx("span", { className: "npFullscreenPadRound", children: pad }, pad)), label] }, pads.join("")))) }), SP_JSX.jsx("div", { className: "npFsHairline", "aria-hidden": "true", children: Number(current?.length || 0) > 0 ? SP_JSX.jsx(SmoothProgressFill, { position: Number(current?.position || 0), duration: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1, style: { height: "100%", background: CORE.crimson } }) : null })] })] }));
+                                SP_JSX.jsx("div", { className: "amHairList npFsDrawerList", "aria-hidden": "true", children: queueRows.map((row) => SP_JSX.jsx("div", { className: `amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`, children: drawerRowContent(row) }, `${row.track?.id}-${row.queueIndex}`)) }))] }) : null }), SP_JSX.jsx("div", { className: "npFullscreenFooter npFullscreenControlsFade", children: fullscreenLegend({ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: { volume: t.volume, previous: qT.previous, next: qT.next, upNext: qT.upNext, lyrics: qT.lyrics, effect: qT.effect, back: qT.back } }).map(([pads, label]) => (SP_JSX.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: u(10) }, children: [pads.map((pad) => SP_JSX.jsx("span", { className: pad === SELECT_PAD ? "npFullscreenPadRound npFullscreenPadWide" : "npFullscreenPadRound", children: pad }, pad)), label] }, pads.join("")))) }), SP_JSX.jsx("div", { className: "npFsHairline", "aria-hidden": "true", children: Number(current?.length || 0) > 0 ? SP_JSX.jsx(SmoothProgressFill, { position: Number(current?.position || 0), duration: Number(current?.length || 0), playing: isPlaying, sampledAt: Date.now(), rate: localMusicFullscreen ? audio.playbackRate : 1, style: { height: "100%", background: CORE.crimson } }) : null })] })] }));
 }
 function LocalMusicBigPictureRoute() {
     SP_REACT.useLayoutEffect(() => {
@@ -46002,6 +46096,7 @@ function FullscreenControlsLegend() {
             [["R3"], t.fsLegendPlayPause],
             [["X"], t.fsLegendUpNext],
             [["Y"], t.fsLegendLyrics],
+            [[SELECT_PAD], t.fsLegendEffect],
             [["B"], t.back],
         ].map(([buttons, label], index) => (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "8px", padding: "4px 0", borderTop: index === 0 ? undefined : "1px solid var(--mix-line, rgba(255,255,255,0.06))" }, children: [SP_JSX.jsx("span", { style: { display: "flex", gap: "4px", flexWrap: "wrap", minWidth: "92px" }, children: buttons.map((b) => SP_JSX.jsx("span", { style: legendChipStyle, children: b }, b)) }), SP_JSX.jsx("span", { style: { flex: 1, opacity: 0.86 }, children: label })] }, index))) }));
 }

@@ -202,7 +202,21 @@ export function drawerFocusRow(rows: readonly DrawerRow[]): number {
 /** How long the volume readout stays after an L1 / R1 press. */
 export const VOLUME_READOUT_MS = 1400;
 
-export type LegendLabels = { volume: string; previous: string; next: string; upNext: string; lyrics: string; back: string };
+// Core 3.4.28 (BA2 / BC6): Select (View) steps through the visual effects Settings offers, in Settings' order, and the
+// readout names the new one; the choice is saved as Settings saves it. Its hint ("Select Effect") sits before B.
+export type LegendLabels = { volume: string; previous: string; next: string; upNext: string; lyrics: string; back: string; effect?: string };
+
+/** The pad name Select is drawn with in the legend (a wide chip: the word does not fit the round one). */
+export const SELECT_PAD = "Select";
+
+/** The effect after `current` in `keys` (`step` -1 for the one before), wrapping; an unknown `current` gives the first. */
+export function steppedEffect<T>(keys: readonly T[], current: T, step = 1): T {
+  if (!keys.length) return current;
+  const at = keys.indexOf(current);
+  if (at < 0) return keys[0];
+  const move = step < 0 ? -1 : 1;
+  return keys[(at + move + keys.length) % keys.length];
+}
 
 /** The bottom-right button hints, in order. X and Y show where they act (the in-app player: Up Next and lyrics). */
 export function fullscreenLegend(options: { upNext: boolean; lyrics?: boolean; labels: LegendLabels }): Array<[string[], string]> {
@@ -214,6 +228,7 @@ export function fullscreenLegend(options: { upNext: boolean; lyrics?: boolean; l
     [["R2"], labels.next],
     ...(options.upNext ? [[["X"], labels.upNext] as [string[], string]] : []),
     ...(lyrics ? [[["Y"], labels.lyrics] as [string[], string]] : []),
+    ...(labels.effect ? [[[SELECT_PAD], labels.effect] as [string[], string]] : []),
     [["B"], labels.back],
   ];
 }

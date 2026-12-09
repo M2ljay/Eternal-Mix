@@ -673,6 +673,39 @@ const QamList = memo(function QamList({ items, asQueue, pick, playlistId, progre
   );
 });
 
+// Core 3.4.28 (BA1 / BC6, Vonn's video 9081): in Quick Access, D-pad Down from a sub-tab row (Podcasts' Your shows /
+// Episodes, Library's sections, the Uploads switch) did not enter a list that sits right under the row (Podcasts, and
+// Library's Albums / Playlists / Artists: only Tracks, with Play / Shuffle between, worked). The row now hands focus to
+// what is drawn under it: the next row's open tab, else its first focusable item (Play, the first list row, Refresh).
+// The press is kept only when that focus took, so Steam's own move still runs if it did not.
+const QAM_BELOW_ITEM = ".amFocus, button";
+
+/** Focus the first item drawn under `row` (among its next siblings); true when focus moved there. */
+export function focusBelowRow(row: HTMLElement | null): boolean {
+  let next = row?.nextElementSibling ?? null;
+  while (next) {
+    const element = next as HTMLElement;
+    const target = (element.matches?.(QAM_BELOW_ITEM) ? element : element.querySelector?.(".amSubTab.amSelected") ?? element.querySelector?.(QAM_BELOW_ITEM)) as HTMLElement | null;
+    if (target && typeof target.focus === "function") {
+      try { target.focus(); } catch { return false; }
+      const active = target.ownerDocument?.activeElement ?? null;
+      return Boolean(active && (active === target || target.contains(active)));
+    }
+    next = next.nextElementSibling;
+  }
+  return false;
+}
+
+/** A sub-tab row's button handler: Down goes into what is under the row (see focusBelowRow). */
+function downIntoBelow(row: { current: HTMLElement | null }) {
+  return (event: any) => {
+    if (event?.detail?.button !== GamepadButton.DIR_DOWN) return;
+    if (!focusBelowRow(row.current)) return;
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+  };
+}
+
 /**
  * The list a row or a tab opens, inside Quick Access; B (or Back) returns to the rows. As a
  * peer tab (`embedded`: Search, Library, Podcasts) it has no Back row of its own: only an
@@ -695,6 +728,11 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   const [loading, setLoading] = useState(false);
   const [uploadsSection, setUploadsSection] = useState<UploadSection>("uploaded_tracks");
   const requestSerial = useRef(0);
+  // Core 3.4.28 (BA1): the sub-tab rows, for Down into the list under them.
+  const sectionRowRef = useRef<HTMLElement | null>(null);
+  const uploadsRowRef = useRef<HTMLElement | null>(null);
+  const onSectionRowButton = useMemo(() => downIntoBelow(sectionRowRef), []);
+  const onUploadsRowButton = useMemo(() => downIntoBelow(uploadsRowRef), []);
   // The view the section was last set for: until the view's effect runs, the view's first section is shown.
   const sectionViewRef = useRef<QamView>(view);
   const shownSection: LibrarySection = sectionViewRef.current === view ? librarySection : (view === "podcasts" ? "podcasts" : "tracks");
@@ -860,7 +898,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
     const pills = sections.includes("artists") ? withUploadsPill(sections) : sections;
     const uploadsOpen = isUploadSection(shownSection);
     return <>
-      <Focusable className="amSubTabs" flow-children="horizontal" role="tablist" style={{ gap: u(8), width: "100%", marginBottom: u(10) }}>
+      <Focusable className="amSubTabs" flow-children="horizontal" role="tablist" ref={(element: any) => { sectionRowRef.current = element as HTMLElement | null; }} onButtonDown={onSectionRowButton} style={{ gap: u(8), width: "100%", marginBottom: u(10) }}>
         {pills.map((section) => {
           const selected = section === UPLOADS_PILL ? uploadsOpen : shownSection === section;
           return (
@@ -871,7 +909,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         })}
       </Focusable>
       {uploadsOpen ? (
-        <Focusable className="npUploadsSwitch amSubTabs" flow-children="horizontal" role="tablist" style={{ display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }}>
+        <Focusable className="npUploadsSwitch amSubTabs" flow-children="horizontal" role="tablist" ref={(element: any) => { uploadsRowRef.current = element as HTMLElement | null; }} onButtonDown={onUploadsRowButton} style={{ display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }}>
           {UPLOAD_SECTIONS.map((section) => (
             <Focusable key={section} className={`amFocus amPill amSubTab${shownSection === section ? " amSelected" : ""}`} noFocusRing role="tab" aria-selected={shownSection === section} onActivate={() => loadLibrary(section)}>
               {String((t as any)[uploadSwitchLabelKey(section)])}
@@ -926,10 +964,14 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         </>;
       case "podcasts":
         // Continue listening first (each episode with its crimson progress bar), then the shows and saved episodes.
-        return <>
-          {continueItems.length ? <>{label(t.continueListening)}{renderRows(continueItems, true)}<div style={{ height: u(8) }} /></> : null}
-          {renderLibrary(["podcasts", "episodes"])}
-        </>;
+        // Core 3.4.28 (BA1 / BC6): one vertical column, as Library's is: Continue listening, the Your shows / Episodes
+        // row, then the list (the same window of rows); Down from the row enters the list and focus scrolls it.
+        return (
+          <Focusable className="npQamPodcasts" flow-children="vertical" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+            {continueItems.length ? <>{label(t.continueListening)}{renderRows(continueItems, true)}<div style={{ height: u(8) }} /></> : null}
+            {renderLibrary(["podcasts", "episodes"])}
+          </Focusable>
+        );
       default:
         return null;
     }

@@ -25,7 +25,7 @@ import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } f
 import { ReactiveParticlesLayer, PARTICLE_RESOLUTION_KEY, PARTICLE_RESOLUTION_EVENT, particlePixelRatio } from "./reactiveParticles";
 import { readVisualizerLevels } from "./visualizerAudio";
 import { retainVisualizerControl } from "./visualizerControl";
-import { createIdleTimer, DRAWER_EASE, DRAWER_MOTION_MS, drawerAction, drawerBottomPadding, drawerFocusRow, drawerRows, drawerShift, fullscreenLegend, IDLE_MS, listeningDrop, STAGE, stageCenter, VOLUME_READOUT_MS, type IdleTimer } from "./stageModel";
+import { createIdleTimer, DRAWER_EASE, DRAWER_MOTION_MS, drawerAction, drawerBottomPadding, drawerFocusRow, drawerRows, drawerShift, fullscreenLegend, IDLE_MS, listeningDrop, SELECT_PAD, STAGE, stageCenter, steppedEffect, VOLUME_READOUT_MS, type IdleTimer } from "./stageModel";
 import { LYRICS_CSS, LyricsPanel, lyricsVideoId } from "./lyricsPanel";
 import { SmoothProgressFill } from "./smoothProgress";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
@@ -1271,6 +1271,8 @@ const FULLSCREEN_CORE_CSS = [
   `.npFullscreenPad{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint}}`,
   `.npFullscreenFooter{position:absolute;right:${u(64)};bottom:${u(30)};display:flex;gap:${u(28)};font-size:${u(16)};color:${CORE.steel};z-index:8}`,
   `.npFullscreenPadRound{width:${u(30)};height:${u(30)};border-radius:50%;border:1.5px solid ${CORE.steel};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700}`,
+  // Core 3.4.28 (BA2): Select's chip is the round one stretched to fit the word.
+  `.npFullscreenPadWide{width:auto;min-width:${u(30)};padding:0 ${u(10)};border-radius:${u(15)}}`,
   ".npFullscreenControlsFade{transition:opacity .55s ease}",
   ".npFullscreenControlsHidden .npFullscreenControlsFade{opacity:0!important;pointer-events:none}",
   ".npFullscreenView-clockOnly .npFsStage,.npFullscreenView-effectOnly .npFsStage{opacity:0!important}",
@@ -1304,7 +1306,8 @@ function FullscreenRoute() {
   const t = useTranslations();
   const { coreVars, coreClass } = useCoreRoot();
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
-  const [fullscreenEffect] = useState<FullscreenEffectKey>(loadFullscreenEffect);
+  // Core 3.4.28 (BA2 / BC6): Select steps through the effects (the Layout button went in 1.6.1, which left the page on one).
+  const [fullscreenEffect, setFullscreenEffect] = useState<FullscreenEffectKey>(loadFullscreenEffect);
   const [effectToastLabel, setEffectToastLabel] = useState<string>("");
   const [effectToastVisible, setEffectToastVisible] = useState<boolean>(false);
   const effectToastTimerRef = useRef<number>(0);
@@ -1457,7 +1460,7 @@ function FullscreenRoute() {
     }
   }
 
-  // The small readout over the stage (it showed the effect's name for L1 / R1 before Core 3.4.27); now the volume.
+  // The small readout over the stage: the volume (L1 / R1) and, since Core 3.4.28 (BA2), the effect Select moved to.
   const showReadout = (label: string) => {
     setEffectToastLabel(label);
     setEffectToastVisible(true);
@@ -1472,6 +1475,14 @@ function FullscreenRoute() {
     const next = steppedVolume(volumeValueRef.current, direction);
     changeVolume(next);
     showReadout(`${qT.musicVolume} ${clamp(Math.round(next), 0, 100)}%`);
+  };
+  // Core 3.4.28 (BA2 / BC6): Select (View) moves to the next visual effect in Settings' list, saves it as Settings does
+  // and names it in the readout the volume uses.
+  const nextVisualEffect = () => {
+    const next = steppedEffect(fullscreenEffects.map((option) => option.key), fullscreenEffect, 1);
+    setFullscreenEffect(next);
+    saveFullscreenEffect(next);
+    showReadout(formatEffectLabel(t, next));
   };
   const toggleLyrics = () => {
     setLyricsShown((shown) => {
@@ -1691,6 +1702,12 @@ function FullscreenRoute() {
         else if (button === GamepadButton.OPTIONS) {
           event?.preventDefault?.();
           toggleLyrics();
+        }
+        else if (button === GamepadButton.SELECT) {
+          // Core 3.4.28 (BA2 / BC6): the page keeps the press (nothing above it acts on Select here).
+          event?.preventDefault?.();
+          event?.stopPropagation?.();
+          nextVisualEffect();
         }
         else if (button === GamepadButton.TRIGGER_LEFT) {
           if (canUsePrevious) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("previous") : python.previousTrack());
@@ -2131,10 +2148,11 @@ function FullscreenRoute() {
           </> : null}
         </Focusable>
 
-        {/* Core 3.4.27 (AV4): L1 / R1 volume, X Up Next, Y Lyrics (the Layout button and the effect chip are gone). */}
+        {/* Core 3.4.27 (AV4): L1 / R1 volume, X Up Next, Y Lyrics (the Layout button and the effect chip are gone);
+            Core 3.4.28 (BA2): Select Effect before B. */}
         <div className="npFullscreenFooter npFullscreenControlsFade">
-          {fullscreenLegend({ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: { volume: t.volume, previous: qT.previous, next: qT.next, upNext: qT.upNext, lyrics: qT.lyrics, back: qT.back } }).map(([pads, label]) => (
-            <span key={pads.join("")} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}>{pads.map((pad) => <span key={pad} className="npFullscreenPadRound">{pad}</span>)}{label}</span>
+          {fullscreenLegend({ upNext: localMusicFullscreen, lyrics: localMusicFullscreen, labels: { volume: t.volume, previous: qT.previous, next: qT.next, upNext: qT.upNext, lyrics: qT.lyrics, effect: qT.effect, back: qT.back } }).map(([pads, label]) => (
+            <span key={pads.join("")} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}>{pads.map((pad) => <span key={pad} className={pad === SELECT_PAD ? "npFullscreenPadRound npFullscreenPadWide" : "npFullscreenPadRound"}>{pad}</span>)}{label}</span>
           ))}
         </div>
 
@@ -2245,6 +2263,7 @@ function FullscreenControlsLegend() {
         [["R3"], t.fsLegendPlayPause],
         [["X"], t.fsLegendUpNext],
         [["Y"], t.fsLegendLyrics],
+        [[SELECT_PAD], t.fsLegendEffect],
         [["B"], t.back],
       ] as [string[], string][]).map(([buttons, label], index) => (
         <div key={index} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 0", borderTop: index === 0 ? undefined : "1px solid var(--mix-line, rgba(255,255,255,0.06))" }}>

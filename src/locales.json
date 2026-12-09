@@ -270,6 +270,8 @@
       "sortRecent": "Recently saved",
       "sortAZ": "A–Z",
       "songs": "Songs",
+      "uploads": "Uploads",
+      "uploadsEmpty": "No uploads yet. Music you upload to YouTube Music shows here.",
       "newEpisodes": "New episodes"
     },
     "update": {
@@ -644,6 +646,8 @@
       "sortRecent": "Salvati di recente",
       "sortAZ": "A–Z",
       "songs": "Brani",
+      "uploads": "Caricamenti",
+      "uploadsEmpty": "Nessun caricamento. La musica che carichi su YouTube Music appare qui.",
       "newEpisodes": "Nuovi episodi"
     },
     "update": {
@@ -1018,6 +1022,8 @@
       "sortRecent": "Guardado recientemente",
       "sortAZ": "A–Z",
       "songs": "Canciones",
+      "uploads": "Subidas",
+      "uploadsEmpty": "Aún no hay subidas. La música que subas a YouTube Music aparece aquí.",
       "newEpisodes": "Episodios nuevos"
     },
     "update": {
@@ -1392,6 +1398,8 @@
       "sortRecent": "Ajoutés récemment",
       "sortAZ": "A–Z",
       "songs": "Titres",
+      "uploads": "Importations",
+      "uploadsEmpty": "Aucune importation. La musique que vous importez sur YouTube Music apparaît ici.",
       "newEpisodes": "Nouveaux épisodes"
     },
     "update": {
@@ -1766,6 +1774,8 @@
       "sortRecent": "Zuletzt gespeichert",
       "sortAZ": "A–Z",
       "songs": "Songs",
+      "uploads": "Uploads",
+      "uploadsEmpty": "Noch keine Uploads. Musik, die du zu YouTube Music hochlädst, erscheint hier.",
       "newEpisodes": "Neue Folgen"
     },
     "update": {
@@ -2140,6 +2150,8 @@
       "sortRecent": "Salvos recentemente",
       "sortAZ": "A–Z",
       "songs": "Músicas",
+      "uploads": "Envios",
+      "uploadsEmpty": "Nenhum envio ainda. As músicas que você envia ao YouTube Music aparecem aqui.",
       "newEpisodes": "Novos episódios"
     },
     "update": {
@@ -2514,6 +2526,8 @@
       "sortRecent": "Недавно сохранённые",
       "sortAZ": "A–Z",
       "songs": "Треки",
+      "uploads": "Загрузки",
+      "uploadsEmpty": "Загрузок пока нет. Музыка, которую вы загружаете в YouTube Music, появится здесь.",
       "newEpisodes": "Новые выпуски"
     },
     "update": {
@@ -2888,6 +2902,8 @@
       "sortRecent": "最近保存した項目",
       "sortAZ": "A–Z",
       "songs": "曲",
+      "uploads": "アップロード",
+      "uploadsEmpty": "アップロードはまだありません。YouTube Music にアップロードした音楽がここに表示されます。",
       "newEpisodes": "新しいエピソード"
     },
     "update": {
@@ -3262,6 +3278,8 @@
       "sortRecent": "최근 저장됨",
       "sortAZ": "A–Z",
       "songs": "노래",
+      "uploads": "업로드",
+      "uploadsEmpty": "아직 업로드가 없습니다. YouTube Music에 업로드한 음악이 여기에 표시됩니다.",
       "newEpisodes": "새 에피소드"
     },
     "update": {
@@ -3636,6 +3654,8 @@
       "sortRecent": "最近保存",
       "sortAZ": "A–Z",
       "songs": "歌曲",
+      "uploads": "上传",
+      "uploadsEmpty": "还没有上传内容。你上传到 YouTube Music 的音乐会显示在这里。",
       "newEpisodes": "新单集"
     },
     "update": {

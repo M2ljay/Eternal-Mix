@@ -213,6 +213,9 @@ function joinArtists(track: any): string {
 }
 
 function looksUploaded(track: any): boolean {
+  // 1.5.0: the account's own music uploads carry their file's tags (title, artist, album); only a video upload's name
+  // is "Artist - Title".
+  if (track?.isUpload === true) return false;
   const type = String(track?.videoType ?? "");
   if (type) return type === UPLOAD_TYPE;
   if (String(track?.sourceKey ?? "") !== "youtubeMusic" || track?.isPodcast) return false;

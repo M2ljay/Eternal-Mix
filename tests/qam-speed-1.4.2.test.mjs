@@ -2,7 +2,8 @@
 // button on the full-screen pages.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync as readFileSyncRaw } from "node:fs";
+const readFileSync = (path, ...rest) => { const text = readFileSyncRaw(path, ...rest); return typeof text === "string" ? text.replace(/\r\n/g, "\n") : text; }; // sources are read line-ending agnostic (a CRLF checkout, core.autocrlf=true)
 
 const read = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");
 const index = read("index.tsx");

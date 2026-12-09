@@ -116,6 +116,13 @@ class YouTubeMusicService:
         self._like_state: Dict[str, Tuple[float, bool]] = {}
         # Pictures fetched for the frontend when the page could not load them itself (URL -> data URL), memory only.
         self._image_cache: Dict[str, str] = {}
+        # Core 3.4.25 (AI): the video ids of the account's own uploads seen in any answer (videoId -> when), memory only.
+        # An upload plays through the signed-in path first and is liked through the "Liked Uploads" playlist.
+        self._upload_ids: Dict[str, float] = {}
+        self._upload_ids_scanned = False
+        # The "Liked Uploads" playlist's members as last read or changed here: (when, {videoId: setVideoId}).
+        self._liked_uploads_members_cache: Optional[Tuple[float, Dict[str, str]]] = None
+        self._liked_uploads_lock = threading.RLock()
         self._browser_launcher = browser_launcher
         self._process_terminator = process_terminator
         self._browser_auth_lock = threading.RLock()
@@ -626,6 +633,7 @@ class YouTubeMusicService:
         with self._lock:
             self.settings["auth"] = {}
             self.settings["profile"] = {}
+            self.settings.pop("liked_uploads", None)
             self._client = None
             self._client_signature = ""
             self.clear_cache()
@@ -662,6 +670,8 @@ class YouTubeMusicService:
             self._cache.clear()
             self._stream_cache.clear()
             self._library_cache_memory = None
+            self._liked_uploads_members_cache = None
+            self._upload_ids_scanned = False
             try:
                 if os.path.isfile(self.library_cache_path):
                     os.remove(self.library_cache_path)
@@ -872,12 +882,79 @@ class YouTubeMusicService:
             return total * 1000
         return 0
 
-    def normalize_item(self, value: Any, forced_type: str = "") -> Optional[Dict[str, Any]]:
+    # ---- Uploads (Core 3.4.25, AI) ----
+
+    # Browse ids of the account's own uploads (vendor/ytmusicapi/mixins/uploads.py): the Uploads library pages and
+    # the upload album / artist pages under them.
+    UPLOAD_PREFIX = "FEmusic_library_privately_owned_"
+    UPLOAD_ALBUM_PREFIX = "FEmusic_library_privately_owned_release_detail"
+    UPLOAD_ARTIST_PREFIX = "FEmusic_library_privately_owned_artist_detail"
+    UPLOAD_VIDEO_TYPE = "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK"
+    UPLOAD_SECTIONS = ("uploaded_tracks", "uploaded_albums", "uploaded_artists")
+
+    @classmethod
+    def _is_upload_value(cls, value: Dict[str, Any], browse_id: str) -> bool:
+        """Whether a ytmusicapi item is one of the account's uploads: an entityId (parse_uploaded_items), the private
+        uploads video type, or an upload browse id on the item, its album or its artists."""
+        if str(value.get("entityId") or "").strip() or str(value.get("videoType") or "") == cls.UPLOAD_VIDEO_TYPE:
+            return True
+        if browse_id.startswith(cls.UPLOAD_PREFIX):
+            return True
+        album = value.get("album") if isinstance(value.get("album"), dict) else {}
+        if str(album.get("id") or "").startswith(cls.UPLOAD_PREFIX):
+            return True
+        artists = value.get("artists") if isinstance(value.get("artists"), list) else []
+        return any(isinstance(artist, dict) and str(artist.get("id") or "").startswith(cls.UPLOAD_PREFIX) for artist in artists)
+
+    def _remember_upload(self, video_id: str) -> None:
+        vid = self._watch_id(video_id)
+        if not vid:
+            return
+        with self._lock:
+            self._upload_ids.pop(vid, None)
+            self._upload_ids[vid] = time.monotonic()
+            while len(self._upload_ids) > 5000:
+                self._upload_ids.pop(next(iter(self._upload_ids)))
+
+    def _remember_uploads_in(self, value: Any) -> None:
+        """Note every upload track in an answer (a cached answer is not normalised again)."""
+        items: List[Any] = []
+        if isinstance(value, dict):
+            for key in ("items", "tracks"):
+                if isinstance(value.get(key), list):
+                    items.extend(value[key])
+        for item in items:
+            if isinstance(item, dict) and item.get("isUpload") and item.get("type") == "track":
+                self._remember_upload(str(item.get("videoId") or item.get("id") or ""))
+
+    def is_upload(self, video_id: Any) -> bool:
+        """Whether `video_id` is one of the account's uploads, as far as this session has seen (the Uploads list kept
+        in the library cache counts, so a restart does not forget them)."""
+        vid = self._watch_id(video_id)
+        if not vid:
+            return False
+        with self._lock:
+            if vid in self._upload_ids:
+                return True
+            scanned = self._upload_ids_scanned
+            self._upload_ids_scanned = True
+        if not scanned:
+            cached = self._read_library_cache().get("uploaded_tracks")
+            if isinstance(cached, dict):
+                self._remember_uploads_in(cached.get("payload"))
+            with self._lock:
+                return vid in self._upload_ids
+        return False
+
+    def normalize_item(self, value: Any, forced_type: str = "", upload: bool = False) -> Optional[Dict[str, Any]]:
         if not isinstance(value, dict):
             return None
         result_type = str(forced_type or value.get("resultType") or value.get("type") or "").lower()
         video_id = str(value.get("videoId") or "").strip()
         browse_id = str(value.get("browseId") or value.get("playlistId") or value.get("id") or "").strip()
+        is_upload = bool(upload) or self._is_upload_value(value, browse_id)
+        if result_type == "upload":
+            result_type = "track" if video_id else ("artist" if "artist" in browse_id else "album")
         artists = self._artists(value)
         title = self._display_text(value.get("title") or value.get("name") or value.get("artist"))
         if result_type in {"artist", "profile"} and not title and artists:
@@ -936,6 +1013,14 @@ class YouTubeMusicService:
                 track["isPodcast"] = True
                 if value.get("date"):
                     track["release_date"] = str(value.get("date") or "")
+            if is_upload and not is_episode:
+                # An upload: its album and artist ids (when it has any) are private upload pages, opened by get_detail;
+                # entityId is the upload's own id beside the videoId that plays it.
+                track["isUpload"] = True
+                entity_id = str(value.get("entityId") or "").strip()
+                if entity_id:
+                    track["entityId"] = entity_id
+                self._remember_upload(video_id)
             return track
         if result_type in {"album", "single"} or browse_id.startswith("MPRE"):
             kind = "album"
@@ -958,12 +1043,14 @@ class YouTubeMusicService:
         }
         if is_podcast_show and kind == "playlist":
             normalized["isPodcast"] = True
+        if is_upload and kind in {"album", "artist"}:
+            normalized["isUpload"] = True
         return normalized
 
-    def _normalize_many(self, values: Any, forced_type: str = "") -> List[Dict[str, Any]]:
+    def _normalize_many(self, values: Any, forced_type: str = "", upload: bool = False) -> List[Dict[str, Any]]:
         if not isinstance(values, list):
             return []
-        return [item for item in (self.normalize_item(value, forced_type) for value in values) if item]
+        return [item for item in (self.normalize_item(value, forced_type, upload) for value in values) if item]
 
     def _collect_new_releases(self, client: Any, max_total: int = 40) -> List[Dict[str, Any]]:
         """Public 'New albums & singles' shelf — no authentication required."""
@@ -1065,17 +1152,52 @@ class YouTubeMusicService:
                 return self._normalize_many(values, forced_type)[:20]
 
             groups: Dict[str, List[Dict[str, Any]]] = {}
-            with ThreadPoolExecutor(max_workers=len(searches), thread_name_prefix="NowPlaying-YTM-Search") as pool:
+            signed_in = self._has_auth()
+            with ThreadPoolExecutor(max_workers=len(searches) + 1, thread_name_prefix="NowPlaying-YTM-Search") as pool:
                 futures = {
                     key: pool.submit(fetch_group, request_clients[key], search_filter, forced_type)
                     for key, (search_filter, forced_type) in searches.items()
                 }
+                # Core 3.4.25 (AI6): the account's own uploads, searched beside the catalog (signed in only).
+                uploads_future = pool.submit(self._search_uploads, cleaned) if signed_in else None
                 for key, future in futures.items():
                     groups[key] = future.result()
+                groups["uploads"] = uploads_future.result() if uploads_future is not None else []
             return {key: {"items": items} for key, items in groups.items()}
 
-        # v2: results now include podcasts and episodes; skip older cached shapes.
-        return self._without_unavailable(self._cached(f"search:v2:{cleaned.casefold()}", 900.0, produce))
+        # v3: results now include the account's uploads; skip older cached shapes.
+        result = self._without_unavailable(self._cached(f"search:v3:{cleaned.casefold()}", 900.0, produce))
+        self._remember_uploads_in((result.get("uploads") if isinstance(result, dict) else None) or {})
+        return result
+
+    def _search_uploads(self, query: str) -> List[Dict[str, Any]]:
+        """The account's uploads matching `query`: ytmusicapi's search with scope="uploads" (no filter is allowed
+        there); when that fails, the cached Uploads songs matched here by title, artist or album."""
+        client = self._independent_client_for_request(True)
+        try:
+            with self._request_context(client):
+                values = client.search(query, scope="uploads", limit=20)
+            return self._normalize_many(values, "", upload=True)[:20]
+        except Exception as exc:
+            self._log(f"YouTube Music uploads search unavailable ({type(exc).__name__}); matching the cached uploads")
+        wanted = query.casefold()
+        cached = self._read_library_cache().get("uploaded_tracks")
+        payload = cached.get("payload") if isinstance(cached, dict) else None
+        items = payload.get("items") if isinstance(payload, dict) and isinstance(payload.get("items"), list) else []
+        found: List[Dict[str, Any]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            words = " ".join([
+                str(item.get("name") or ""),
+                " ".join(str(artist.get("name") or "") for artist in item.get("artists") or [] if isinstance(artist, dict)),
+                str((item.get("album") or {}).get("name") or "") if isinstance(item.get("album"), dict) else "",
+            ]).casefold()
+            if wanted in words:
+                found.append(item)
+            if len(found) >= 20:
+                break
+        return found
 
     def find_soundtrack(self, game: str, platform: str = "") -> Dict[str, Any]:
         """Up to three soundtrack albums/playlists for a game, best first (mix_soundtrack ranks them)."""
@@ -1696,7 +1818,7 @@ class YouTubeMusicService:
 
     LIKE_STATE_TTL = 900.0
 
-    def get_like_status(self, video_id: Any) -> Dict[str, Any]:
+    def get_like_status(self, video_id: Any, upload: bool = False) -> Dict[str, Any]:
         """Whether the account likes a song: {"videoId", "liked": True | False | None}.
 
         None means unknown (signed out, or YouTube Music did not say). The rating is read from the song's watch
@@ -1706,6 +1828,9 @@ class YouTubeMusicService:
         vid = self._watch_id(video_id)
         if not vid or not self._has_auth():
             return {"videoId": vid, "liked": None}
+        if upload or self.is_upload(vid):
+            # Core 3.4.25 (AI5): an upload's heart is its membership of the "Liked Uploads" playlist.
+            return self.upload_like_status(vid)
         now = time.monotonic()
         with self._lock:
             known = self._like_state.get(vid)
@@ -1733,13 +1858,16 @@ class YouTubeMusicService:
                     self._like_state.pop(next(iter(self._like_state)))
         return {"videoId": vid, "liked": liked}
 
-    def rate_song(self, video_id: Any, liked: Any) -> Dict[str, Any]:
-        """Like a song (liked True) or remove the rating (False) with ytmusicapi's rate_song: {"videoId", "liked"}."""
+    def rate_song(self, video_id: Any, liked: Any, upload: bool = False) -> Dict[str, Any]:
+        """Like a song (liked True) or remove the rating (False) with ytmusicapi's rate_song: {"videoId", "liked"}.
+        An upload is never rated: its like is its membership of the "Liked Uploads" playlist (like_upload)."""
         vid = self._watch_id(video_id)
         if not vid:
             raise RuntimeError("Invalid YouTube Music item")
         if not self._has_auth():
             raise RuntimeError(self.SIGN_IN_EXPIRED)
+        if upload or self.is_upload(vid):
+            return self.like_upload(vid, liked)
         self._ensure_imports()
         from ytmusicapi.models.content.enums import LikeStatus
 
@@ -1759,6 +1887,167 @@ class YouTubeMusicService:
         for key in ("detail:playlist:LM", "detail:playlist:VLLM"):
             self._forget_cached(key)
         return {"videoId": vid, "liked": wanted}
+
+    # ---- Liked Uploads (Core 3.4.25, AI5) ----
+    #
+    # YouTube Music cannot rate an upload the way it rates a song, so a heart on an upload adds it to (or removes it
+    # from) a private playlist of the account's own, "Liked Uploads". It is created once, on the first upload liked
+    # here, and its id is kept in the settings beside the account it belongs to. It is only ever found by that id: a
+    # playlist the user made with the same title is never taken for it. No playlist id is written to the log.
+
+    LIKED_UPLOADS_TITLE = "Liked Uploads"
+    LIKED_UPLOADS_DESCRIPTION = "Uploads you liked in Awesome Mix."
+    LIKED_UPLOADS_TTL = 300.0
+
+    def _liked_uploads_account(self) -> str:
+        """The signed-in account the cached playlist id belongs to, as a digest (the name is not stored twice)."""
+        profile = self.settings.get("profile") if isinstance(self.settings.get("profile"), dict) else {}
+        name = str(profile.get("channelHandle") or profile.get("accountName") or "")
+        return hashlib.sha256(name.encode("utf-8")).hexdigest()[:24]
+
+    def liked_uploads_playlist_id(self) -> str:
+        """The "Liked Uploads" playlist id created here for this account, or ""."""
+        record = self.settings.get("liked_uploads")
+        if not isinstance(record, dict) or record.get("account") != self._liked_uploads_account():
+            return ""
+        return self._watch_id(record.get("playlistId"))
+
+    def _keep_liked_uploads_playlist_id(self, playlist_id: str) -> None:
+        with self._lock:
+            if playlist_id:
+                self.settings["liked_uploads"] = {"playlistId": playlist_id, "account": self._liked_uploads_account()}
+            else:
+                self.settings.pop("liked_uploads", None)
+            self._liked_uploads_members_cache = None
+            self._save_settings()
+
+    @staticmethod
+    def _playlist_gone(exc: BaseException) -> bool:
+        text = " ".join(str(exc).split()).casefold()
+        return "http 404" in text or "not found" in text or "does not exist" in text
+
+    def _liked_uploads_members(self, client: Any, refresh: bool = False) -> Dict[str, str]:
+        """{videoId: setVideoId} of the "Liked Uploads" playlist ({} when there is none yet). A playlist that is gone
+        (deleted on YouTube Music) is forgotten, so the next like creates a new one."""
+        playlist_id = self.liked_uploads_playlist_id()
+        if not playlist_id:
+            return {}
+        now = time.monotonic()
+        with self._lock:
+            cached = self._liked_uploads_members_cache
+        if cached and not refresh and now - cached[0] < self.LIKED_UPLOADS_TTL:
+            return dict(cached[1])
+        try:
+            with self._request_context(client):
+                value = client.get_playlist(playlist_id, limit=None)
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                raise
+            if self._playlist_gone(exc):
+                self._log("YouTube Music Liked Uploads playlist is gone; a new one is made on the next upload liked")
+                self._keep_liked_uploads_playlist_id("")
+                return {}
+            raise
+        members: Dict[str, str] = {}
+        for track in (value.get("tracks") if isinstance(value, dict) else None) or []:
+            if isinstance(track, dict) and track.get("videoId"):
+                members[str(track["videoId"])] = str(track.get("setVideoId") or "")
+        with self._lock:
+            self._liked_uploads_members_cache = (time.monotonic(), dict(members))
+        return members
+
+    def upload_like_status(self, video_id: Any) -> Dict[str, Any]:
+        """Whether an upload is in the "Liked Uploads" playlist: {"videoId", "liked": True | False | None}."""
+        vid = self._watch_id(video_id)
+        if not vid or not self._has_auth():
+            return {"videoId": vid, "liked": None}
+        self._remember_upload(vid)
+        if not self.liked_uploads_playlist_id():
+            return {"videoId": vid, "liked": False}
+        try:
+            members = self._liked_uploads_members(self._independent_client_for_request(True))
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                self._note_auth(False, "Liked Uploads refused the sign-in")
+            self._log(f"YouTube Music Liked Uploads unavailable ({type(exc).__name__})")
+            return {"videoId": vid, "liked": None}
+        return {"videoId": vid, "liked": vid in members}
+
+    def like_upload(self, video_id: Any, liked: Any) -> Dict[str, Any]:
+        """Add an upload to the "Liked Uploads" playlist (liked True) or take it out (False); never rate_song.
+        The playlist is created with the first upload liked. {"videoId", "liked"}."""
+        vid = self._watch_id(video_id)
+        if not vid:
+            raise RuntimeError("Invalid YouTube Music item")
+        if not self._has_auth():
+            raise RuntimeError(self.SIGN_IN_EXPIRED)
+        wanted = bool(liked)
+        self._remember_upload(vid)
+        client = self._client_for_request(True)
+        try:
+            with self._liked_uploads_lock:
+                members = self._liked_uploads_members(client)
+                playlist_id = self.liked_uploads_playlist_id()
+                if wanted and vid not in members:
+                    if not playlist_id:
+                        with self._request_context(client):
+                            created = client.create_playlist(self.LIKED_UPLOADS_TITLE, self.LIKED_UPLOADS_DESCRIPTION,
+                                                             "PRIVATE", video_ids=[vid])
+                        created_id = self._watch_id(created) if isinstance(created, str) else ""
+                        if not created_id:
+                            raise RuntimeError("YouTube Music did not create the Liked Uploads playlist")
+                        self._keep_liked_uploads_playlist_id(created_id)
+                        members = {vid: ""}
+                    else:
+                        with self._request_context(client):
+                            answer = client.add_playlist_items(playlist_id, [vid])
+                        if not (isinstance(answer, dict) and "SUCCEEDED" in str(answer.get("status") or "")):
+                            raise RuntimeError("YouTube Music did not add the upload to Liked Uploads")
+                        set_video_id = ""
+                        for result in answer.get("playlistEditResults") or []:
+                            if isinstance(result, dict) and str(result.get("videoId") or "") == vid:
+                                set_video_id = str(result.get("setVideoId") or "")
+                        members[vid] = set_video_id
+                elif not wanted and vid in members:
+                    set_video_id = members.get(vid) or ""
+                    if not set_video_id:
+                        set_video_id = self._liked_uploads_members(client, refresh=True).get(vid, "")
+                    if set_video_id:
+                        with self._request_context(client):
+                            client.remove_playlist_items(playlist_id, [{"videoId": vid, "setVideoId": set_video_id}])
+                    members.pop(vid, None)
+                with self._lock:
+                    self._liked_uploads_members_cache = (time.monotonic(), dict(members))
+        except Exception as exc:
+            if mix_speed_dial.is_auth_failure(exc):
+                self._note_auth(False, "Liked Uploads refused the sign-in")
+                raise RuntimeError(self.SIGN_IN_EXPIRED) from None
+            self._log(f"YouTube Music Liked Uploads change failed ({type(exc).__name__})")
+            raise RuntimeError("YouTube Music could not change Liked Uploads") from None
+        # Liked Music shows the liked uploads too: its cached list is stale.
+        for key in ("detail:playlist:LM", "detail:playlist:VLLM"):
+            self._forget_cached(key)
+        return {"videoId": vid, "liked": wanted}
+
+    def _liked_upload_tracks(self, client: Any) -> List[Dict[str, Any]]:
+        """The "Liked Uploads" playlist's songs, for Liked Music ([] when there is none or it cannot be read)."""
+        playlist_id = self.liked_uploads_playlist_id()
+        if not playlist_id:
+            return []
+        try:
+            with self._request_context(client):
+                value = client.get_playlist(playlist_id, limit=None)
+        except Exception as exc:
+            if self._playlist_gone(exc):
+                self._keep_liked_uploads_playlist_id("")
+            self._log(f"YouTube Music Liked Uploads unavailable for Liked Music ({type(exc).__name__})")
+            return []
+        raw = value.get("tracks") if isinstance(value, dict) else []
+        members = {str(track.get("videoId")): str(track.get("setVideoId") or "") for track in raw or []
+                   if isinstance(track, dict) and track.get("videoId")}
+        with self._lock:
+            self._liked_uploads_members_cache = (time.monotonic(), members)
+        return self._normalize_many(raw, "track", upload=True)
 
     # ---- Pictures the page could not load (Core 3.4.23 review) ----
 
@@ -1923,6 +2212,16 @@ class YouTubeMusicService:
                 elif section == "podcasts":
                     raw = client.get_library_podcasts(limit=limit)
                     forced = "podcast"
+                elif section == "uploaded_tracks":
+                    # Core 3.4.25 (AI1): the account's uploads (songs, albums, artists), signed in only.
+                    raw = client.get_library_upload_songs(limit=limit)
+                    forced = "track"
+                elif section == "uploaded_albums":
+                    raw = client.get_library_upload_albums(limit=limit)
+                    forced = "album"
+                elif section == "uploaded_artists":
+                    raw = client.get_library_upload_artists(limit=limit)
+                    forced = "artist"
                 elif section == "new_episodes":
                     # "New episodes" from the podcasts the account follows (YouTube Music's RDPN list).
                     try:
@@ -1951,13 +2250,16 @@ class YouTubeMusicService:
                 else:
                     raw = []
                     forced = "track"
-            items = self._normalize_many(raw, forced)
+            items = self._normalize_many(raw, forced, upload=section in self.UPLOAD_SECTIONS)
             payload = {"artists": {"items": items}} if section == "artists" else {"items": items}
             self._write_library_cache(section, payload, load_all, library_cache_generation)
             return payload
 
         try:
-            return self._without_unavailable(self._cached(f"library:{section}:{'all' if load_all else limit}", 360.0, produce))
+            result = self._without_unavailable(self._cached(f"library:{section}:{'all' if load_all else limit}", 360.0, produce))
+            if section == "uploaded_tracks":
+                self._remember_uploads_in(result)
+            return result
         except Exception as exc:
             if mix_speed_dial.is_auth_failure(exc):
                 self._note_auth(False, "library refused the sign-in")
@@ -1987,6 +2289,8 @@ class YouTubeMusicService:
             return tracks
 
         def produce() -> Dict[str, Any]:
+            if item_id.startswith(self.UPLOAD_PREFIX):
+                return self._upload_detail(item_id, backfill_cover)
             if kind == "album":
                 with self._request_context(client):
                     value = client.get_album(item_id)
@@ -2007,6 +2311,11 @@ class YouTubeMusicService:
                         item = self.normalize_item({**value, "playlistId": item_id, "resultType": "playlist"})
                         cover = item.get("images") if isinstance(item, dict) else []
                         tracks = backfill_cover(self._normalize_many(value.get("tracks") if isinstance(value, dict) else [], "track"), cover or [])
+                        if stripped == "LM" and self._has_auth():
+                            # Core 3.4.25 (AI5): Liked Music holds the liked uploads too, so every like plays from one place.
+                            seen = {str(track.get("videoId") or "") for track in tracks}
+                            tracks.extend(track for track in self._liked_upload_tracks(client)
+                                          if str(track.get("videoId") or "") not in seen)
                         return {"kind": kind, "item": item, "tracks": tracks, "albums": [], "unavailableCount": self._greyed_count(value.get("tracks") if isinstance(value, dict) else [])}
                     except Exception as exc:
                         # Podcast shows are returned by the playlist endpoint but use a
@@ -2044,7 +2353,69 @@ class YouTubeMusicService:
                 "backgroundFallbackImage": (self._images(value) or [{"url": ""}])[-1]["url"],
             }
 
-        return self._without_unavailable(self._cached(f"detail:{kind}:{item_id}", 600.0, produce))
+        result = self._without_unavailable(self._cached(f"detail:{kind}:{item_id}", 600.0, produce))
+        self._remember_uploads_in(result if isinstance(result, dict) else {})
+        return result
+
+    def _upload_detail(self, item_id: str, backfill_cover: Callable[[List[Dict[str, Any]], List[Dict[str, Any]]], List[Dict[str, Any]]]) -> Dict[str, Any]:
+        """Core 3.4.25 (AI2): an upload album (get_library_upload_album) or upload artist (get_library_upload_artist) page.
+        Its tracks play in the page's order with nothing after them (no radio exists for an upload)."""
+        if not self._has_auth():
+            raise RuntimeError(self.SIGN_IN_EXPIRED)
+        client = self._client_for_request(True)
+        if item_id.startswith(self.UPLOAD_ALBUM_PREFIX):
+            with self._request_context(client):
+                value = client.get_library_upload_album(item_id)
+            value = value if isinstance(value, dict) else {}
+            item = self.normalize_item({**value, "browseId": item_id, "resultType": "album"}, upload=True) or {
+                "id": item_id, "uri": f"ytmusic:album:{item_id}", "type": "album", "name": "", "artists": [], "images": [], "isUpload": True}
+            item.pop("playlistId", None)
+            tracks = self._normalize_many(value.get("tracks"), "track", upload=True)
+            for track in tracks:
+                # Album pages list the songs without their artist or album; they are the album's.
+                if not track.get("artists") and item.get("artists"):
+                    track["artists"] = [dict(artist) for artist in item["artists"]]
+                album = track.get("album") if isinstance(track.get("album"), dict) else {}
+                if not album.get("id"):
+                    album["id"] = item_id
+                if not album.get("name"):
+                    album["name"] = str(item.get("name") or "")
+                track["album"] = album
+            tracks = backfill_cover(tracks, item.get("images") or [])
+            return {"kind": "album", "item": item, "tracks": tracks, "albums": [], "isUpload": True}
+        if item_id.startswith(self.UPLOAD_ARTIST_PREFIX):
+            with self._request_context(client):
+                value = client.get_library_upload_artist(item_id, limit=None)
+            raw = value if isinstance(value, list) else []
+            tracks = self._normalize_many(raw, "track", upload=True)
+            name = ""
+            for track in tracks:
+                for artist in track.get("artists") or []:
+                    if artist.get("id") == item_id and artist.get("name"):
+                        name = str(artist["name"])
+                        break
+                if name:
+                    break
+            if not name and tracks and tracks[0].get("artists"):
+                name = str(tracks[0]["artists"][0].get("name") or "")
+            pictures = next((track.get("images") for track in tracks if track.get("images")), [])
+            item = {"id": item_id, "uri": f"ytmusic:artist:{item_id}", "type": "artist", "name": name, "description": "",
+                    "artists": [], "images": list(pictures or []), "release_date": "", "owner": {"display_name": ""}, "isUpload": True}
+            albums: List[Dict[str, Any]] = []
+            seen_albums: set = set()
+            for track in tracks:
+                album = track.get("album") if isinstance(track.get("album"), dict) else {}
+                album_id = str(album.get("id") or "")
+                if not album_id.startswith(self.UPLOAD_ALBUM_PREFIX) or album_id in seen_albums:
+                    continue
+                seen_albums.add(album_id)
+                albums.append({"id": album_id, "uri": f"ytmusic:album:{album_id}", "type": "album", "name": str(album.get("name") or ""),
+                               "artists": [{"name": name, "id": item_id}] if name else [], "images": list(track.get("images") or []),
+                               "release_date": "", "description": "", "owner": {"display_name": ""}, "isUpload": True})
+            background = (pictures or [{"url": ""}])[-1].get("url", "") if pictures else ""
+            return {"kind": "artist", "item": item, "tracks": tracks, "albums": albums, "isUpload": True,
+                    "backgroundImage": background, "backgroundFallbackImage": background}
+        raise RuntimeError("Invalid YouTube Music item")
 
     def _cookie_header(self) -> str:
         auth = self.settings.get("auth") if isinstance(self.settings.get("auth"), dict) else {}
@@ -2121,6 +2492,7 @@ class YouTubeMusicService:
         quality: str,
         request_headers: Dict[str, str],
         now: float,
+        authenticated: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """Resolve a playable URL through YouTube Music's player response.
 
@@ -2128,7 +2500,7 @@ class YouTubeMusicService:
         the visible metadata/audio gap. Some videos expose only ciphered formats;
         those are intentionally rejected so the yt-dlp fallback can decipher them.
         """
-        client = self._client_for_request()
+        client = self._client_for_request(authenticated)
         with self._request_context(client):
             song = client.get_song(clean_id)
         if not isinstance(song, dict):
@@ -2315,7 +2687,7 @@ class YouTubeMusicService:
                 removed += 1
         return removed
 
-    def resolve_stream(self, video_id: str) -> Dict[str, Any]:
+    def resolve_stream(self, video_id: str, upload: bool = False) -> Dict[str, Any]:
         """Resolve once per track/quality, sharing in-flight work with prefetch.
 
         Focus prefetch and an immediate Play press used to occupy both YouTube
@@ -2326,6 +2698,8 @@ class YouTubeMusicService:
         clean_id = re.sub(r"[^A-Za-z0-9_-]", "", str(video_id or ""))[:32]
         if not clean_id:
             raise RuntimeError("Invalid YouTube Music track")
+        if upload:
+            self._remember_upload(clean_id)
         refused = self._unavailable_reason(clean_id)
         if refused:
             raise RuntimeError(f"YouTube Music did not return a playable audio stream ({refused})")
@@ -2358,7 +2732,9 @@ class YouTubeMusicService:
         try:
             return self._resolve_stream_uncached(clean_id)
         except Exception as exc:
-            self._remember_unavailable(clean_id, exc)
+            # An upload is private by nature: a refusal on one path ("Private video") is not remembered for weeks.
+            if not self.is_upload(clean_id):
+                self._remember_unavailable(clean_id, exc)
             raise
         finally:
             if owner:
@@ -2425,11 +2801,16 @@ class YouTubeMusicService:
         if cookie:
             headers["Cookie"] = cookie
 
+        # Core 3.4.25 (AI4): an upload is private to the account, so it is resolved through the signed-in paths only (the
+        # player response with the account's sign-in, then yt-dlp with its cookies); the cookie-less client cannot
+        # play it and would only cost a failed request first.
+        is_upload = self.is_upload(clean_id)
+
         # Fast path: ytmusicapi already has the authenticated InnerTube context
         # and often returns a ready-to-play adaptive audio URL in one request.
         # This removes most of the 1–2 second delay when selecting a new track.
         try:
-            direct = self._resolve_stream_from_song_api(clean_id, quality, headers, now)
+            direct = self._resolve_stream_from_song_api(clean_id, quality, headers, now, authenticated=True if is_upload else None)
             if str(direct.get("url") or "").startswith("http") and self._probe_direct_stream(direct):
                 with self._lock:
                     if len(self._stream_cache) >= 80:
@@ -2495,6 +2876,8 @@ class YouTubeMusicService:
             (f"https://www.youtube.com/watch?v={clean_id}", ["visionos"], False),
             (f"https://music.youtube.com/watch?v={clean_id}", ["web_music", "web_embedded", "tv_downgraded", "web"], True),
         ]
+        if is_upload:
+            attempts = [attempt for attempt in attempts if attempt[2]]
         info: Dict[str, Any] = {}
         info_used_cookie = False
         errors: List[str] = []

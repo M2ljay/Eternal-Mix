@@ -53,6 +53,12 @@ export function startPlan(items: any[], index: number, pick: PickKind, collectio
   if (!tracks.length) return { tracks: [], index: 0, context: null };
   const selectedIndex = Math.max(0, Math.min(Math.floor(Number(index) || 0), tracks.length - 1));
   const selected = tracks[selectedIndex];
+  // 1.5.0 (AI4): an upload has no radio. Up next is the rest of the list it was picked from (its album, the Uploads
+  // list, a search's uploads), the other uploads in it, in order; nothing follows the last one.
+  if (selected?.isUpload === true) {
+    const list = tracks.filter((track) => track?.isUpload === true);
+    return { tracks: list, index: Math.max(0, list.indexOf(selected)), context: null };
+  }
   if (selected?.isPodcast === true) {
     return pick === "song" ? { tracks: [selected], index: 0, context: null } : { tracks, index: selectedIndex, context: null };
   }

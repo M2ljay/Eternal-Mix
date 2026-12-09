@@ -274,7 +274,9 @@ def test_youtube_music_search_runs_categories_in_parallel() -> None:
         service._independent_client_for_request = lambda *_args: Client()
         service._request_context = lambda _client: contextlib.nullcontext()
         result = service.search("parallel test")
-        assert set(result) == {"tracks", "albums", "artists", "playlists", "podcasts", "episodes"}
+        # Signed out: the uploads group (Awesome Mix 1.5, queue AI6) is answered empty without a request.
+        assert set(result) == {"tracks", "albums", "artists", "playlists", "podcasts", "episodes", "uploads"}
+        assert result["uploads"] == {"items": []}
         assert maximum_active == 6
 
 

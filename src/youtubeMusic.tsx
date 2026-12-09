@@ -36,16 +36,18 @@ import { THEME_ACCENT, THEME_CARD_BG, THEME_CARD_BORDER, useCoreRoot, useQamThem
 import { CORE_ROOT_CSS } from "./corePalette";
 import { createUpNext, startPlan, type PickKind, type UpNextFetcher } from "./upNext";
 import { likeVideoId, useLike } from "./likeState";
+import { isUploadSection, splitUploadResults, uploadsPillTarget, uploadSwitchLabelKey, UPLOAD_SECTIONS, UPLOADS_PILL, withUploadsPill, type UploadSection } from "./uploadsModel";
 
 // YouTube red outside the Core theme; Core's crimson inside it.
 const YOUTUBE_RED = "var(--mix-accent, #ff0033)";
 type BrowserTab = "home" | "library" | "podcasts" | "settings";
-type LibrarySection = "tracks" | "albums" | "playlists" | "artists" | "podcasts" | "episodes";
+type LibrarySection = "tracks" | "albums" | "playlists" | "artists" | "podcasts" | "episodes" | UploadSection;
 // The full-screen page's top tabs, in order (L1 / R1 cycle them; 1.4.0: search lives in Library).
 const PAGE_TABS: BrowserTab[] = ["home", "library", "podcasts", "settings"];
 const SEARCH_GROUPS = ["artists", "albums", "tracks", "playlists", "podcasts", "episodes"] as const;
 // Sections whose rows are playable items (songs or podcast episodes) rather than containers.
-const isTrackListSection = (section: string) => section === "tracks" || section === "episodes";
+const isTrackListSection = (section: string) => section === "tracks" || section === "episodes" || section === "uploaded_tracks";
+const hasSearchResults = (results: any) => SEARCH_GROUPS.some((key) => results?.[key]?.items?.length) || Boolean(results?.uploads?.items?.length);
 type DetailState = { kind: "album" | "playlist" | "artist"; id: string; title: string; data?: any } | null;
 
 const fullButton: CSSProperties = {
@@ -164,7 +166,7 @@ function prefetchTrack(item: any) {
       if (!oldest) break;
       prefetchedStreams.delete(oldest);
     }
-    void python.youtubeMusicPrepareStream(videoId).then((result) => {
+    void python.youtubeMusicPrepareStream(videoId, item?.isUpload === true).then((result) => {
       if (!result?.ok) prefetchedStreams.delete(videoId);
     }).catch(() => prefetchedStreams.delete(videoId));
   }, 90);
@@ -190,7 +192,7 @@ async function playItems(items: any[], index = 0, pick: PickKind = "list", colle
     // URL is cached, the source switch and HTMLAudio handoff happen back-to-back
     // instead of leaving one or two seconds of silence after the title changes.
     if (videoId) {
-      const prepared = await python.youtubeMusicPrepareStream(videoId);
+      const prepared = await python.youtubeMusicPrepareStream(videoId, selected?.isUpload === true);
       if (!prepared?.ok || !prepared.data?.url) throw new Error(String(prepared?.error ?? "YouTube Music stream is unavailable"));
     }
     await python.pauseExternalPlayback().catch(() => false);
@@ -536,6 +538,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   const [library, setLibrary] = useState<any>(null);
   const [detail, setDetail] = useState<DetailState>(null);
   const [loading, setLoading] = useState(false);
+  const [uploadsSection, setUploadsSection] = useState<UploadSection>("uploaded_tracks");
   const requestSerial = useRef(0);
 
   const run = useCallback(async (operation: () => Promise<python.ApiResult>, apply: (value: any) => void) => {
@@ -556,6 +559,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
   const loadLibrary = useCallback((section: LibrarySection) => {
     librarySectionRef.current = section;
     setLibrarySection(section);
+    if (isUploadSection(section)) setUploadsSection(section);
     const cached = youtubeMusicLibrarySessionCache.get(section);
     if (cached) {
       setLibrary(cached);
@@ -641,9 +645,15 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
       {query.trim().length >= 2 ? <div style={{ marginTop: u(6) }}><CoreRow icon={<FiSearch />} label={t.search} chevron={false} onActivate={searchNow} /></div> : null}
     </Focusable>
   );
+  // 1.5.0 (AI6): the account's uploads found by the search; the songs play as one list, albums and artists open.
+  const renderUploadResults = () => {
+    const uploads = splitUploadResults(searchResults?.uploads?.items);
+    return uploads.tracks.length || uploads.others.length ? <div key="uploads">{label(t.uploads)}{renderRows(uploads.tracks, true, "song")}{renderRows(uploads.others)}</div> : null;
+  };
   const renderSearchResults = () => <>
     {SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? <div key={key}>{label(String((t as any)[key]))}{renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")}</div> : null; })}
-    {!SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.noResults}</div> : null}
+    {renderUploadResults()}
+    {!hasSearchResults(searchResults) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.noResults}</div> : null}
   </>;
   const renderSearch = () => <>
     <div style={{ width: "100%" }}>
@@ -657,21 +667,37 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
       {recentSearches.length ? <>{label(t.recentSearches)}<Focusable flow-children="vertical" style={{ display: "flex", flexDirection: "column", gap: u(8) }}>{recentSearches.map((entry) => <CoreRow key={entry} icon={<FiClock />} label={entry} onActivate={() => searchFor(entry)} />)}</Focusable></> : null}
     </div> : null}
     {SEARCH_GROUPS.map((key) => { const items = searchResults?.[key]?.items ?? []; return items.length ? <div key={key}>{label(String((t as any)[key]))}{renderRows(items, isTrackListSection(key), key === "tracks" ? "song" : "list")}</div> : null; })}
-    {searchResults && !SEARCH_GROUPS.some((key) => searchResults?.[key]?.items?.length) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.noResults}</div> : null}
+    {renderUploadResults()}
+    {searchResults && !hasSearchResults(searchResults) && !loading ? <div style={{ padding: "14px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.noResults}</div> : null}
   </>;
 
   const renderLibrary = (sections: LibrarySection[]) => {
     const items = libraryItems(library, librarySection);
     // 1.4.0: the sections are filter pills in one row (Tracks / Albums / Playlists / Artists; Shows / Episodes under
     // Podcasts); the tab's own heading names the section, so there is no second heading here.
+    // 1.5.0 (AI7): Library's row ends Artists, Uploads; Uploads opens the Songs | Albums | Artists switch under it.
+    const pills = sections.includes("artists") ? withUploadsPill(sections) : sections;
+    const uploadsOpen = isUploadSection(librarySection);
     return <>
       <Focusable flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", gap: u(8), width: "100%", marginBottom: u(10) }}>
-        {sections.map((section) => (
-          <Focusable key={section} className={`amFocus amPill${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)}>
-            {String((t as any)[section])}
-          </Focusable>
-        ))}
+        {pills.map((section) => {
+          const selected = section === UPLOADS_PILL ? uploadsOpen : librarySection === section;
+          return (
+            <Focusable key={section} className={`amFocus amPill${selected ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={selected} onActivate={() => loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(librarySection, uploadsSection) : section)}>
+              {String((t as any)[section])}
+            </Focusable>
+          );
+        })}
       </Focusable>
+      {uploadsOpen ? (
+        <Focusable className="npUploadsSwitch" flow-children="horizontal" style={{ display: "flex", gap: u(8), width: "100%", marginBottom: u(10) }}>
+          {UPLOAD_SECTIONS.map((section) => (
+            <Focusable key={section} className={`amFocus amPill${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)}>
+              {String((t as any)[uploadSwitchLabelKey(section)])}
+            </Focusable>
+          ))}
+        </Focusable>
+      ) : null}
       {isTrackListSection(librarySection) && items.length ? (
         <Focusable flow-children="horizontal" style={{ display: "flex", gap: u(8), marginBottom: u(8) }}>
           <div style={{ flex: 1 }}><CoreRow icon={<FiPlay />} label={t.play} chevron={false} onActivate={() => void playItems(items)} /></div>
@@ -679,7 +705,7 @@ function YouTubeMusicQamViewContent({ view, onBack, signedOut, onOpenBigPicture,
         </Focusable>
       ) : null}
       {renderRows(items, isTrackListSection(librarySection))}
-      {!items.length ? empty() : null}
+      {!items.length ? (uploadsOpen ? (!loading ? <div className="npUploadsEmpty" style={{ padding: "12px 8px", textAlign: "center", color: CORE.hint, fontSize: uMin(15, 13) }}>{t.uploadsEmpty}</div> : null) : empty()) : null}
     </>;
   };
 
@@ -807,6 +833,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   const [sortMode, setSortMode] = useState<"recent" | "az">("recent");
   const [library, setLibrary] = useState<any>(null);
   const [detail, setDetail] = useState<DetailState>(null);
+  const [uploadsSection, setUploadsSection] = useState<UploadSection>("uploaded_tracks");
   const [artistHero, setArtistHero] = useState("");
   const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -842,6 +869,7 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
   const loadLibrary = useCallback((section: LibrarySection) => {
     librarySectionRef.current = section;
     setLibrarySection(section);
+    if (isUploadSection(section)) setUploadsSection(section);
     setLibraryTrackVisibleCount(120);
     const cached = youtubeMusicLibrarySessionCache.get(section);
     if (cached) {
@@ -1025,11 +1053,22 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     void run(() => python.youtubeMusicSearch(wanted), setSearchResults);
   };
   const clearSearch = () => { requestSerial.current += 1; setLoading(false); setSearchResults(null); setQuery(""); };
-  const renderSearchResults = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return <>{cardRow(t.artists, artists, true)}{cardRow(t.albums, albums)}{tracks.length ? <section style={{ marginTop: u(30) }}><h2 className="npYtmShelfTitle">{t.songs}</h2><Focusable flow-children="vertical">{tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(tracks, index, "song")} />)}</Focusable></section> : null}{cardRow(t.playlists, playlists)}{cardRow(t.podcasts, podcasts)}{episodes.length ? <section style={{ marginTop: u(30) }}><h2 className="npYtmShelfTitle">{t.episodes}</h2><Focusable flow-children="vertical">{episodes.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} {...statusProps(episode)} onFocus={() => prefetchTrack(episode)} onActivate={() => void playItems(episodes, index)} />)}</Focusable></section> : null}{!tracks.length && !albums.length && !artists.length && !playlists.length && !podcasts.length && !episodes.length && !loading ? <div style={{ marginTop: u(38), fontSize: u(19), color: CORE.hint }}>{t.noResults}</div> : null}</>; };
+  // 1.5.0 (AI6): the account's uploads found by the search: their songs (one list, in order), albums and artists.
+  const renderUploadResults = () => {
+    const uploads = splitUploadResults(searchResults?.uploads?.items);
+    const albums = uploads.others.filter((item: any) => itemType(item) === "album");
+    const artists = uploads.others.filter((item: any) => itemType(item) === "artist");
+    return <>
+      {uploads.tracks.length ? <section className="npYtmUploadResults" style={{ marginTop: u(30) }}><h2 className="npYtmShelfTitle">{t.uploads}</h2><Focusable className="amHairList" flow-children="vertical">{uploads.tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(uploads.tracks, index, "song")} />)}</Focusable></section> : null}
+      {cardRow(`${t.uploads} · ${t.albums}`, albums)}
+      {cardRow(`${t.uploads} · ${t.artists}`, artists, true)}
+    </>;
+  };
+  const renderSearchResults = () => { const tracks = searchResults?.tracks?.items ?? []; const albums = searchResults?.albums?.items ?? []; const artists = searchResults?.artists?.items ?? []; const playlists = searchResults?.playlists?.items ?? []; const podcasts = searchResults?.podcasts?.items ?? []; const episodes = searchResults?.episodes?.items ?? []; return <>{cardRow(t.artists, artists, true)}{cardRow(t.albums, albums)}{tracks.length ? <section style={{ marginTop: u(30) }}><h2 className="npYtmShelfTitle">{t.songs}</h2><Focusable flow-children="vertical">{tracks.map((track: any, index: number) => <MediaTvTrack key={`${track?.id}-${index}`} track={track} index={index} onFocus={() => prefetchTrack(track)} onActivate={() => void playItems(tracks, index, "song")} />)}</Focusable></section> : null}{cardRow(t.playlists, playlists)}{cardRow(t.podcasts, podcasts)}{renderUploadResults()}{episodes.length ? <section style={{ marginTop: u(30) }}><h2 className="npYtmShelfTitle">{t.episodes}</h2><Focusable flow-children="vertical">{episodes.map((episode: any, index: number) => <MediaTvTrack key={`${episode?.id}-${index}`} track={episode} index={index} {...statusProps(episode)} onFocus={() => prefetchTrack(episode)} onActivate={() => void playItems(episodes, index)} />)}</Focusable></section> : null}{!hasSearchResults(searchResults) && !loading ? <div style={{ marginTop: u(38), fontSize: u(19), color: CORE.hint }}>{t.noResults}</div> : null}</>; };
 
   const sorted = (items: any[]) => sortMode === "az" ? [...items].sort((left, right) => String(left?.name ?? "").localeCompare(String(right?.name ?? ""), undefined, { sensitivity: "base" })) : items;
   const isLiked = (item: any) => /^(VL)?LM$/.test(String(item?.id ?? item?.playlistId ?? ""));
-  const filterLabel = (section: LibrarySection) => section === "tracks" ? t.songs : section === "podcasts" && tab === "podcasts" ? t.yourShows : String((t as any)[section]);
+  const filterLabel = (section: LibrarySection | typeof UPLOADS_PILL) => section === "tracks" ? t.songs : section === "podcasts" && tab === "podcasts" ? t.yourShows : String((t as any)[section]);
   const renderItems = (section: LibrarySection, items: any[]) => {
     const visibleItems = isTrackListSection(section) ? items.slice(0, libraryTrackVisibleCount) : items;
     if (isTrackListSection(section)) return <>
@@ -1057,14 +1096,16 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     </>;
     // Artists: rows (a round picture, the name); albums, playlists and shows: a six-column grid of art (1.4.1, AC5: four
     // columns made every tile about 400 px wide on the TV).
-    if (section === "artists") return <Focusable className="amHairList" flow-children="vertical" style={{ maxWidth: u(1100) }}>{items.map((item, index) => <MediaRow key={`${item?.id}-${index}`} item={item} roundImage subtitle={t.artist} onActivate={() => openDetail(item)} />)}</Focusable>;
+    if (section === "artists" || section === "uploaded_artists") return <Focusable className="amHairList" flow-children="vertical" style={{ maxWidth: u(1100) }}>{items.map((item, index) => <MediaRow key={`${item?.id}-${index}`} item={item} roundImage subtitle={t.artist} onActivate={() => openDetail(item)} />)}</Focusable>;
     return <Focusable flow-children="grid" style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: u(18), alignItems: "start" }}>
       {visibleItems.map((item, index) => <MediaTvCard key={`${item?.id}-${index}`} item={item} onActivate={() => item?.id === "RDPN" ? openNewEpisodes() : openDetail(item)} />)}
     </Focusable>;
   };
   const sortPill = () => <Focusable className="amFocus amPill" noFocusRing role="button" aria-label={sortMode === "recent" ? t.sortRecent : t.sortAZ} onActivate={() => setSortMode((mode) => mode === "recent" ? "az" : "recent")}>{sortMode === "recent" ? t.sortRecent : t.sortAZ}<FiChevronDown size="1em" /></Focusable>;
   const renderLibrary = () => {
-    const sections: LibrarySection[] = ["playlists", "tracks", "albums", "artists", "podcasts"];
+    // 1.5.0 (AI7): Uploads right after Artists; it opens the Songs | Albums | Artists switch under the row.
+    const sections = withUploadsPill<LibrarySection>(["playlists", "tracks", "albums", "artists", "podcasts"]);
+    const uploadsOpen = isUploadSection(librarySection) && !searchResults;
     let items = sorted(libraryItems(library, librarySection));
     // Pinned at the top of Playlists: Liked Music (when the library lists it) and New episodes.
     if (librarySection === "playlists") {
@@ -1073,9 +1114,10 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
     }
     return <>
       <Focusable className="npYtmLibBar" flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: u(10) }}>
-        {sections.map((section) => (
-          <Focusable key={section} className={`amFocus amPill${librarySection === section && !searchResults ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => { clearSearch(); loadLibrary(section); }}>{filterLabel(section)}</Focusable>
-        ))}
+        {sections.map((section) => {
+          const selected = section === UPLOADS_PILL ? uploadsOpen : librarySection === section && !searchResults;
+          return <Focusable key={section} className={`amFocus amPill${selected ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={selected} onActivate={() => { clearSearch(); loadLibrary(section === UPLOADS_PILL ? uploadsPillTarget(librarySection, uploadsSection) : section); }}>{filterLabel(section)}</Focusable>;
+        })}
         {sortPill()}
         <div ref={searchBoxRef} className="npYtmSearchBox"><TextField value={query} {...({ placeholder: t.searchYouTubeMusic, "aria-label": t.searchYouTubeMusic } as any)} style={{ width: "100%", minWidth: "100%" } as any} onChange={(value: any) => setQuery(typeof value === "string" ? value : String(value?.target?.value ?? ""))} onKeyDown={(event: any) => { if (event?.key === "Enter") searchFor(query); }} /></div>
         <Focusable className="amFocus amPill" noFocusRing role="button" aria-label={t.search} onActivate={() => searchFor(query)}><FaSearch size="0.9em" />{t.search}</Focusable>
@@ -1084,8 +1126,11 @@ export function YouTubeMusicBigPicture({ onExit, onOpenVisualizer, onOpenSetting
         <div className="amLabel" style={{ margin: `0 0 ${u(10)}` }}>{t.recentSearches}</div>
         <Focusable flow-children="horizontal" style={{ display: "flex", flexWrap: "wrap", gap: u(10) }}>{recentSearches.map((entry) => <Focusable key={entry} className="amFocus amPill" noFocusRing role="button" onActivate={() => searchFor(entry)}><FiClock size="0.9em" />{entry}</Focusable>)}</Focusable>
       </div> : null}
+      {uploadsOpen ? <Focusable className="npUploadsSwitch" flow-children="horizontal" style={{ display: "flex", gap: u(10), marginTop: u(16) }}>
+        {UPLOAD_SECTIONS.map((section) => <Focusable key={section} className={`amFocus amPill${librarySection === section ? " amSelected" : ""}`} noFocusRing role="button" aria-pressed={librarySection === section} onActivate={() => loadLibrary(section)}>{String((t as any)[uploadSwitchLabelKey(section)])}</Focusable>)}
+      </Focusable> : null}
       <div style={{ height: u(22) }} />
-      {searchResults ? renderSearchResults() : <>{renderItems(librarySection, items)}{!items.length && !loading ? <div style={{ fontSize: u(19), color: CORE.hint }}>{t.nothingHere}</div> : null}</>}
+      {searchResults ? renderSearchResults() : <>{renderItems(librarySection, items)}{!items.length && !loading ? <div className={uploadsOpen ? "npUploadsEmpty" : undefined} style={{ fontSize: u(19), color: CORE.hint }}>{uploadsOpen ? t.uploadsEmpty : t.nothingHere}</div> : null}</>}
     </>;
   };
 

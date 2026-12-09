@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync as readFileSyncRaw } from "node:fs";
+const readFileSync = (path, ...rest) => { const text = readFileSyncRaw(path, ...rest); return typeof text === "string" ? text.replace(/\r\n/g, "\n") : text; }; // sources are read line-ending agnostic (a CRLF checkout, core.autocrlf=true)
 import ts from "typescript";
 
 const source = readFileSync(new URL("../src/qamModel.ts", import.meta.url), "utf8");
@@ -243,8 +244,8 @@ test("full-screen now playing keeps every button shortcut", () => {
   for (const button of ["BUMPER_LEFT", "BUMPER_RIGHT", "SECONDARY", "OPTIONS", "TRIGGER_LEFT", "TRIGGER_RIGHT", "RSTICK_CLICK", "DIR_UP", "DIR_DOWN", "DIR_LEFT"]) {
     assert.match(route, new RegExp(`GamepadButton\\.${button}`), button);
   }
-  assert.match(route, /setControlsHidden\(true\);\n    \}, 5000\)/);
-  assert.match(route, /npFullscreenUpNext/);
+  assert.match(route, /ms: IDLE_MS,/, "1.5.0 (AJ1): the 12 s idle timer");
+  assert.match(route, /npFsDrawer/);
   assert.match(route, /isPodcastEpisode\(audio\.track\) \? 15 : 10/);
   assert.match(route, /isPodcastEpisode\(audio\.track\) \? 30 : 10/);
 });

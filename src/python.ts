@@ -289,12 +289,13 @@ export function youtubeMusicGetHome(): Promise<ApiResult> {
   return call<[], ApiResult>("youtube_music_get_home");
 }
 
-export function youtubeMusicGetLikeStatus(videoId: string): Promise<ApiResult<{ videoId: string; liked: boolean | null }>> {
-  return call<[videoId: string], ApiResult<{ videoId: string; liked: boolean | null }>>("youtube_music_get_like_status", videoId);
+// 1.5.0 (AI5): `upload` asks for an upload's heart, its membership of the "Liked Uploads" playlist (never rate_song).
+export function youtubeMusicGetLikeStatus(videoId: string, upload = false): Promise<ApiResult<{ videoId: string; liked: boolean | null }>> {
+  return call<[videoId: string, upload: boolean], ApiResult<{ videoId: string; liked: boolean | null }>>("youtube_music_get_like_status", videoId, upload);
 }
 
-export function youtubeMusicRateSong(videoId: string, liked: boolean): Promise<ApiResult<{ videoId: string; liked: boolean }>> {
-  return call<[videoId: string, liked: boolean], ApiResult<{ videoId: string; liked: boolean }>>("youtube_music_rate_song", videoId, liked);
+export function youtubeMusicRateSong(videoId: string, liked: boolean, upload = false): Promise<ApiResult<{ videoId: string; liked: boolean }>> {
+  return call<[videoId: string, liked: boolean, upload: boolean], ApiResult<{ videoId: string; liked: boolean }>>("youtube_music_rate_song", videoId, liked, upload);
 }
 
 export function youtubeMusicGetImage(url: string): Promise<ApiResult<string>> {
@@ -309,7 +310,7 @@ export function youtubeMusicSearch(query: string): Promise<ApiResult> {
   return call<[query: string], ApiResult>("youtube_music_search", query);
 }
 
-export function youtubeMusicGetLibrary(section: "tracks" | "albums" | "playlists" | "artists" | "podcasts" | "episodes" | "new_episodes", maxItems = 100): Promise<ApiResult> {
+export function youtubeMusicGetLibrary(section: "tracks" | "albums" | "playlists" | "artists" | "podcasts" | "episodes" | "new_episodes" | "uploaded_tracks" | "uploaded_albums" | "uploaded_artists", maxItems = 100): Promise<ApiResult> {
   return call<[section: string, maxItems: number], ApiResult>("youtube_music_get_library", section, maxItems);
 }
 
@@ -363,15 +364,17 @@ export function getCollectorNowPlaying(appId: number): Promise<ApiResult<{ name?
   return call<[appId: number], ApiResult<{ name?: string; platform?: string }>>("get_collector_now_playing", appId);
 }
 
-export function youtubeMusicPrepareStream(videoId: string): Promise<ApiResult<{ url: string; durationMs?: number; title?: string; artist?: string; album?: string; thumbnail?: string }>> {
-  return call<[videoId: string], ApiResult<{ url: string; durationMs?: number; title?: string; artist?: string; album?: string; thumbnail?: string }>>(
+// 1.5.0 (AI4): `upload` tells the backend the song is one of the account's uploads (signed-in paths only).
+export function youtubeMusicPrepareStream(videoId: string, upload = false): Promise<ApiResult<{ url: string; durationMs?: number; title?: string; artist?: string; album?: string; thumbnail?: string }>> {
+  return call<[videoId: string, upload: boolean], ApiResult<{ url: string; durationMs?: number; title?: string; artist?: string; album?: string; thumbnail?: string }>>(
     "youtube_music_prepare_stream",
     videoId,
+    upload,
   );
 }
 
-export function youtubeMusicPrefetchStream(videoId: string): Promise<ApiResult<{}>> {
-  return call<[videoId: string], ApiResult<{}>>("youtube_music_prefetch_stream", videoId);
+export function youtubeMusicPrefetchStream(videoId: string, upload = false): Promise<ApiResult<{}>> {
+  return call<[videoId: string, upload: boolean], ApiResult<{}>>("youtube_music_prefetch_stream", videoId, upload);
 }
 
 export function youtubeMusicInvalidateStream(videoId: string): Promise<ApiResult<{ removed: number }>> {

@@ -6,7 +6,8 @@
 //    devicePixelRatio, never a tiled or upscaled image, and only where Core's starfield is not already behind the page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync as readFileSyncRaw } from "node:fs";
+const readFileSync = (path, ...rest) => { const text = readFileSyncRaw(path, ...rest); return typeof text === "string" ? text.replace(/\r\n/g, "\n") : text; }; // sources are read line-ending agnostic (a CRLF checkout, core.autocrlf=true)
 import ts from "typescript";
 
 const read = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");

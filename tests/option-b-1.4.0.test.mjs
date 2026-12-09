@@ -2,7 +2,8 @@
 // the Quick Access drawer) on Core's design rules.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync as readFileSyncRaw } from "node:fs";
+const readFileSync = (path, ...rest) => { const text = readFileSyncRaw(path, ...rest); return typeof text === "string" ? text.replace(/\r\n/g, "\n") : text; }; // sources are read line-ending agnostic (a CRLF checkout, core.autocrlf=true)
 import ts from "typescript";
 
 const read = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");
@@ -40,8 +41,8 @@ test("Now Playing: Core Starfield by default, the top bar with the cassette and 
   const top = route.slice(route.indexOf('<Focusable className="npFsTop"'), route.indexOf('className="npFullscreenEffectToast'));
   assert.match(top, /<CassetteIcon size=\{u\(22\)\} \/>/, "1.4.1: clamped (AC5)");
   assert.match(top, /\{PLUGIN_DISPLAY_NAME\}\{sourceLabel \?/);
-  assert.match(top, /onActivate=\{\(\) => openPage\(true\)\}[^\n]*<FiSearch size="1em" \/>\{ytT\.search\}/);
-  assert.match(top, /onActivate=\{\(\) => openPage\(false\)\}[^\n]*<FiGrid size="1em" \/>\{ytT\.library\}/);
+  assert.match(top, /onActivate=\{guarded\(\(\) => openPage\(true\)\)\}[^\n]*<FiSearch size="1em" \/>\{ytT\.search\}/);
+  assert.match(top, /onActivate=\{guarded\(\(\) => openPage\(false\)\)\}[^\n]*<FiGrid size="1em" \/>\{ytT\.library\}/);
   assert.match(top, /fullscreenService === "appleMusic" \?[^\n]*\n[^\n]*navigateToFullscreenSettings/, "Apple Music: Settings instead");
   assert.ok(top.indexOf("npFsLinks") < top.indexOf("npFullscreenStatus"), "links beside (before) the weather and clock");
   assert.match(route, /requestPageTab\("library", search\);\n    if \(fullscreenOpenedFromPage\) \{ navigateBackFromFullscreen\(\); return; \}/);
@@ -57,16 +58,18 @@ test("Now Playing: five centred transport buttons, a speaker slider that works, 
   assert.match(parts, /primaryFocusRules\("\.amPlay", \{ restFill: CORE\.gunmetalRaised, restText: CORE\.steel \}\)/);
   assert.match(route, /<SlimVolume value=\{shownVolume\} label=\{qT\.musicVolume\} enabled=\{Boolean\(current\)\} onStep=\{\(direction\) => changeVolume\(steppedVolume\(volumeValueRef\.current, direction\)\)\} onSet=\{changeVolume\} \/>/);
   assert.doesNotMatch(route, /focusable=\{false\}/);
-  assert.match(index, /`\.npFullscreenUpNext\{[^`]*z-index:3\}`/);
-  assert.doesNotMatch(index.match(/`\.npFullscreenUpNext\{[^`]*`/)[0], /background/, "no gunmetal panel");
-  assert.match(route, /<Focusable className="amHairList" flow-children="vertical">/);
-  assert.match(route, /className="amFocus amRow npFsQueueRow"[^\n]*onActivate=\{\(\) => void localAudioPlayer\.playIndex\(audio\.index \+ 1 \+ index\)/);
+  // 1.5.0 (AJ4): Up next is a translucent drawer at the right (no gunmetal panel, the stars show through); A plays a row.
+  assert.match(index, /`\.npFsDrawer\{[^`]*background:rgba\(0,0,0,\.62\)/);
+  assert.match(route, /<Focusable className="amHairList npFsDrawerList" flow-children="vertical">/);
+  assert.match(route, /className=\{`amFocus amRow npFsQueueRow/);
+  assert.match(route, /onActivate=\{\(\) => void localAudioPlayer\.playIndex\(row\.queueIndex\)/);
 });
 
-test("Now Playing: the D-pad reaches every control while they show; rotation only once they have faded", () => {
+test("Now Playing: the D-pad reaches every control while they show; rotation only in the clock-only and effect-only views", () => {
   const handler = route.slice(route.indexOf("onButtonDown={(event: any) => {"), route.indexOf("style={{"));
-  assert.match(handler, /button === GamepadButton\.DIR_UP \|\| button === GamepadButton\.DIR_DOWN\) \{\n\s*if \(controlsFadedOut\) \{\n\s*event\?\.preventDefault\?\.\(\);\n\s*nudgeManualRotation/);
-  assert.match(handler, /\} else keepControls\(\);/);
+  assert.match(handler, /button === GamepadButton\.DIR_UP \|\| button === GamepadButton\.DIR_DOWN\) \{\n\s*if \(viewFaded\) \{\n\s*event\?\.preventDefault\?\.\(\);\n\s*nudgeManualRotation/);
+  // 1.5.0 (AJ1): any press restarts the 12 s countdown, and in Just Listening it only wakes the controls.
+  assert.ok(handler.indexOf("if (wakeOnInput()) {") < handler.indexOf("GamepadButton.BUMPER_LEFT"));
   assert.doesNotMatch(route, /className="npFullscreenControlChain"\n\s*flow-children="horizontal"\n\s*onButtonDown/, "the control chain no longer swallows up / down");
   assert.match(route, /<Focusable className="npFullscreenControlChain" flow-children="vertical">/);
 });

@@ -25,6 +25,8 @@ import { getSavedSourceVolume, saveSourceVolume, SOURCE_VOLUME_CHANGED_EVENT } f
 import { ReactiveParticlesLayer, PARTICLE_RESOLUTION_KEY, PARTICLE_RESOLUTION_EVENT, particlePixelRatio } from "./reactiveParticles";
 import { readVisualizerLevels } from "./visualizerAudio";
 import { nudgeManualRotation, retainVisualizerControl } from "./visualizerControl";
+import { createIdleTimer, drawerAction, drawerFocusRow, drawerRows, drawerShift, IDLE_MS, listeningDrop, STAGE, stageCenter, type IdleTimer } from "./stageModel";
+import { SmoothProgressFill } from "./smoothProgress";
 import { getMixTheme, setMixTheme, THEME_ACCENT, useCoreRoot, useMixTheme, useQamThemeMatch, type MixTheme } from "./themeMatch";
 import { MixStars } from "./mixStars";
 import { MIX_BOOST, shortFocusRules } from "./mixFocus";
@@ -311,14 +313,9 @@ const defaultFullscreenEffect: FullscreenEffectKey = "starfield";
 
 type FullscreenViewMode = "standard" | "noClock" | "clockOnly" | "effectOnly";
 
-// X-button order: everything → drop clock+weather (keep cover/info/controls)
+// Y-button order (X opens Up next since Awesome Mix 1.5): everything → drop clock+weather (keep cover/info/controls)
 // → the opposite (only clock+weather) → only the effect → back to everything.
 const fullscreenViewModes: FullscreenViewMode[] = ["standard", "noClock", "clockOnly", "effectOnly"];
-
-// Y-button order: full cover → small cover aligned with the title → no cover
-// (metadata slides left into the cover's place) → back to full.
-type FullscreenCoverMode = "default" | "small" | "hidden";
-const fullscreenCoverModes: FullscreenCoverMode[] = ["default", "small", "hidden"];
 
 function normalizeEnabledAppKeys(keys: unknown): MusicAppKey[] {
   const knownKeys = new Set(musicApps.map((app) => app.key));
@@ -422,8 +419,10 @@ const STEAM_CHROME_CLASS_NAMES = [
 ] as const;
 const STEAM_KEYBOARD_CLASS_NAMES = ["VirtualKeyboard", "VirtualKeyboardContainer", "StandaloneKeyboard"] as const;
 
+// Core 3.4.25 (Core rule from AD1: no has-selector in any injected stylesheet): the plugin's own html.npFullscreenActive marker
+// (activateFullscreenChromeSuppression sets it while a full-screen view is open) scopes the hidden chrome.
 function fullscreenChromeCssSelectors(): string {
-  return scopedSelectorList(["html:has(.npFullscreenRoot)", "html.npFullscreenActive"], steamClassSelectors(STEAM_CHROME_CLASS_NAMES));
+  return scopedSelectorList(["html.npFullscreenActive"], steamClassSelectors(STEAM_CHROME_CLASS_NAMES));
 }
 
 // Verified against the supplied Steam UI chunk (18 September 2026). Native
@@ -983,14 +982,20 @@ function extractCoverPalette(url: string, fallback: CoverPaletteColor[]): Promis
   });
 }
 
+type StageCenterRef = { current: { x: number; y: number } };
+
 function ParticleVisualizerLayer(props: {
   mode: "flower" | "circle";
   coverUrl?: string;
   isPlaying: boolean;
   useLocalAudio: boolean;
+  /** Core 3.4.25 (AJ2): the stage's centre (screen fractions); the halo wraps the cover there. */
+  center?: StageCenterRef;
 }) {
   const { mode, coverUrl, isPlaying, useLocalAudio } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const centerHolder = useRef(props.center);
+  centerHolder.current = props.center;
   const paletteRef = useRef<CoverPaletteColor[]>(fallbackCoverPalette(accentForKey(loadEnabledAppKeys()[0])));
   const playingRef = useRef(isPlaying);
   const localAudioRef = useRef(useLocalAudio);
@@ -1021,6 +1026,10 @@ function ParticleVisualizerLayer(props: {
     let smoothedBass = 0;
     let smoothedMid = 0;
     let smoothedTreble = 0;
+    // The halo's centre eases toward the stage's (the drawer and Just Listening move it); it starts where the stage is,
+    // so nothing moves on page load. Numbers only: nothing is measured in the frame loop.
+    let centerFractionX = centerHolder.current?.current.x ?? .5;
+    let centerFractionY = centerHolder.current?.current.y ?? .5;
 
     const resize = () => {
       const ratio = Math.min(1.35, window.devicePixelRatio || 1);
@@ -1052,8 +1061,13 @@ function ParticleVisualizerLayer(props: {
       context.fillStyle = "#000";
       context.fillRect(0, 0, width, height);
       const scale = Math.min(width, height) / 116;
-      const centerX = width * .5;
-      const centerY = height * .5;
+      const stage = centerHolder.current?.current;
+      if (stage) {
+        centerFractionX += (stage.x - centerFractionX) * .08;
+        centerFractionY += (stage.y - centerFractionY) * .08;
+      }
+      const centerX = width * centerFractionX;
+      const centerY = height * centerFractionY;
       const measured = readVisualizerLevels(localAudioRef.current, playingRef.current, time);
       const targetEnergy = clamp(measured.energy, 0, 1);
       const response = targetEnergy > smoothedEnergy ? .28 : .075;
@@ -1138,7 +1152,7 @@ class EffectLayerBoundary extends Component<{ children?: ReactNode }, { failed: 
   }
 }
 
-function FullscreenEffectLayer(props: { effect: FullscreenEffectKey; coverUrl?: string; isPlaying: boolean; useLocalAudio: boolean }) {
+function FullscreenEffectLayer(props: { effect: FullscreenEffectKey; coverUrl?: string; isPlaying: boolean; useLocalAudio: boolean; center?: StageCenterRef }) {
   // Core Starfield draws nothing here: the page's starfield (MixStars, or Core's own behind a host) is the backdrop.
   if (props.effect === "energySaver" || props.effect === "starfield") return null;
 
@@ -1147,7 +1161,7 @@ function FullscreenEffectLayer(props: { effect: FullscreenEffectKey; coverUrl?: 
   }
 
   if (props.effect === "flower" || props.effect === "circle") {
-    return <ParticleVisualizerLayer mode={props.effect} coverUrl={props.coverUrl} isPlaying={props.isPlaying} useLocalAudio={props.useLocalAudio} />;
+    return <ParticleVisualizerLayer mode={props.effect} coverUrl={props.coverUrl} isPlaying={props.isPlaying} useLocalAudio={props.useLocalAudio} center={props.center} />;
   }
 
   if (
@@ -1199,23 +1213,43 @@ const FULLSCREEN_CORE_CSS = [
   ".npFullscreenBackdrop{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}",
   ".npFullscreenBackdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.6) saturate(.9)}",
   ".npFullscreenBackdrop::after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.72) 60%,rgba(0,0,0,.9) 100%)}",
-  `.npFullscreenCover{position:absolute;left:${u(120)};top:${u(170)};width:var(--np-cover);height:var(--np-cover);z-index:2;overflow:hidden;background:${CORE.gunmetal};box-shadow:0 30px 70px rgba(0,0,0,.6);transition:width .5s ease,height .5s ease,opacity .5s ease}`,
-  `.npFullscreenMain{position:absolute;left:calc(${u(184)} + var(--np-cover));top:${u(210)};width:${u(660)};z-index:3;transition:left .5s ease,opacity .55s ease}`,
-  `.npFullscreenCoverMode-hidden .npFullscreenMain{left:${u(120)}}`,
+  // Core 3.4.25 (AJ2, Centered Stage): the cover centred in the visualizer's halo (41 % from the top), the controls stacked
+  // under it; the whole stage slides to 39 % when Up Next opens and the cover drops to 48 % and grows 11 % in Just
+  // Listening. Transform and opacity only; the resting state has no transform change, so nothing moves on page load.
+  `.npFsStage{position:absolute;inset:0;z-index:3;pointer-events:none;transform:translate3d(0,0,0);transition:transform .45s cubic-bezier(.2,.7,.2,1)}`,
+  `.npFsDrawerOpen .npFsStage{transform:translate3d(${u(Math.round(drawerShift() * 10) / 10)},0,0)}`,
+  `.npFullscreenCover{position:absolute;left:calc(50% - ${u(STAGE.cover / 2)});top:${u(Math.round(STAGE.coverCenterY * STAGE.boardHeight - STAGE.cover / 2))};width:${u(STAGE.cover)};height:${u(STAGE.cover)};overflow:hidden;background:${CORE.gunmetal};box-shadow:0 30px 70px rgba(0,0,0,.6);transform:translate3d(0,0,0) scale(1);transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .5s ease}`,
+  `.npFsListening .npFullscreenCover{transform:translate3d(0,${u(Math.round(listeningDrop()))},0) scale(${STAGE.listeningScale})}`,
+  `.npFullscreenControls{position:absolute;left:calc(50% - ${u(STAGE.controlsWidth / 2)});top:${u(Math.round(STAGE.coverCenterY * STAGE.boardHeight + STAGE.cover / 2 + STAGE.controlsGap))};width:${u(STAGE.controlsWidth)};pointer-events:auto;transition:opacity .55s ease}`,
+  // AJ3: NOW PLAYING, the title, artist and album at the top left under the header, never wider than ~28 % of the
+  // screen (truncated), so they never reach the cover or the halo.
+  `.npFsWords{position:absolute;left:${u(STAGE.wordsLeft)};top:${u(STAGE.wordsTop)};width:${u(STAGE.wordsMaxWidth)};max-width:28%;max-height:${u(STAGE.wordsHeight)};overflow:hidden;z-index:3}`,
+  `.npFsWords .npFullscreenTitle{font-size:${u(44)};margin-top:${u(10)}}`,
+  `.npFsWords .npFullscreenText{font-size:${u(26)};margin-top:${u(10)}}`,
+  `.npFsWords .npFullscreenAlbum{font-size:${u(20)};margin-top:${u(4)}}`,
   ".npFullscreenMeta{transition:opacity .55s ease}",
+  // AJ1: Just Listening fades the top bar (with the clock), the controls and the button hints; a crimson hairline runs
+  // along the bottom edge with the song's progress.
+  ".npFsListening .npFullscreenStatus{opacity:0}",
+  ".npFsHairline{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:6;opacity:0;pointer-events:none;transition:opacity .55s ease}",
+  ".npFsListening .npFsHairline{opacity:1}",
+  // AJ4: Up Next, a translucent black drawer at the right (the stars show through), rows with 1 px hairlines; a focused
+  // row takes Core's row form (the grey plate, the 3 px crimson bar in its gutter).
+  `.npFsDrawer{position:absolute;top:0;right:0;bottom:0;width:${u(STAGE.drawerWidth)};z-index:7;box-sizing:border-box;padding:${u(96)} 0 ${u(48)};background:rgba(0,0,0,.62);transform:translate3d(100%,0,0);opacity:0;pointer-events:none;transition:transform .36s cubic-bezier(.2,.7,.2,1),opacity .3s ease}`,
+  ".npFsDrawerOpen .npFsDrawer{transform:translate3d(0,0,0);opacity:1;pointer-events:auto}",
+  `.npFsDrawerList{max-height:${u(900)};overflow-y:auto;overflow-x:hidden;scrollbar-width:none}`,
+  ".npFsDrawerList::-webkit-scrollbar{display:none}",
+  ".npFsDrawer .amHairList>*{box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)}",
+  ".npFsDrawer .amHairList>*:last-child{box-shadow:none}",
   `.npFullscreenLabel{font-size:${u(14)};font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${CORE.crimsonText}}`,
   `.npFullscreenTitle{margin:${u(12)} 0 0;font-size:${u(60)};line-height:1.08;font-weight:700;color:${CORE.white};text-shadow:0 2px 18px rgba(0,0,0,.5)}`,
   `.npFullscreenText{margin:${u(14)} 0 0;font-size:${u(28)};line-height:1.2;color:${CORE.steel};text-shadow:0 2px 16px rgba(0,0,0,.5)}`,
   `.npFullscreenAlbum{margin-top:${u(6)};font-size:${u(20)};color:${CORE.hint}}`,
-  `.npFullscreenControls{margin-top:${u(44)};transition:opacity .55s ease}`,
   ".npFullscreenControlChain{display:flex;flex-direction:column;align-items:stretch}",
   `.npFullscreenSeek{display:flex;justify-content:center;gap:${u(12)};margin-top:${u(-24)};margin-bottom:${u(4)};align-items:center}`,
   `.npFullscreenSeek .amIcon{font-size:${u(14)};color:${CORE.hint};padding:${u(4)} ${u(10)};font-variant-numeric:tabular-nums}`,
   `.npFullscreenControlChain>.npFullscreenSeek+div,.npFullscreenControlChain>div:last-child{margin-top:${u(14)}}`,
   `.npFullscreenVolume{margin:${u(22)} auto 0;width:${u(520)};max-width:100%}`,
-  // Up next: rows straight on the starfield with hairlines between them (no gunmetal panel); a focused row takes Core's
-  // row form (the grey plate, the 3 px crimson bar in its left gutter). A plays that track.
-  `.npFullscreenUpNext{position:absolute;left:${u(1440)};top:${u(150)};width:${u(416)};max-height:${u(790)};overflow:hidden;padding-bottom:${u(18)};z-index:3}`,
   `.npFsQueueRow{display:flex;align-items:center;gap:${u(14)};min-height:${u(76)};padding:0 ${u(16)} 0 ${u(22)}}`,
   `.npFullscreenChip{position:absolute;left:${u(120)};top:${u(930)};display:flex;align-items:center;gap:${u(12)};height:${u(46)};padding:0 ${u(16)};font-size:${u(16)};color:${CORE.steel};z-index:3}`,
   `.npFullscreenPad{height:${u(24)};min-width:${u(32)};padding:0 ${u(6)};box-sizing:border-box;border:1.5px solid ${CORE.hint};border-radius:${u(6)};display:inline-flex;align-items:center;justify-content:center;font-size:${u(12)};font-weight:700;color:${CORE.hint}}`,
@@ -1223,7 +1257,8 @@ const FULLSCREEN_CORE_CSS = [
   `.npFullscreenPadRound{width:${u(30)};height:${u(30)};border-radius:50%;border:1.5px solid ${CORE.steel};display:inline-flex;align-items:center;justify-content:center;font-size:${u(11)};font-weight:700}`,
   ".npFullscreenControlsFade{transition:opacity .55s ease}",
   ".npFullscreenControlsHidden .npFullscreenControlsFade{opacity:0!important;pointer-events:none}",
-  ".npFullscreenView-clockOnly .npFullscreenMain,.npFullscreenView-effectOnly .npFullscreenMain{opacity:0!important;pointer-events:none}",
+  ".npFullscreenView-clockOnly .npFsStage,.npFullscreenView-effectOnly .npFsStage{opacity:0!important}",
+  ".npFullscreenView-clockOnly .npFullscreenControls,.npFullscreenView-effectOnly .npFullscreenControls{pointer-events:none}",
 ].join("\n");
 
 function queueImage(track: any): string {
@@ -1242,9 +1277,28 @@ function FullscreenRoute() {
   const [effectToastVisible, setEffectToastVisible] = useState<boolean>(false);
   const effectToastTimerRef = useRef<number>(0);
   const [viewMode, setViewMode] = useState<FullscreenViewMode>("standard");
-  const [coverMode, setCoverMode] = useState<FullscreenCoverMode>("default");
-  const [controlsHidden, setControlsHidden] = useState<boolean>(false);
-  const idleTimerRef = useRef<number>(0);
+  // Core 3.4.25 (AJ1): "Just Listening" after 12 s without input (stageModel.ts holds the rules).
+  const [justListening, setJustListening] = useState<boolean>(false);
+  const justListeningRef = useRef(false);
+  justListeningRef.current = justListening;
+  const idleRef = useRef<IdleTimer | null>(null);
+  if (!idleRef.current) {
+    idleRef.current = createIdleTimer({
+      ms: IDLE_MS,
+      scheduler: { set: (run, ms) => window.setTimeout(run, ms), clear: (handle) => window.clearTimeout(handle as number) },
+      onIdle: () => setJustListening(true),
+      onWake: () => setJustListening(false),
+    });
+  }
+  // A press that woke the controls does nothing else, whichever of its events comes first.
+  const swallowUntilRef = useRef(0);
+  // Core 3.4.25 (AJ4): the Up Next drawer.
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const drawerOpenRef = useRef(false);
+  drawerOpenRef.current = drawerOpen;
+  const drawerRowRefs = useRef<Array<HTMLElement | null>>([]);
+  const drawerFocusTarget = useRef(-1);
+  const stageCenterRef = useRef(stageCenter({ drawerOpen: false, listening: false }));
   const playPauseRef = useRef<any>(null);
   const [coverUrl, setCoverUrl] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
@@ -1273,7 +1327,7 @@ function FullscreenRoute() {
   // Like (Core 3.4.23 review): the playing YouTube Music song's heart, at the left of the transport.
   const fullscreenAuth = useYtmAuthState(fullscreenService === "youtubeMusic");
   const like = useLike(likeVideoId(audio.track), fullscreenService === "youtubeMusic" && !needsSignIn(fullscreenAuth));
-  const queue = localMusicFullscreen ? upNext(audio.queue, audio.index, 8) : [];
+  const queueRows = localMusicFullscreen ? drawerRows(audio.queue, audio.index, 30) : [];
   const queueAlbum = localMusicFullscreen ? String(audio.track?.album?.name ?? "") : "";
   const [externalVolume, setExternalVolume] = useState<number>(() => getSavedSourceVolume(sourceVolumeStorageKey(fullscreenService), 100));
   const shownVolume = localMusicFullscreen ? audio.volume : externalVolume;
@@ -1382,42 +1436,79 @@ function FullscreenRoute() {
 
   useEffect(() => () => {
     if (effectToastTimerRef.current) window.clearTimeout(effectToastTimerRef.current);
-    if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
   }, []);
 
-  // While the controls show, any press keeps them up for another 5 s (without touching the X / Y modes).
-  const keepControls = useCallback(() => {
-    if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
-    idleTimerRef.current = window.setTimeout(() => {
-      idleTimerRef.current = 0;
-      setControlsHidden(true);
-    }, 5000);
-  }, []);
-
-  const wakeControls = useCallback(() => {
-    // Any directional input brings the full standard layout back — cover,
-    // track info and playback controls — regardless of the current view/cover mode.
-    setViewMode("standard");
-    setCoverMode("default");
-    setControlsHidden(false);
-    if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
-    idleTimerRef.current = window.setTimeout(() => {
-      idleTimerRef.current = 0;
-      setControlsHidden(true);
-    }, 5000);
-  }, []);
-
-  // Hide the controls after 5s from opening fullscreen. Play/pause, previous and
-  // next (LT/RT/R3) intentionally do NOT re-show them; only a D-pad press does.
+  // Core 3.4.25 (AJ1): the controls fade after 12 s without input. Any controller input or pointer movement restarts the
+  // countdown; it is held (no countdown) while focus is in Up Next, while seeking or changing the volume, and while
+  // playback is paused. In Just Listening any button wakes the controls at once, and that press only wakes them.
   useEffect(() => {
-    idleTimerRef.current = window.setTimeout(() => {
-      idleTimerRef.current = 0;
-      setControlsHidden(true);
-    }, 5000);
-    return () => {
-      if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
-    };
+    const idle = idleRef.current!;
+    idle.start();
+    return () => idle.dispose();
   }, []);
+  useEffect(() => { idleRef.current!.hold("paused", !isPlaying); }, [isPlaying]);
+  useEffect(() => { idleRef.current!.hold("drawer", drawerOpen); }, [drawerOpen]);
+  /** Input: restarts the countdown; true when it woke the controls (the press then does nothing else). */
+  const wakeOnInput = useCallback((): boolean => {
+    if (idleRef.current!.activity()) {
+      swallowUntilRef.current = Date.now() + 350;
+      return true;
+    }
+    return Date.now() < swallowUntilRef.current;
+  }, []);
+  /** An action from a press: skipped (the press only wakes the controls) while Just Listening shows. */
+  function guarded<A extends unknown[]>(action: (...args: A) => unknown) {
+    return (...args: A) => {
+      if (justListeningRef.current || Date.now() < swallowUntilRef.current) { wakeOnInput(); return; }
+      idleRef.current!.activity();
+      action(...args);
+    };
+  }
+  const adjusting = (on: boolean) => () => idleRef.current!.hold("adjusting", on);
+  const pointerActivity = () => { idleRef.current!.activity(); };
+
+  // Core 3.4.25 (AJ4): X, or D-pad Right from the rightmost transport button, opens Up Next with focus on the next track
+  // (the playing one when nothing follows); A plays a row; Left, B or X closes it and focus goes back to Play/Pause.
+  const openDrawer = () => {
+    if (!queueRows.length) return;
+    drawerFocusTarget.current = drawerFocusRow(queueRows);
+    setDrawerOpen(true);
+  };
+  const focusPlayPauseSoon = () => {
+    let tries = 0;
+    const focus = () => {
+      const element = playPauseRef.current as HTMLElement | null;
+      if (element && typeof element.focus === "function") { try { element.focus(); return; } catch { /* retry below */ } }
+      if (tries++ < 20) window.requestAnimationFrame(focus);
+    };
+    focus();
+  };
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    focusPlayPauseSoon();
+  };
+  useEffect(() => {
+    if (!drawerOpen) return;
+    let tries = 0;
+    let frame = 0;
+    const focus = () => {
+      const element = drawerRowRefs.current[drawerFocusTarget.current] ?? null;
+      if (element && typeof element.focus === "function") { try { element.focus(); return; } catch { /* retry below */ } }
+      if (tries++ < 20) frame = window.requestAnimationFrame(focus);
+    };
+    focus();
+    return () => window.cancelAnimationFrame(frame);
+  }, [drawerOpen]);
+  const openDrawerFromEdge = () => {
+    if (wakeOnInput()) return;
+    if (drawerAction("right", { open: drawerOpenRef.current, atRightmostTransport: true, hasRows: queueRows.length > 0 }) === "open") openDrawer();
+  };
+  const leaveFullscreen = () => {
+    if (wakeOnInput()) return;
+    if (drawerOpenRef.current) { closeDrawer(); return; }
+    navigateBackFromFullscreen();
+  };
+  stageCenterRef.current = stageCenter({ drawerOpen, listening: justListening });
 
   // Start with the play/pause button focused so the user never lands on the
   // search bar or other elements hidden behind the fullscreen overlay.
@@ -1440,16 +1531,9 @@ function FullscreenRoute() {
     });
   };
 
-  const cycleCoverMode = () => {
-    setCoverMode((currentMode) => {
-      const index = fullscreenCoverModes.indexOf(currentMode);
-      return fullscreenCoverModes[(index + 1) % fullscreenCoverModes.length];
-    });
-  };
-
-  // Playback controls fade after the 5s idle timeout in every fullscreen view
-  // (and are always hidden in the clock-only and effect-only views).
-  const controlsFadedOut = controlsHidden || viewMode === "clockOnly" || viewMode === "effectOnly";
+  // The controls are hidden in Just Listening and in the clock-only and effect-only views (Y).
+  const viewFaded = viewMode === "clockOnly" || viewMode === "effectOnly";
+  const controlsFadedOut = justListening || viewFaded;
 
   // The right stick lets the user freely spin the current fullscreen effect.
   useEffect(() => retainVisualizerControl(), []);
@@ -1533,14 +1617,26 @@ function FullscreenRoute() {
   return (
     <Focusable
       className={`npFullscreenRoot${coreClass}`}
-      onCancel={navigateBackFromFullscreen}
-      onCancelButton={navigateBackFromFullscreen}
+      onCancel={leaveFullscreen}
+      onCancelButton={leaveFullscreen}
       onButtonDown={(event: any) => {
         const button = event?.detail?.button;
+        // AJ1: every button restarts the countdown; in Just Listening the press only wakes the controls.
+        if (wakeOnInput()) {
+          event?.preventDefault?.();
+          event?.stopPropagation?.();
+          return;
+        }
         if (button === GamepadButton.BUMPER_LEFT) cycleFullscreenEffect(-1);
         else if (button === GamepadButton.BUMPER_RIGHT) cycleFullscreenEffect(1);
-        else if (button === GamepadButton.SECONDARY) cycleViewMode();
-        else if (button === GamepadButton.OPTIONS) cycleCoverMode();
+        else if (button === GamepadButton.SECONDARY) {
+          // AJ4: X opens Up Next, and closes it again.
+          const action = drawerAction("secondary", { open: drawerOpenRef.current, atRightmostTransport: false, hasRows: queueRows.length > 0 });
+          if (action !== "none") event?.preventDefault?.();
+          if (action === "open") openDrawer();
+          else if (action === "close") closeDrawer();
+        }
+        else if (button === GamepadButton.OPTIONS) cycleViewMode();
         else if (button === GamepadButton.TRIGGER_LEFT) {
           if (canUsePrevious) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("previous") : python.previousTrack());
         }
@@ -1550,20 +1646,20 @@ function FullscreenRoute() {
         else if (button === GamepadButton.RSTICK_CLICK) {
           if (canUsePlayPause) void runAction(() => localMusicFullscreen ? localAudioPlayer.command("play_pause") : python.playPause());
         }
-        // Option B: every control is reachable with the D-pad while the controls show (the top links, the transport, the
-        // volume and Up next); each press keeps them up. Once they have faded, up / down rotate the 3D effect (the right
-        // stick always does) and left / right bring the controls back, and those presses move nothing.
+        // Option B: every control is reachable with the D-pad while the controls show. In the clock-only and
+        // effect-only views (Y), up / down rotate the 3D effect (the right stick always does) and left / right bring
+        // the standard view back; those presses move nothing.
         else if (button === GamepadButton.DIR_UP || button === GamepadButton.DIR_DOWN) {
-          if (controlsFadedOut) {
+          if (viewFaded) {
             event?.preventDefault?.();
             nudgeManualRotation(button === GamepadButton.DIR_DOWN ? 1 : -1);
-          } else keepControls();
+          }
         }
         else if (button === GamepadButton.DIR_LEFT || button === GamepadButton.DIR_RIGHT) {
-          if (controlsFadedOut) {
+          if (viewFaded) {
             event?.preventDefault?.();
-            wakeControls();
-          } else keepControls();
+            setViewMode("standard");
+          }
         }
       }}
       style={{
@@ -1638,7 +1734,7 @@ function FullscreenRoute() {
           top: 13vh;
           width: 49vw;
           height: 49vw;
-          background: radial-gradient(circle, color-mix(in srgb, var(--mix-glow-cool, rgb(25,119,202)) 36%, transparent) 0%, color-mix(in srgb, var(--mix-glow-cool, rgb(25,119,202)) 16%, transparent) 28%, transparent 67%);
+          background: radial-gradient(circle, color-mix(in srgb, var(--mix-glow-cool, #D6DCE4) 36%, transparent) 0%, color-mix(in srgb, var(--mix-glow-cool, #D6DCE4) 16%, transparent) 28%, transparent 67%);
           animation:
             npFullscreenGlowDrift 23.8s ease-in-out infinite alternate-reverse,
             npFullscreenGlowHueCool 64s linear infinite alternate;
@@ -1692,7 +1788,7 @@ function FullscreenRoute() {
           background-image:
             radial-gradient(circle, rgba(255,255,255,0.2) 0, rgba(255,255,255,0.2) 0.11px, transparent 0.23px),
             radial-gradient(circle, rgba(214,220,228,0.12) 0, rgba(214,220,228,0.12) 0.1px, transparent 0.22px),
-            radial-gradient(circle, rgba(65,159,244,0.1) 0, rgba(65,159,244,0.1) 0.1px, transparent 0.22px);
+            radial-gradient(circle, rgba(214,220,228,0.1) 0, rgba(214,220,228,0.1) 0.1px, transparent 0.22px);
           background-position: 0 0, 0.45px 0.65px, 0.9px 0.25px;
           background-size: 1px 1px, 1.25px 1.25px, 1.55px 1.55px;
         }
@@ -1771,10 +1867,6 @@ function FullscreenRoute() {
 
 
 
-        .npFullscreenCoverMode-hidden .npFullscreenCover {
-          opacity: 0;
-          pointer-events: none;
-        }
 
 
 
@@ -1815,8 +1907,11 @@ function FullscreenRoute() {
       `}</style>
 
       <div
-        className={`npFullscreenRoot npFullscreenView-${viewMode} npFullscreenCoverMode-${coverMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}`}
-        style={{ ["--amu" as any]: "calc(100vw / 1920)", ["--np-cover" as any]: coverMode === "small" ? u(320) : u(500) } as CSSProperties}
+        className={`npFullscreenRoot npFullscreenView-${viewMode}${controlsFadedOut ? " npFullscreenControlsHidden" : ""}${justListening ? " npFsListening" : ""}${drawerOpen ? " npFsDrawerOpen" : ""}`}
+        style={{ ["--amu" as any]: "calc(100vw / 1920)" } as CSSProperties}
+        onPointerDown={pointerActivity}
+        onPointerMove={pointerActivity}
+        {...({ "data-np-idle-ms": IDLE_MS } as any)}
       >
         {coreClass || fullscreenEffect === "starfield" ? <MixStars /> : null}
         <style>{CORE_PARTS_CSS}</style>
@@ -1827,6 +1922,7 @@ function FullscreenRoute() {
             coverUrl={coverUrl}
             isPlaying={isPlaying}
             useLocalAudio={localMusicFullscreen}
+            center={stageCenterRef}
           />
         </EffectLayerBoundary>
         {fullscreenEffect === "energySaver" && (artistBackdrop || coverUrl) ? (
@@ -1845,10 +1941,10 @@ function FullscreenRoute() {
           </div>
           <Focusable className="npFsLinks npFullscreenControlsFade" flow-children="horizontal">
             {fullscreenService === "appleMusic" ? (
-              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={navigateToFullscreenSettings} onOKActionDescription={ytT.settings}><FiSettings size="1em" />{ytT.settings}</Focusable>
+              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={guarded(navigateToFullscreenSettings)} onOKActionDescription={ytT.settings}><FiSettings size="1em" />{ytT.settings}</Focusable>
             ) : <>
-              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={() => openPage(true)} onOKActionDescription={ytT.search}><FiSearch size="1em" />{ytT.search}</Focusable>
-              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={() => openPage(false)} onOKActionDescription={ytT.library}><FiGrid size="1em" />{ytT.library}</Focusable>
+              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={guarded(() => openPage(true))} onOKActionDescription={ytT.search}><FiSearch size="1em" />{ytT.search}</Focusable>
+              <Focusable className="amFocus amGhost" noFocusRing role="button" onActivate={guarded(() => openPage(false))} onOKActionDescription={ytT.library}><FiGrid size="1em" />{ytT.library}</Focusable>
             </>}
           </Focusable>
           <div className="npFullscreenStatus">
@@ -1861,38 +1957,40 @@ function FullscreenRoute() {
           {effectToastLabel}
         </div>
 
-        <div className="npFullscreenCover">
-          {coverUrl && coverUrl.trim() ? (
-            <img src={coverUrl} alt="" style={{ width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
-          ) : (
-            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #3A4A5A 0%, #101418 100%)", color: "rgba(214,220,228,.35)" }}>
-              <FaMusic size="1em" style={{ fontSize: u(80) }} />
-            </div>
-          )}
+        {/* AJ3: the album words at the top left, under the AWESOME MIX header. */}
+        <div className="npFsWords npFullscreenMeta">
+          <div className="npFullscreenLabel">{current ? qT.nowPlaying : " "}</div>
+          <h1 className="npFullscreenTitle amTwoLines">{title}</h1>
+          <p className="npFullscreenText amOneLine">{artist}</p>
+          <p className="npFullscreenText npFullscreenAlbum amOneLine">{album}</p>
         </div>
 
-        <div className="npFullscreenMain">
-          <div className="npFullscreenMeta">
-            <div className="npFullscreenLabel">{current ? qT.nowPlaying : " "}</div>
-            <h1 className="npFullscreenTitle amTwoLines">{title}</h1>
-            <p className="npFullscreenText amOneLine">{artist}</p>
-            <p className="npFullscreenText npFullscreenAlbum amOneLine">{album}</p>
+        {/* AJ2: the Centered Stage, the cover in the halo and the controls stacked under it. */}
+        <div className="npFsStage">
+          <div className="npFullscreenCover">
+            {coverUrl && coverUrl.trim() ? (
+              <img src={coverUrl} alt="" style={{ width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
+            ) : (
+              <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: CORE.gunmetalRaised, color: "rgba(214,220,228,.35)" }}>
+                <FaMusic size="1em" style={{ fontSize: u(80) }} />
+              </div>
+            )}
           </div>
 
-          <div className="npFullscreenControls">
+          <div className="npFullscreenControls npFullscreenControlsFade">
             <ThinProgress position={Number(current?.position || 0)} length={Number(current?.length || 0)} playing={isPlaying} sampledAt={Date.now()} rate={localMusicFullscreen ? audio.playbackRate : 1} />
             <Focusable className="npFullscreenControlChain" flow-children="vertical">
               {localMusicFullscreen && audio.track ? (
-                <Focusable flow-children="horizontal" className="npFullscreenSeek">
-                  <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekBackLabel, { seconds: isPodcastEpisode(audio.track) ? 15 : 10 })} onActivate={() => localAudioPlayer.seekBy(-(isPodcastEpisode(audio.track) ? 15 : 10) * 1000)}>
+                <Focusable flow-children="horizontal" className="npFullscreenSeek" onFocus={adjusting(true)} onBlur={adjusting(false)}>
+                  <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekBackLabel, { seconds: isPodcastEpisode(audio.track) ? 15 : 10 })} onActivate={guarded(() => localAudioPlayer.seekBy(-(isPodcastEpisode(audio.track) ? 15 : 10) * 1000))}>
                     <FiRotateCcw size="1em" />&nbsp;{isPodcastEpisode(audio.track) ? 15 : 10} s
                   </Focusable>
                   {isPodcastEpisode(audio.track) ? (
-                    <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={t.playbackSpeedLabel} onActivate={() => localAudioPlayer.cyclePodcastSpeed()}>
+                    <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={t.playbackSpeedLabel} onActivate={guarded(() => localAudioPlayer.cyclePodcastSpeed())}>
                       {`${Number(Number(audio.playbackRate || 1).toFixed(2))}×`}
                     </Focusable>
                   ) : null}
-                  <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekForwardLabel, { seconds: isPodcastEpisode(audio.track) ? 30 : 10 })} onActivate={() => localAudioPlayer.seekBy((isPodcastEpisode(audio.track) ? 30 : 10) * 1000)}>
+                  <Focusable className="amFocus amIcon" noFocusRing role="button" aria-label={formatTranslation(t.seekForwardLabel, { seconds: isPodcastEpisode(audio.track) ? 30 : 10 })} onActivate={guarded(() => localAudioPlayer.seekBy((isPodcastEpisode(audio.track) ? 30 : 10) * 1000))}>
                     {isPodcastEpisode(audio.track) ? 30 : 10} s&nbsp;<FiRotateCw size="1em" />
                   </Focusable>
                 </Focusable>
@@ -1907,48 +2005,72 @@ function FullscreenRoute() {
                 canPlay={canUsePlayPause}
                 canShuffle={!busy && Boolean(current?.canShuffle)}
                 canRepeat={!busy && Boolean(current?.canRepeat)}
-                onShuffle={() => run("shuffle")}
-                onPrevious={() => run("previous")}
-                onPlayPause={() => run("play_pause")}
-                onNext={() => run("next")}
-                onRepeat={() => run("repeat")}
+                onShuffle={guarded(() => run("shuffle"))}
+                onPrevious={guarded(() => run("previous"))}
+                onPlayPause={guarded(() => run("play_pause"))}
+                onNext={guarded(() => run("next"))}
+                onRepeat={guarded(() => run("repeat"))}
                 playSize={88}
                 iconSize={30}
                 padding={0}
                 centered
                 gap={34}
                 labels={{ shuffle: ytT.shuffle, previous: qT.previous, playPause: qT.playPause, next: qT.next, repeat: ytT.repeat }}
-                like={like.show ? { liked: like.liked, onToggle: like.toggle, label: qT.like, labelLiked: qT.unlike } : undefined}
+                like={like.show ? { liked: like.liked, onToggle: guarded(like.toggle), label: qT.like, labelLiked: qT.unlike } : undefined}
+                onRightEdge={queueRows.length ? openDrawerFromEdge : undefined}
               />
             </Focusable>
-            <div className="npFullscreenVolume">
+            <div className="npFullscreenVolume" onFocus={adjusting(true)} onBlur={adjusting(false)}>
               <SlimVolume value={shownVolume} label={qT.musicVolume} enabled={Boolean(current)} onStep={(direction) => changeVolume(steppedVolume(volumeValueRef.current, direction))} onSet={changeVolume} />
             </div>
           </div>
         </div>
 
-        {queue.length ? (
-          <div className="npFullscreenUpNext npFullscreenControlsFade">
-            <div style={{ display: "flex", alignItems: "baseline", padding: `${u(22)} ${u(16)} ${u(8)} ${u(22)}` }}>
+        {/* AJ4: Up Next, a drawer at the right; its rows exist only while it is open, so focus cannot wander into it. */}
+        <Focusable
+          className="npFsDrawer"
+          flow-children="vertical"
+          aria-hidden={!drawerOpen}
+          onButtonDown={(event: any) => {
+            if (drawerAction(event?.detail?.button === GamepadButton.DIR_LEFT ? "left" : "right", { open: drawerOpenRef.current, atRightmostTransport: false, hasRows: true }) === "close") {
+              event?.preventDefault?.();
+              event?.stopPropagation?.();
+              closeDrawer();
+            }
+          }}
+          onCancelButton={(event: any) => { event?.stopPropagation?.(); if (drawerAction("cancel", { open: drawerOpenRef.current, atRightmostTransport: false, hasRows: true }) === "close") closeDrawer(); }}
+        >
+          {drawerOpen ? <>
+            <div style={{ display: "flex", alignItems: "baseline", padding: `0 ${u(24)} ${u(10)} ${u(28)}` }}>
               <span className="amLabel">{qT.upNext}</span>
               {queueAlbum ? <span className="amOneLine" style={{ marginLeft: "auto", fontSize: u(14), color: CORE.hint, maxWidth: "60%" }}>{formatTranslation(qT.fromAlbum, { album: queueAlbum })}</span> : null}
             </div>
-            <Focusable className="amHairList" flow-children="vertical">
-            {queue.map((track: any, index: number) => (
-              <Focusable key={`${track?.id}-${index}`} className="amFocus amRow npFsQueueRow" noFocusRing role="button" aria-label={displayTrackNames(track).title} onActivate={() => void localAudioPlayer.playIndex(audio.index + 1 + index).catch(() => undefined)} onOKActionDescription={ytT.play}>
-                <div style={{ width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }}>
-                  {queueImage(track) ? <img src={queueImage(track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div className="amOneLine" style={{ fontSize: u(17), color: CORE.steel }}>{displayTrackNames(track).title}</div>
-                  <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{displayTrackNames(track).artist}</div>
-                </div>
-                <span style={{ fontSize: u(14), color: CORE.hint, fontVariantNumeric: "tabular-nums" }}>{Number(track?.duration_ms) > 0 ? formatClock(Number(track.duration_ms)) : ""}</span>
-              </Focusable>
-            ))}
+            <Focusable className="amHairList npFsDrawerList" flow-children="vertical">
+              {queueRows.map((row, index) => (
+                <Focusable
+                  key={`${row.track?.id}-${row.queueIndex}`}
+                  ref={(element: any) => { drawerRowRefs.current[index] = element as HTMLElement | null; }}
+                  className={`amFocus amRow npFsQueueRow${row.playing ? " npFsQueuePlaying" : ""}`}
+                  noFocusRing
+                  role="button"
+                  aria-label={displayTrackNames(row.track).title}
+                  aria-current={row.playing ? "true" : undefined}
+                  onActivate={() => void localAudioPlayer.playIndex(row.queueIndex).catch(() => undefined)}
+                  onOKActionDescription={ytT.play}
+                >
+                  <div style={{ width: u(56), height: u(56), flex: "none", overflow: "hidden", background: CORE.gunmetalRaised }}>
+                    {queueImage(row.track) ? <img src={queueImage(row.track)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="amOneLine" style={{ fontSize: u(17), color: row.playing ? CORE.white : CORE.steel }}>{displayTrackNames(row.track).title}</div>
+                    <div className="amOneLine" style={{ marginTop: u(3), fontSize: u(14), color: CORE.hint }}>{displayTrackNames(row.track).artist}</div>
+                  </div>
+                  <span style={{ fontSize: u(14), color: row.playing ? CORE.crimsonText : CORE.hint, fontVariantNumeric: "tabular-nums" }}>{row.playing ? qT.nowPlaying : Number(row.track?.duration_ms) > 0 ? formatClock(Number(row.track.duration_ms)) : ""}</span>
+                </Focusable>
+              ))}
             </Focusable>
-          </div>
-        ) : null}
+          </> : null}
+        </Focusable>
 
         <div className="npFullscreenChip npFullscreenControlsFade">
           <span className="npFullscreenPad">L1</span>
@@ -1957,9 +2079,14 @@ function FullscreenRoute() {
         </div>
 
         <div className="npFullscreenFooter npFullscreenControlsFade">
-          {([["L2", qT.previous], ["R2", qT.next], ["X", qT.layout], ["Y", qT.coverSize], ["B", qT.back]] as const).map(([pad, label]) => (
+          {([["L2", qT.previous], ["R2", qT.next], ...(queueRows.length ? [["X", qT.upNext]] : []), ["Y", qT.layout], ["B", qT.back]] as Array<[string, string]>).map(([pad, label]) => (
             <span key={pad} style={{ display: "inline-flex", alignItems: "center", gap: u(10) }}><span className="npFullscreenPadRound">{pad}</span>{label}</span>
           ))}
+        </div>
+
+        {/* AJ1: Just Listening's crimson progress hairline along the bottom edge. */}
+        <div className="npFsHairline" aria-hidden="true">
+          {Number(current?.length || 0) > 0 ? <SmoothProgressFill position={Number(current?.position || 0)} duration={Number(current?.length || 0)} playing={isPlaying} sampledAt={Date.now()} rate={localMusicFullscreen ? audio.playbackRate : 1} style={{ height: "100%", background: CORE.crimson }} /> : null}
         </div>
       </div>
     </Focusable>

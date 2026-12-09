@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FiChevronRight, FiMusic, FiRepeat, FiShuffle, FiSkipBack, FiSkipForward, FiVolume2 } from "react-icons/fi";
 import * as python from "./python";
+import { nextCoverStep, proxyCandidates, type RequestState } from "./coverChain";
 import { CORE, CORE_RADII } from "./corePalette";
 import { focusCssText } from "./coreFocus";
 import { MIX_BOOST, primaryFocusRules, shortFocusRules } from "./mixFocus";
@@ -308,7 +309,7 @@ function proxiedImage(url: string): Promise<string> {
 }
 
 async function firstProxied(urls: string[]): Promise<string> {
-  for (const url of urls.filter((entry) => PROXY_HOST.test(entry)).slice(0, 3)) {
+  for (const url of proxyCandidates(urls, (entry) => PROXY_HOST.test(entry))) {
     const data = await proxiedImage(url);
     if (data.startsWith("data:image/")) return data;
   }
@@ -321,6 +322,9 @@ async function firstProxied(urls: string[]): Promise<string> {
  * picture hosts refuse some requests that carry Steam's). When none loads, `more` may name other pictures (a podcast
  * show's page art), then the backend fetches the picture for the page; only when that fails too does Core's
  * placeholder take its place.
+ *
+ * 1.5.0 (P1, coverChain.ts): each request runs to its end and its answer is kept unless the tile now shows other
+ * pictures (1.4.2's effect cleanup threw both answers away); the backend is asked only after the page art came back.
  */
 export function CoverImage({ urls, glyph, fit = "cover", lazy = false, more }: { urls: Array<string | undefined | null> | string | undefined; glyph?: ReactNode; fit?: "cover" | "contain"; lazy?: boolean; more?: () => Promise<string[]> }) {
   const base = (Array.isArray(urls) ? urls : [urls]).map((url) => String(url ?? "").trim()).filter((url, index, all) => url && all.indexOf(url) === index);
@@ -328,29 +332,42 @@ export function CoverImage({ urls, glyph, fit = "cover", lazy = false, more }: {
   const [extra, setExtra] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [proxied, setProxied] = useState("");
-  const [moreTried, setMoreTried] = useState(false);
-  const [proxyTried, setProxyTried] = useState(false);
+  const [moreState, setMoreState] = useState<RequestState>("idle");
+  const [proxyState, setProxyState] = useState<RequestState>("idle");
   const moreRef = useRef(more);
   moreRef.current = more;
-  useEffect(() => { setIndex(0); setExtra([]); setProxied(""); setMoreTried(false); setProxyTried(false); }, [signature]);
+  // The pictures an answer was asked for; an answer for other pictures (the tile was reused) is dropped.
+  const signatureRef = useRef(signature);
+  signatureRef.current = signature;
+  const mountedRef = useRef(true);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
+  useEffect(() => { setIndex(0); setExtra([]); setProxied(""); setMoreState("idle"); setProxyState("idle"); }, [signature]);
   const list = [...base, ...extra.filter((url) => !base.includes(url))];
+  const listRef = useRef(list);
+  listRef.current = list;
   const exhausted = index >= list.length;
+  const step = nextCoverStep({ exhausted, hasMore: Boolean(more), more: moreState, proxy: proxyState, hasCandidates: list.length > 0, proxied: Boolean(proxied) });
   useEffect(() => {
-    if (!exhausted || proxied) return;
-    let cancelled = false;
-    if (moreRef.current && !moreTried) {
-      setMoreTried(true);
+    const asked = signatureRef.current;
+    const current = () => mountedRef.current && signatureRef.current === asked;
+    if (step === "ask-more" && moreRef.current) {
+      setMoreState("pending");
       void moreRef.current().then((found) => {
-        if (cancelled) return;
-        const fresh = (found || []).map((url) => String(url ?? "").trim()).filter((url) => url && !list.includes(url));
-        if (fresh.length) setExtra((current) => [...current, ...fresh]);
-      }).catch(() => undefined);
-    } else if (!proxyTried && list.length) {
-      setProxyTried(true);
-      void firstProxied(list).then((data) => { if (!cancelled && data) setProxied(data); });
+        if (!current()) return;
+        const known = listRef.current;
+        const fresh = (found || []).map((url) => String(url ?? "").trim()).filter((url, at, all) => url && !known.includes(url) && all.indexOf(url) === at);
+        if (fresh.length) setExtra((existing) => [...existing, ...fresh.filter((url) => !existing.includes(url))]);
+        setMoreState("done");
+      }).catch(() => { if (current()) setMoreState("done"); });
+    } else if (step === "ask-proxy") {
+      setProxyState("pending");
+      void firstProxied(listRef.current).then((data) => {
+        if (!current()) return;
+        if (data) setProxied(data);
+        setProxyState("done");
+      });
     }
-    return () => { cancelled = true; };
-  }, [exhausted, moreTried, proxyTried, proxied, signature, extra.length]);
+  }, [step, signature]);
   const style: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, display: "block" };
   if (exhausted && proxied) return <img key="proxied" src={proxied} alt="" draggable={false} onError={() => setProxied("")} style={style} />;
   const url = list[index];
@@ -707,6 +724,8 @@ export type ControlRowProps = {
   gap?: number;
   /** 1.4.1: the Like heart at the row's left; an equal space at its right keeps play in the middle. */
   like?: LikeProps;
+  /** 1.5.0 (AJ4): D-pad Right on the rightmost button (Repeat) calls this instead of leaving the row (Up Next). */
+  onRightEdge?: () => void;
 };
 
 function repeatOne(mode: string) {
@@ -717,6 +736,10 @@ function repeatOne(mode: string) {
 export function ControlRow(props: ControlRowProps) {
   const { playSize = 56, iconSize = 26, padding = 44, labels = {} } = props;
   const repeatOn = !["", "None", "Off"].includes(props.repeatMode || "Off");
+  // The button that last took focus in this row (Repeat is the rightmost one).
+  const focusedKey = useRef("");
+  const focusOn = (key: string) => (event: any) => { focusedKey.current = key; scrollOnFocus(event); };
+  const blurOff = (key: string) => () => { if (focusedKey.current === key) focusedKey.current = ""; };
   const icon = (key: string, glyph: ReactNode, onActivate: () => void, enabled: boolean, extra = "", label?: string) => (
     <Focusable
       key={key}
@@ -726,15 +749,24 @@ export function ControlRow(props: ControlRowProps) {
       aria-label={label}
       aria-disabled={!enabled}
       onActivate={() => { if (enabled) onActivate(); }}
-      onFocus={scrollOnFocus}
+      onFocus={focusOn(key)}
+      onBlur={blurOff(key)}
     >
       {glyph}
     </Focusable>
   );
+  const buttonDown = (event: any) => {
+    props.onButtonDown?.(event);
+    if (props.onRightEdge && event?.detail?.button === GamepadButton.DIR_RIGHT && focusedKey.current === "repeat") {
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      props.onRightEdge();
+    }
+  };
   return (
     <Focusable
       flow-children="horizontal"
-      onButtonDown={props.onButtonDown}
+      onButtonDown={props.onRightEdge ? buttonDown : props.onButtonDown}
       style={{ display: "flex", alignItems: "center", justifyContent: props.centered ? "center" : "space-between", gap: props.centered ? u(props.gap ?? 28) : undefined, width: "100%", boxSizing: "border-box", padding: `0 ${u(padding)}`, minHeight: uMin(playSize + 8, 52) }}
     >
       {props.like ? <LikeButton like={props.like} size={iconSize} minPx={20} /> : null}
@@ -747,7 +779,8 @@ export function ControlRow(props: ControlRowProps) {
         role="button"
         aria-label={labels.playPause}
         onActivate={() => { if (props.canPlay) props.onPlayPause(); }}
-        onFocus={scrollOnFocus}
+        onFocus={focusOn("play")}
+        onBlur={blurOff("play")}
         style={{ width: uMin(playSize, 44), height: uMin(playSize, 44) }}
       >
         <PlayGlyph playing={props.playing} size={playSize * 0.42} minPx={20} />

@@ -653,7 +653,7 @@ class LocalAudioEngine {
 
   private async streamUrl(track: any) {
     if (String(track?.sourceKey ?? "") === "youtubeMusic") {
-      const result = await python.youtubeMusicPrepareStream(String(track?.videoId ?? track?.id ?? ""));
+      const result = await python.youtubeMusicPrepareStream(String(track?.videoId ?? track?.id ?? ""), track?.isUpload === true);
       if (!result?.ok || !result.data?.url) {
         throw new Error(String(result?.error ?? "YouTube Music stream is unavailable"));
       }
@@ -694,7 +694,7 @@ class LocalAudioEngine {
         const videoId = String((track as any)?.videoId ?? (track as any)?.id ?? "");
         if (!videoId || this.prefetchedVideoIds.has(videoId)) continue;
         this.prefetchedVideoIds.add(videoId);
-        void python.youtubeMusicPrefetchStream(videoId).catch(() => { this.prefetchedVideoIds.delete(videoId); });
+        void python.youtubeMusicPrefetchStream(videoId, (track as any)?.isUpload === true).catch(() => { this.prefetchedVideoIds.delete(videoId); });
       }
       if (this.prefetchedVideoIds.size > 60) {
         this.prefetchedVideoIds = new Set(Array.from(this.prefetchedVideoIds).slice(-30));
@@ -836,7 +836,8 @@ class LocalAudioEngine {
     // simply begins once the first bytes arrive.
     const isYouTube = String(track?.sourceKey ?? "") === "youtubeMusic";
     const relayId = String(track?.videoId ?? track?.id ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
-    const earlyUrl = isYouTube && autoPlay && this.streamBase && relayId ? `${this.streamBase}/ytmusic-track/${encodeURIComponent(relayId)}` : "";
+    // 1.5.0 (AI4): an upload waits for its prepared stream (resolved on the signed-in paths), never the early relay.
+    const earlyUrl = isYouTube && autoPlay && this.streamBase && relayId && track?.isUpload !== true ? `${this.streamBase}/ytmusic-track/${encodeURIComponent(relayId)}` : "";
     let playAttempt: Promise<void> | null = null;
     if (earlyUrl) {
       this.attachSource(audio, track, earlyUrl);

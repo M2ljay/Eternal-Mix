@@ -4704,13 +4704,15 @@ class Plugin:
     async def youtube_music_get_up_next(self, request: Dict[str, Any]) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_up_next, request if isinstance(request, dict) else {})
 
-    async def youtube_music_get_like_status(self, video_id: str) -> Dict[str, Any]:
-        """Like (Core 3.4.23 review): {"videoId", "liked": True | False | None} for the playing song."""
-        return await self._youtube_music_result(self._youtube_music.get_like_status, str(video_id or ""))
+    async def youtube_music_get_like_status(self, video_id: str, upload: bool = False) -> Dict[str, Any]:
+        """Like (Core 3.4.23 review): {"videoId", "liked": True | False | None} for the playing song. An upload's
+        heart (Core 3.4.25) is its membership of the "Liked Uploads" playlist."""
+        return await self._youtube_music_result(self._youtube_music.get_like_status, str(video_id or ""), bool(upload))
 
-    async def youtube_music_rate_song(self, video_id: str, liked: bool) -> Dict[str, Any]:
-        """Like (liked True) or remove the like (False) through ytmusicapi's rate_song."""
-        return await self._youtube_music_result(self._youtube_music.rate_song, str(video_id or ""), bool(liked))
+    async def youtube_music_rate_song(self, video_id: str, liked: bool, upload: bool = False) -> Dict[str, Any]:
+        """Like (liked True) or remove the like (False) through ytmusicapi's rate_song; an upload (Core 3.4.25) is added to
+        or taken out of the "Liked Uploads" playlist instead, never rated."""
+        return await self._youtube_music_result(self._youtube_music.rate_song, str(video_id or ""), bool(liked), bool(upload))
 
     async def youtube_music_get_image(self, url: str) -> Dict[str, Any]:
         """A YouTube picture the page could not load, as a data URL ("" when it cannot be had)."""
@@ -4746,12 +4748,13 @@ class Plugin:
     async def youtube_music_get_detail(self, kind: str, item_id: str) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_detail, kind, item_id)
 
-    async def youtube_music_prepare_stream(self, video_id: str) -> Dict[str, Any]:
+    async def youtube_music_prepare_stream(self, video_id: str, upload: bool = False) -> Dict[str, Any]:
         try:
             stream = await self._run_in_executor(
                 self._youtube_music_executor,
                 self._youtube_music.resolve_stream,
                 video_id,
+                bool(upload),
             )
             base = await self.get_local_music_stream_base()
             clean_id = re.sub(r"[^A-Za-z0-9_-]", "", str(video_id or ""))[:32]
@@ -4770,7 +4773,7 @@ class Plugin:
             self._log(f"YouTube Music stream prepare error: {exc}")
             return {"ok": False, "error": str(exc)}
 
-    async def youtube_music_prefetch_stream(self, video_id: str) -> Dict[str, Any]:
+    async def youtube_music_prefetch_stream(self, video_id: str, upload: bool = False) -> Dict[str, Any]:
         # Warm the stream cache on a dedicated single-worker executor so prefetch
         # never competes with on-demand playback resolution (the reason a 6-track
         # prefetch made selecting/advancing slower).
@@ -4779,6 +4782,7 @@ class Plugin:
                 self._youtube_music_prefetch_executor,
                 self._youtube_music.resolve_stream,
                 video_id,
+                bool(upload),
             )
             return {"ok": True}
         except Exception as exc:

@@ -1,6 +1,6 @@
 import { DialogButton, Focusable, GamepadButton, ModalRoot, NavEntryPositionPreferences, TextField, showModal } from "@decky/ui";
 import { toaster } from "@decky/api";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   FaArrowLeft,
@@ -243,6 +243,13 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }: {
   const t = useLocalTranslations();
   const [listing, setListing] = useState<LocalDirectoryListing>({ ok: true, path: initialPath, dirs: [], files: [] });
   const [manualPath, setManualPath] = useState(initialPath);
+  // 1.5.0 (Core rule: no has-selector in injected CSS): the picker marks its own document while it is open, before paint.
+  const pickerRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const root = (pickerRef.current?.ownerDocument ?? document).documentElement;
+    root.classList.add("npLocalPickerOpen");
+    return () => root.classList.remove("npLocalPickerOpen");
+  }, []);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
 
@@ -275,7 +282,7 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }: {
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal} onEscKeypress={closeModal}>
       <style>{`
-        ${scopedSelectorList(["html:has(.npLocalPicker)"], steamClassSelectors(["ModalPosition", "ModalDialog", "ModalOverlay"]))}{z-index:2147483647!important}
+        ${scopedSelectorList(["html.npLocalPickerOpen"], steamClassSelectors(["ModalPosition", "ModalDialog", "ModalOverlay"]))}{z-index:2147483647!important}
         .npLocalPicker button{text-align:left!important}
         .npLocalPicker button>span{justify-content:flex-start!important}
         .npLocalPicker button.npLocalPickerBack>span{width:100%!important;height:100%!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
@@ -285,7 +292,7 @@ function LocalMusicPickerModal({ initialPath, closeModal, onAdd }: {
         ${PICKER_CONFIRM_CSS}
       `}</style>
       <style>{CORE_ROOT_CSS}</style>
-      <Focusable className={`npLocalPicker${coreClass}`} flow-children="vertical" style={{ ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }}>
+      <Focusable ref={(element: any) => { pickerRef.current = element as HTMLElement | null; }} className={`npLocalPicker${coreClass}`} flow-children="vertical" style={{ ...coreVars, position: "fixed", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 2147483647, width: "min(46rem, calc(100vw - 72px))", height: "min(42rem, calc(100vh - 72px))", maxWidth: "100%", display: "grid", gridTemplateRows: "auto auto auto minmax(0,1fr)", gap: 10, padding: 18, borderRadius: 8, border: "1px solid var(--mix-line, rgba(255,255,255,.16))", background: "rgba(16,17,18,.98)", boxShadow: "0 28px 90px rgba(0,0,0,.72)", overflow: "hidden", boxSizing: "border-box" }}>
         <div style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: 12 }}>{t.pickerTitle}</div>
         <Focusable flow-children="horizontal" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 8 }}>
           <DialogButton className="amCompact npLocalPickerBack" style={{ width: 46, minWidth: 46, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }} disabled={loading || adding} onClick={() => void load(parentWindowsPath(listing.path))}><span><FaArrowLeft /></span></DialogButton>

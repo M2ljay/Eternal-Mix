@@ -8,12 +8,21 @@ export const LIKE_EVENT = "nowPlaying:likeChanged";
 
 const ratings = new Map<string, boolean>();
 const reads = new Map<string, Promise<void>>();
+// 1.5.0 (AI5): the account's own uploads seen by a heart. Their like is membership of the private "Liked Uploads"
+// playlist (the backend adds or removes them there), never a rating.
+const uploads = new Set<string>();
 
 /** The song id a heart can rate: a YouTube Music song or episode with a video id; "" for anything else. */
 export function likeVideoId(track: any): string {
   if (!track || String(track?.sourceKey ?? "") !== "youtubeMusic") return "";
   const id = String(track?.videoId ?? track?.id ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (id && track?.isUpload === true) uploads.add(id);
   return id;
+}
+
+/** Whether `videoId` is an upload a heart has seen (its like goes to "Liked Uploads"). */
+export function isLikedUploadTarget(videoId: string): boolean {
+  return uploads.has(videoId);
 }
 
 function announce(videoId: string) {
@@ -23,7 +32,7 @@ function announce(videoId: string) {
 function read(videoId: string): Promise<void> {
   const pending = reads.get(videoId);
   if (pending) return pending;
-  const request = python.youtubeMusicGetLikeStatus(videoId)
+  const request = python.youtubeMusicGetLikeStatus(videoId, uploads.has(videoId))
     .then((result) => {
       const liked = result?.ok ? result.data?.liked : null;
       if (typeof liked === "boolean" && !ratings.has(videoId)) {
@@ -44,7 +53,7 @@ export function toggleLike(videoId: string): void {
   const next = !before;
   ratings.set(videoId, next);
   announce(videoId);
-  void python.youtubeMusicRateSong(videoId, next)
+  void python.youtubeMusicRateSong(videoId, next, uploads.has(videoId))
     .then((result) => {
       if (result?.ok) return;
       ratings.set(videoId, before);

@@ -123,6 +123,17 @@ Where the tiles come from, in order:
 Quick picks, charts, popular, seasonal or other generic shelves are never shown. The grid is hidden only when there
 is nothing at all (signed out, or no Speed dial, no history and no saved grid).
 
+### Release days (Out now)
+
+Awesome Mix checks the artists you follow on YouTube Music for new albums and singles (Core's Canon Events: release
+days). A release it sees for the first time goes first in the speed dial with an **Out now** tag, and a toast says so
+once (through Core's toaster when Core is installed). After a week it goes back to normal rotation; a Lil Uzi Vert or
+Drake release stays first until you choose **Remove from Out now** under More. Pinning a release keeps it in your
+pins instead. YouTube Music gives a release's year, not its day, so the release day is the day Awesome Mix first sees
+it: the first check only learns your artists' catalogues (nothing is announced), and later only this year's and last
+year's releases count. The check runs at most every six hours, signed in only, reads at most 40 followed artists
+(Lil Uzi Vert and Drake always), and is stored in `youtube-music-releases.json`; the log line has counts only.
+
 Every fetch writes one `speed dial: source=...` line to `NowPlaying.log`: the source (`speed_dial`, `history` or
 `cached`), the tile count, the client, whether YouTube answered signed in, the Speed dial shelf's position and why it
 was recognised (`signals=`), and history counts. When the shelf is not found, one more line gives the home page's

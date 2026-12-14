@@ -24,6 +24,49 @@ const definePlugin = (fn) => {
     };
 };
 
+// Eternal's plugin kit (Core 3.5.1+, Core's docs/eternal/PLUGIN-KIT.md): window.__eternalKit, version 1, published by
+// Core's Big Picture plugin. Awesome Mix reads it when it is there and keeps its own look when it is not (Mix without
+// Core, an older Core, a failed kit). Only version 1 members are used, each behind kit.has(), and every call is wrapped:
+// the kit answers "" or false instead of throwing, and so does this module.
+const KIT_SENDER = "Awesome Mix";
+/** Core's kit when version 1 is published on this window (or the one given), else null. */
+function eternalKit(win = typeof window !== "undefined" ? window : undefined) {
+    try {
+        const kit = win?.__eternalKit;
+        if (!kit || kit.version !== 1 || typeof kit.has !== "function")
+            return null;
+        return kit;
+    }
+    catch {
+        return null;
+    }
+}
+/**
+ * Core's focus for *selectors* as one CSS rule (the kit's `focusCss(kind)` declarations under `:is(.gpfocus,
+ * :focus-visible)`), or "" when the kit is absent or answers nothing: the caller then keeps its own rule.
+ */
+function kitFocusRule(selectors, kind, kit = eternalKit()) {
+    try {
+        const declarations = kit && typeof kit.focusCss === "function" ? String(kit.focusCss(kind) ?? "").trim() : "";
+        if (!declarations || /[{}<]/.test(declarations))
+            return "";
+        const list = selectors.filter(Boolean).map((sel) => `${sel}:is(.gpfocus,:focus-visible)`);
+        return list.length ? `${list.join(",")}{${declarations}}` : "";
+    }
+    catch {
+        return "";
+    }
+}
+/** A toast through Core's toaster (Core's mark on it) when the kit offers toasts; false when it does not. */
+function kitToast(body, title, kit = eternalKit()) {
+    try {
+        return !!kit && kit.has("toast") && kit.toast({ title, body, kind: "core" }, KIT_SENDER) === true;
+    }
+    catch {
+        return false;
+    }
+}
+
 // Awesome Mix steps aside for games: while a game runs, the music fades down to a
 // quarter of its volume, and when the last game closes it fades back to exactly where it
 // was. Only the live volume moves; the saved per-source volumes are never touched, so a
@@ -458,6 +501,12 @@ function youtubeMusicGetSpeedDialPins() {
 }
 function youtubeMusicSetSpeedDialPins(items) {
     return call("youtube_music_set_speed_dial_pins", items);
+}
+function youtubeMusicGetNewReleases(refresh = false) {
+    return call("youtube_music_get_new_releases", refresh);
+}
+function youtubeMusicDismissRelease(key) {
+    return call("youtube_music_dismiss_release", key);
 }
 function youtubeMusicGetSpeedDialQueue(item) {
     return call("youtube_music_get_speed_dial_queue", item);
@@ -937,7 +986,10 @@ var en = {
 		nothingToPlay: "Nothing to play here",
 		pinned: "Pinned",
 		fromHistory: "from your recent listening",
-		fromCached: "last saved, couldn't refresh"
+		fromCached: "last saved, couldn't refresh",
+		outNow: "Out now",
+		removeOutNow: "Remove from Out now",
+		outNowToast: "New from {artist}"
 	},
 	qam: {
 		resume: "Resume",
@@ -1323,7 +1375,10 @@ var it = {
 		nothingToPlay: "Niente da riprodurre qui",
 		pinned: "Fissato",
 		fromHistory: "dai tuoi ascolti recenti",
-		fromCached: "ultimo salvato, aggiornamento non riuscito"
+		fromCached: "ultimo salvato, aggiornamento non riuscito",
+		outNow: "Appena uscito",
+		removeOutNow: "Togli da Appena uscito",
+		outNowToast: "Novità da {artist}"
 	},
 	qam: {
 		resume: "Riprendi",
@@ -1709,7 +1764,10 @@ var es = {
 		nothingToPlay: "No hay nada que reproducir",
 		pinned: "Fijado",
 		fromHistory: "de lo que escuchaste hace poco",
-		fromCached: "último guardado, no se pudo actualizar"
+		fromCached: "último guardado, no se pudo actualizar",
+		outNow: "Ya disponible",
+		removeOutNow: "Quitar de Ya disponible",
+		outNowToast: "Novedad de {artist}"
 	},
 	qam: {
 		resume: "Reanudar",
@@ -2095,7 +2153,10 @@ var fr = {
 		nothingToPlay: "Rien à lire ici",
 		pinned: "Épinglé",
 		fromHistory: "d'après vos écoutes récentes",
-		fromCached: "dernière version, actualisation impossible"
+		fromCached: "dernière version, actualisation impossible",
+		outNow: "Vient de sortir",
+		removeOutNow: "Retirer de Vient de sortir",
+		outNowToast: "Nouveauté de {artist}"
 	},
 	qam: {
 		resume: "Reprendre",
@@ -2481,7 +2542,10 @@ var de = {
 		nothingToPlay: "Hier gibt es nichts abzuspielen",
 		pinned: "Angeheftet",
 		fromHistory: "aus deinem zuletzt Gehörten",
-		fromCached: "zuletzt gespeichert, Aktualisierung fehlgeschlagen"
+		fromCached: "zuletzt gespeichert, Aktualisierung fehlgeschlagen",
+		outNow: "Neu erschienen",
+		removeOutNow: "Aus Neu erschienen entfernen",
+		outNowToast: "Neu von {artist}"
 	},
 	qam: {
 		resume: "Fortsetzen",
@@ -2867,7 +2931,10 @@ var ru = {
 		nothingToPlay: "Здесь нечего воспроизвести",
 		pinned: "Закреплено",
 		fromHistory: "из недавно прослушанного",
-		fromCached: "последняя сохранённая, обновить не удалось"
+		fromCached: "последняя сохранённая, обновить не удалось",
+		outNow: "Новинка",
+		removeOutNow: "Убрать из новинок",
+		outNowToast: "Новое от {artist}"
 	},
 	qam: {
 		resume: "Продолжить",
@@ -3253,7 +3320,10 @@ var ja = {
 		nothingToPlay: "再生できるものがありません",
 		pinned: "固定済み",
 		fromHistory: "最近の再生から",
-		fromCached: "前回の保存内容（更新できませんでした）"
+		fromCached: "前回の保存内容（更新できませんでした）",
+		outNow: "新着",
+		removeOutNow: "新着から外す",
+		outNowToast: "{artist} の新作"
 	},
 	qam: {
 		resume: "再開",
@@ -3639,7 +3709,10 @@ var ko = {
 		nothingToPlay: "재생할 항목이 없습니다",
 		pinned: "고정됨",
 		fromHistory: "최근 감상 기록에서",
-		fromCached: "마지막 저장본, 새로고침하지 못함"
+		fromCached: "마지막 저장본, 새로고침하지 못함",
+		outNow: "새 앨범",
+		removeOutNow: "새 앨범에서 제거",
+		outNowToast: "{artist}의 새 앨범"
 	},
 	qam: {
 		resume: "이어 듣기",
@@ -4025,7 +4098,10 @@ var zh = {
 		nothingToPlay: "没有可播放的内容",
 		pinned: "已置顶",
 		fromHistory: "来自最近收听",
-		fromCached: "上次保存的内容，无法刷新"
+		fromCached: "上次保存的内容，无法刷新",
+		outNow: "新发行",
+		removeOutNow: "从新发行中移除",
+		outNowToast: "{artist} 的新作"
 	},
 	qam: {
 		resume: "继续播放",
@@ -4417,7 +4493,10 @@ var catalogs = {
 		nothingToPlay: "Nada para tocar aqui",
 		pinned: "Fixado",
 		fromHistory: "do que você ouviu recentemente",
-		fromCached: "último salvo, não foi possível atualizar"
+		fromCached: "último salvo, não foi possível atualizar",
+		outNow: "Lançamento",
+		removeOutNow: "Remover de Lançamento",
+		outNowToast: "Novo de {artist}"
 	},
 	qam: {
 		resume: "Retomar",
@@ -9142,7 +9221,7 @@ function formatMegabytes(bytes) {
     return Number.isFinite(value) && value > 0 ? (value / 1000000).toFixed(1) : "?";
 }
 
-var version = "1.6.2";
+var version = "1.6.3";
 var packageInfo = {
 	version: version};
 
@@ -11405,6 +11484,7 @@ const SPEED_DIAL_EVENT = "nowPlaying:speedDialChanged";
 const TYPES = ["song", "album", "playlist", "artist", "mix", "podcast", "episode"];
 const REASONS = ["", "signed_out", "missing", "error"];
 const SOURCES = ["", "speed_dial", "history", "cached"];
+const RELEASE_KEY = /^album:[A-Za-z0-9_-]{1,120}$/;
 function text(value, max = 300) {
     return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
@@ -11432,6 +11512,9 @@ function sanitizeResult(value) {
             playlistId: text(entry?.playlistId, 200),
             params: text(entry?.params, 200),
             ...(entry?.track && typeof entry.track === "object" ? { track: entry.track } : {}),
+            ...(entry?.outNow === true && RELEASE_KEY.test(String(entry?.releaseKey ?? ""))
+                ? { outNow: true, releaseKey: String(entry.releaseKey), massive: entry?.massive === true }
+                : {}),
         });
     }
     const reason = REASONS.includes(raw.reason) ? raw.reason : items.length ? "" : "error";
@@ -11467,11 +11550,34 @@ function compactItems(items) {
 function fullItems(items) {
     return items.slice(0, FULL_COLUMNS * FULL_ROWS * FULL_PAGES);
 }
-/** The tiles shown: pins and fetched tiles, or the pins alone while signed out (the
- *  fetched ones would be stale or not the account's). */
-function visibleTiles(pins, result, signedOut) {
-    return mergePinned(pins, signedOut || result?.expired ? [] : result?.items ?? []);
+/** The tiles shown: Out now releases first, then pins and fetched tiles, or the pins alone while signed out (the
+ *  fetched ones and the releases would be stale or not the account's). */
+function visibleTiles(pins, result, signedOut, outNow = []) {
+    const away = signedOut || result?.expired;
+    return withOutNow(away ? [] : outNow, mergePinned(pins, away ? [] : result?.items ?? []));
 }
+/** The backend's Out now answer, checked: only album tiles with a release key; `fresh` only names those tiles. */
+function sanitizeReleases(value) {
+    const raw = (value && typeof value === "object" ? value : {});
+    const items = sanitizeResult({ items: Array.isArray(raw.items) ? raw.items : [] }).items
+        .filter((item) => item.outNow && item.type === "album");
+    const keys = new Set(items.map((item) => item.releaseKey));
+    const fresh = (Array.isArray(raw.fresh) ? raw.fresh : []).map(String).filter((key) => keys.has(key));
+    return { items, fresh };
+}
+/** Out now tiles first (as the backend ordered them), then the rest without them; a pinned release stays a pin. */
+function withOutNow(outNow, tiles) {
+    const pinned = new Set(tiles.filter((tile) => tile.pinned).map(itemKey));
+    const first = outNow.filter((item) => !pinned.has(itemKey(item)));
+    const taken = new Set(first.map(itemKey));
+    return [...first, ...tiles.filter((tile) => !taken.has(itemKey(tile)))];
+}
+/** The keys of *fresh* not toasted before (the Out now toast shows once per release). */
+function untoasted(fresh, toasted) {
+    const done = new Set(toasted);
+    return fresh.filter((key) => !done.has(key));
+}
+const RELEASE_TOASTS_KEY = "nowPlaying:releaseToasts:v1";
 /**
  * How one press plays a tile:
  * - album, playlist: the whole list in its own order (the existing detail path)
@@ -11594,6 +11700,81 @@ let focusFullViewOnOpen = false;
 let pins = [];
 let pinsRequest = null;
 const PINS_EVENT = "nowPlaying:speedDialPinsChanged";
+// Release days (Core's Canon Events): the followed artists' releases that are Out now. Asked once an hour at most;
+// the backend checks YouTube Music at most every six hours and otherwise answers from what it stored.
+let releases = [];
+let releasesAskedAt = 0;
+const RELEASES_EVENT = "nowPlaying:speedDialReleasesChanged";
+const RELEASES_ASK_GAP_MS = 60 * 60 * 1000;
+function publishReleases(next) {
+    releases = next;
+    try {
+        window.dispatchEvent(new Event(RELEASES_EVENT));
+    }
+    catch { /* window gone */ }
+}
+function toastedReleases() {
+    try {
+        const value = JSON.parse(window.localStorage.getItem(RELEASE_TOASTS_KEY) || "[]");
+        return Array.isArray(value) ? value.map(String) : [];
+    }
+    catch {
+        return [];
+    }
+}
+// One toast per release, the day it is first seen: through Core's toaster when Core's kit is there (Core's mark on
+// it), else Decky's.
+function toastFreshReleases(answer) {
+    const keys = untoasted(answer.fresh, toastedReleases());
+    if (!keys.length)
+        return;
+    const t = getTranslations("speedDial");
+    for (const key of keys.slice(0, 3)) {
+        const item = answer.items.find((tile) => tile.releaseKey === key);
+        if (!item)
+            continue;
+        const title = item.subtitle ? t.outNowToast.replace("{artist}", item.subtitle) : t.outNow;
+        if (!kitToast(item.title, title))
+            toaster.toast({ title, body: item.title, duration: 5000 });
+    }
+    try {
+        window.localStorage.setItem(RELEASE_TOASTS_KEY, JSON.stringify([...toastedReleases(), ...keys].slice(-200)));
+    }
+    catch { /* storage unavailable: the toast may show again */ }
+}
+function loadReleases() {
+    const now = Date.now();
+    if (now - releasesAskedAt < RELEASES_ASK_GAP_MS)
+        return;
+    releasesAskedAt = now;
+    void youtubeMusicGetNewReleases(false)
+        .then((result) => {
+        if (!result?.ok) {
+            reportSpeedDialOnce("releases_failed", { error: errorText(result?.error ?? "no answer") });
+            return;
+        }
+        const answer = sanitizeReleases(result.data);
+        publishReleases(answer.items);
+        toastFreshReleases(answer);
+    })
+        .catch((error) => { reportSpeedDialOnce("releases_failed", { error: errorText(error) }); });
+}
+async function dismissRelease(item) {
+    if (!item.releaseKey)
+        return;
+    const before = releases;
+    publishReleases(releases.filter((tile) => tile.releaseKey !== item.releaseKey));
+    try {
+        const result = await youtubeMusicDismissRelease(item.releaseKey);
+        if (!result?.ok)
+            throw new Error(String(result?.error ?? "no answer"));
+        publishReleases(sanitizeReleases(result.data).items);
+    }
+    catch (error) {
+        publishReleases(before);
+        notify(localizeRuntimeMessage(error, getTranslations("youtubeMusic").genericError));
+    }
+}
 function publishPins(next) {
     pins = next;
     try {
@@ -11745,6 +11926,7 @@ function startSpeedDialFreshness() {
 function useSpeedDial(gridRef) {
     const [value, setValue] = SP_REACT.useState(current);
     const [pinned, setPinned] = SP_REACT.useState(pins);
+    const [outNow, setOutNow] = SP_REACT.useState(releases);
     const [answered, setAnswered] = SP_REACT.useState(false);
     SP_REACT.useEffect(() => {
         let alive = true;
@@ -11771,12 +11953,16 @@ function useSpeedDial(gridRef) {
                 apply(); }, 0); };
         const pinsChanged = () => { if (alive)
             setPinned(pins); };
+        const releasesChanged = () => { if (alive)
+            setOutNow(releases); };
         const signedIn = () => { void loadSpeedDial(OPEN_MAX_AGE_S); };
         window.addEventListener(SIGNED_IN_EVENT, signedIn);
         window.addEventListener(SPEED_DIAL_EVENT, changed);
         window.addEventListener(PINS_EVENT, pinsChanged);
+        window.addEventListener(RELEASES_EVENT, releasesChanged);
         document.addEventListener("focusout", focusMoved, true);
         void loadPins();
+        loadReleases();
         if (current) {
             setAnswered(true);
             refreshSpeedDialIfStale("open");
@@ -11792,10 +11978,11 @@ function useSpeedDial(gridRef) {
             window.removeEventListener(SPEED_DIAL_EVENT, changed);
             window.removeEventListener(SIGNED_IN_EVENT, signedIn);
             window.removeEventListener(PINS_EVENT, pinsChanged);
+            window.removeEventListener(RELEASES_EVENT, releasesChanged);
             document.removeEventListener("focusout", focusMoved, true);
         };
     }, []);
-    return { value, pinned, answered };
+    return { value, pinned, outNow, answered };
 }
 function notify(body) {
     toaster.toast({ title: getTranslations("speedDial").title, body, duration: 3500 });
@@ -11849,6 +12036,8 @@ const TILE_CSS = [
     `.npSpeedDialTile:focus,.npSpeedDialTile.gpfocus{z-index:2}`,
     `.npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialTile.gpfocus .npSpeedDialName{color:${CORE.white}}`,
     ".npSpeedDialBusy{opacity:.5}",
+    // Release days: the "Out now" tag, a small crimson label at the tile's top left (crimson fill, white words).
+    `.npSpeedDialOutNow{position:absolute;top:${u(6)};left:${u(6)};padding:${u(3)} ${u(6)};border-radius:4px;background:${CORE.crimson};color:${CORE.white};font-size:${uMin(11, 10)};font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;pointer-events:none}`,
     // The full-screen page's roomy cards: larger names.
     `.npSpeedDialFull .npSpeedDialName{font-size:${uMin(18, 14)};left:${u(14)};right:${u(12)};bottom:${uMin(14, 12)}}`,
     // The Quick Access grid is secondary to the player: smaller names.
@@ -11879,7 +12068,7 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
                 return;
             }
             onPlay();
-        }, onOKActionDescription: t.play, onSecondaryButton: onMore ? (event) => onMore(event?.currentTarget ?? event?.target ?? undefined) : undefined, onSecondaryActionDescription: onMore ? t.more : undefined, onButtonDown: onButtonDown, onFocus: (event) => { onFocused(); event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); }, onPointerDown: startHold, onPointerUp: cancelHold, onPointerLeave: cancelHold, onPointerCancel: cancelHold, onContextMenu: (event) => { event?.preventDefault?.(); cancelHold(); onMore?.(event?.currentTarget ?? undefined); }, children: [SP_JSX.jsx(CoverImage, { urls: [item.thumbnail], lazy: true }), SP_JSX.jsx("div", { className: "npSpeedDialShade" }), item.pinned ? (SP_JSX.jsx("span", { "aria-label": t.pinned, style: { position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), borderRadius: "6px", background: CORE.gunmetal, color: CORE.steel }, children: SP_JSX.jsx(FaThumbtack, { size: "1em", style: { fontSize: uMin(11, 10) } }) })) : null, SP_JSX.jsx("div", { className: "npSpeedDialName", children: item.title })] }));
+        }, onOKActionDescription: t.play, onSecondaryButton: onMore ? (event) => onMore(event?.currentTarget ?? event?.target ?? undefined) : undefined, onSecondaryActionDescription: onMore ? t.more : undefined, onButtonDown: onButtonDown, onFocus: (event) => { onFocused(); event?.currentTarget?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" }); }, onPointerDown: startHold, onPointerUp: cancelHold, onPointerLeave: cancelHold, onPointerCancel: cancelHold, onContextMenu: (event) => { event?.preventDefault?.(); cancelHold(); onMore?.(event?.currentTarget ?? undefined); }, children: [SP_JSX.jsx(CoverImage, { urls: [item.thumbnail], lazy: true }), SP_JSX.jsx("div", { className: "npSpeedDialShade" }), item.pinned ? (SP_JSX.jsx("span", { "aria-label": t.pinned, style: { position: "absolute", top: u(6), right: u(6), display: "flex", padding: u(4), borderRadius: "6px", background: CORE.gunmetal, color: CORE.steel }, children: SP_JSX.jsx(FaThumbtack, { size: "1em", style: { fontSize: uMin(11, 10) } }) })) : null, item.outNow && !item.pinned ? SP_JSX.jsx("span", { className: "npSpeedDialOutNow", children: t.outNow }) : null, SP_JSX.jsx("div", { className: "npSpeedDialName", children: item.title })] }));
 }
 /**
  * The Speed dial: an app-style grid of square tiles (10 px corners) straight on the starfield under its small grey caps
@@ -11895,13 +12084,13 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
 function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style, headerExtra }) {
     const t = getTranslations("speedDial");
     const gridRef = SP_REACT.useRef(null);
-    const { value: result, pinned, answered } = useSpeedDial(gridRef);
+    const { value: result, pinned, outNow, answered } = useSpeedDial(gridRef);
     const [busyKey, setBusyKey] = SP_REACT.useState("");
     const [page, setPage] = SP_REACT.useState(0);
     const tileRefs = SP_REACT.useRef([]);
     const focusedSlot = SP_REACT.useRef(-1);
     const full = variant === "full";
-    const merged = visibleTiles(pinned, result, signedOut);
+    const merged = visibleTiles(pinned, result, signedOut, outNow);
     const items = full ? fullItems(merged) : compactItems(merged);
     const columns = full ? FULL_COLUMNS : COMPACT_COLUMNS;
     const pageSize = columns * (full ? FULL_ROWS : COMPACT_ROWS);
@@ -11962,7 +12151,7 @@ function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style, headerEx
         };
         const pin = () => void togglePinned(item);
         try {
-            DFL.showContextMenu(SP_JSX.jsxs(DFL.Menu, { label: item.title, children: [SP_JSX.jsx(DFL.MenuItem, { onSelected: pin, children: isPinned(pinned, item) ? t.unpin : t.pin }), !full && onOpenFull ? SP_JSX.jsx(DFL.MenuItem, { onSelected: openFull, children: t.openFull }) : null] }), anchor);
+            DFL.showContextMenu(SP_JSX.jsxs(DFL.Menu, { label: item.title, children: [SP_JSX.jsx(DFL.MenuItem, { onSelected: pin, children: isPinned(pinned, item) ? t.unpin : t.pin }), item.outNow ? SP_JSX.jsx(DFL.MenuItem, { onSelected: () => void dismissRelease(item), children: t.removeOutNow }) : null, !full && onOpenFull ? SP_JSX.jsx(DFL.MenuItem, { onSelected: openFull, children: t.openFull }) : null] }), anchor);
         }
         catch {
             pin();
@@ -47284,10 +47473,16 @@ function Content() {
                                                 void runAction(async () => { await setMediaPlayer(player.id); }); } }, player.id)))] })) : null, SP_JSX.jsxs("div", { style: { marginTop: u(14) }, children: [SP_JSX.jsx(PeerTabs, { tabs: tabs, current: shownTab, onSelect: selectTab, selectOnFocus: true }), shownTab !== "speedDial" ? SP_JSX.jsx(PeerSectionTitle, { tabs: tabs, current: shownTab }) : null] }), SP_JSX.jsx("div", { style: { marginTop: u(12) }, children: tabBody() })] })] }) })] }));
 }
 // The header's Expand button: the selected source's full-screen page (Apple Music: the Now Playing page).
-const QAM_EXPAND_CSS = [
-    `.npQamExpand${MIX_BOOST}{background-color:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;box-shadow:none!important}`,
-    shortFocusRules(".npQamExpand"),
-].join("\n");
+// Mark V (Quick Access title on the design brief): the button sits on the title row like Core's own Quick Access title
+// buttons, clear at rest (Option B: no gunmetal box on the starfield), and takes Core's focus from Core's kit when Core
+// publishes it (window.__eternalKit, src/eternalKit.ts), else Mix's own short-line focus, which draws the same.
+function qamExpandCss() {
+    const kitFocus = kitFocusRule([`.npQamExpand${MIX_BOOST}`], "under");
+    return [
+        `.npQamExpand${MIX_BOOST}{background-color:transparent!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;box-shadow:none!important}`,
+        kitFocus || shortFocusRules(".npQamExpand"),
+    ].join("\n");
+}
 function openFullScreenFor(key) {
     if (key === "youtubeMusic")
         navigateToYouTubeMusicBigPicture();
@@ -47298,7 +47493,7 @@ function openFullScreenFor(key) {
 }
 function QamExpandButton({ sourceKey }) {
     const label = getTranslations("qam").expand;
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("style", { children: QAM_EXPAND_CSS }), SP_JSX.jsx(DFL.DialogButton, { className: "npQamExpand", "aria-label": label, onOKActionDescription: label, onClick: () => openFullScreenFor(sourceKey), style: QAM_EXPAND_STYLE, children: SP_JSX.jsx(ExpandGlyph, { size: "1em" }) })] }));
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("style", { children: qamExpandCss() }), SP_JSX.jsx(DFL.DialogButton, { className: "npQamExpand", "aria-label": label, onOKActionDescription: label, onClick: () => openFullScreenFor(sourceKey), style: QAM_EXPAND_STYLE, children: SP_JSX.jsx(ExpandGlyph, { size: "1em" }) })] }));
 }
 function NowPlayingTitle() {
     const [key, setKey] = SP_REACT.useState(loadEnabledAppKeys()[0]);
@@ -47323,7 +47518,7 @@ function NowPlayingTitle() {
     // The tab title like Core's Quick Access header: Steam's 22 px bold, white, at the left
     // with Core's 16 px inset; the source small and grey under it. Never grows (see QAM_TITLE_STYLE).
     // Option B: one row, the cassette and the title at the left and the Expand button at the right.
-    return (SP_JSX.jsxs("div", { style: QAM_HEADER_STYLE, children: [SP_JSX.jsxs("div", { "aria-label": label, title: label, style: QAM_TITLE_STYLE, children: [SP_JSX.jsxs("span", { style: QAM_TITLE_NAME_STYLE, children: [SP_JSX.jsx(CassetteIcon, { size: "0.95em", style: QAM_TITLE_ICON_STYLE }), title] }), source ? SP_JSX.jsx("span", { style: QAM_TITLE_SOURCE_STYLE, children: source }) : null] }), SP_JSX.jsx(QamExpandButton, { sourceKey: key })] }));
+    return (SP_JSX.jsxs("div", { style: QAM_HEADER_STYLE, children: [SP_JSX.jsxs("div", { className: "core-qam-title", "aria-label": label, title: label, style: QAM_TITLE_STYLE, children: [SP_JSX.jsxs("span", { style: QAM_TITLE_NAME_STYLE, children: [SP_JSX.jsx(CassetteIcon, { size: "0.95em", style: QAM_TITLE_ICON_STYLE }), title] }), source ? SP_JSX.jsx("span", { style: QAM_TITLE_SOURCE_STYLE, children: source }) : null] }), SP_JSX.jsx(QamExpandButton, { sourceKey: key })] }));
 }
 function duckForGamesEnabled() {
     try {

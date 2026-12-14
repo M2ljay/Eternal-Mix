@@ -346,6 +346,14 @@ export function youtubeMusicSetSpeedDialPins(items: object[]): Promise<ApiResult
   return call<[items: object[]], ApiResult<unknown>>("youtube_music_set_speed_dial_pins", items);
 }
 
+export function youtubeMusicGetNewReleases(refresh = false): Promise<ApiResult<unknown>> {
+  return call<[refresh: boolean], ApiResult<unknown>>("youtube_music_get_new_releases", refresh);
+}
+
+export function youtubeMusicDismissRelease(key: string): Promise<ApiResult<unknown>> {
+  return call<[key: string], ApiResult<unknown>>("youtube_music_dismiss_release", key);
+}
+
 export function youtubeMusicGetSpeedDialQueue(item: object): Promise<ApiResult<{ tracks: any[]; mode: string; playlistId: string }>> {
   return call<[item: object], ApiResult<{ tracks: any[]; mode: string; playlistId: string }>>("youtube_music_get_speed_dial_queue", item);
 }

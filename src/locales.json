@@ -342,7 +342,10 @@
       "nothingToPlay": "Nothing to play here",
       "pinned": "Pinned",
       "fromHistory": "from your recent listening",
-      "fromCached": "last saved, couldn't refresh"
+      "fromCached": "last saved, couldn't refresh",
+      "outNow": "Out now",
+      "removeOutNow": "Remove from Out now",
+      "outNowToast": "New from {artist}"
     },
     "qam": {
       "resume": "Resume",
@@ -728,7 +731,10 @@
       "nothingToPlay": "Niente da riprodurre qui",
       "pinned": "Fissato",
       "fromHistory": "dai tuoi ascolti recenti",
-      "fromCached": "ultimo salvato, aggiornamento non riuscito"
+      "fromCached": "ultimo salvato, aggiornamento non riuscito",
+      "outNow": "Appena uscito",
+      "removeOutNow": "Togli da Appena uscito",
+      "outNowToast": "Novità da {artist}"
     },
     "qam": {
       "resume": "Riprendi",
@@ -1114,7 +1120,10 @@
       "nothingToPlay": "No hay nada que reproducir",
       "pinned": "Fijado",
       "fromHistory": "de lo que escuchaste hace poco",
-      "fromCached": "último guardado, no se pudo actualizar"
+      "fromCached": "último guardado, no se pudo actualizar",
+      "outNow": "Ya disponible",
+      "removeOutNow": "Quitar de Ya disponible",
+      "outNowToast": "Novedad de {artist}"
     },
     "qam": {
       "resume": "Reanudar",
@@ -1500,7 +1509,10 @@
       "nothingToPlay": "Rien à lire ici",
       "pinned": "Épinglé",
       "fromHistory": "d'après vos écoutes récentes",
-      "fromCached": "dernière version, actualisation impossible"
+      "fromCached": "dernière version, actualisation impossible",
+      "outNow": "Vient de sortir",
+      "removeOutNow": "Retirer de Vient de sortir",
+      "outNowToast": "Nouveauté de {artist}"
     },
     "qam": {
       "resume": "Reprendre",
@@ -1886,7 +1898,10 @@
       "nothingToPlay": "Hier gibt es nichts abzuspielen",
       "pinned": "Angeheftet",
       "fromHistory": "aus deinem zuletzt Gehörten",
-      "fromCached": "zuletzt gespeichert, Aktualisierung fehlgeschlagen"
+      "fromCached": "zuletzt gespeichert, Aktualisierung fehlgeschlagen",
+      "outNow": "Neu erschienen",
+      "removeOutNow": "Aus Neu erschienen entfernen",
+      "outNowToast": "Neu von {artist}"
     },
     "qam": {
       "resume": "Fortsetzen",
@@ -2272,7 +2287,10 @@
       "nothingToPlay": "Nada para tocar aqui",
       "pinned": "Fixado",
       "fromHistory": "do que você ouviu recentemente",
-      "fromCached": "último salvo, não foi possível atualizar"
+      "fromCached": "último salvo, não foi possível atualizar",
+      "outNow": "Lançamento",
+      "removeOutNow": "Remover de Lançamento",
+      "outNowToast": "Novo de {artist}"
     },
     "qam": {
       "resume": "Retomar",
@@ -2658,7 +2676,10 @@
       "nothingToPlay": "Здесь нечего воспроизвести",
       "pinned": "Закреплено",
       "fromHistory": "из недавно прослушанного",
-      "fromCached": "последняя сохранённая, обновить не удалось"
+      "fromCached": "последняя сохранённая, обновить не удалось",
+      "outNow": "Новинка",
+      "removeOutNow": "Убрать из новинок",
+      "outNowToast": "Новое от {artist}"
     },
     "qam": {
       "resume": "Продолжить",
@@ -3044,7 +3065,10 @@
       "nothingToPlay": "再生できるものがありません",
       "pinned": "固定済み",
       "fromHistory": "最近の再生から",
-      "fromCached": "前回の保存内容（更新できませんでした）"
+      "fromCached": "前回の保存内容（更新できませんでした）",
+      "outNow": "新着",
+      "removeOutNow": "新着から外す",
+      "outNowToast": "{artist} の新作"
     },
     "qam": {
       "resume": "再開",
@@ -3430,7 +3454,10 @@
       "nothingToPlay": "재생할 항목이 없습니다",
       "pinned": "고정됨",
       "fromHistory": "최근 감상 기록에서",
-      "fromCached": "마지막 저장본, 새로고침하지 못함"
+      "fromCached": "마지막 저장본, 새로고침하지 못함",
+      "outNow": "새 앨범",
+      "removeOutNow": "새 앨범에서 제거",
+      "outNowToast": "{artist}의 새 앨범"
     },
     "qam": {
       "resume": "이어 듣기",
@@ -3816,7 +3843,10 @@
       "nothingToPlay": "没有可播放的内容",
       "pinned": "已置顶",
       "fromHistory": "来自最近收听",
-      "fromCached": "上次保存的内容，无法刷新"
+      "fromCached": "上次保存的内容，无法刷新",
+      "outNow": "新发行",
+      "removeOutNow": "从新发行中移除",
+      "outNowToast": "{artist} 的新作"
     },
     "qam": {
       "resume": "继续播放",

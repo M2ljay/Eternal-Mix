@@ -19,6 +19,11 @@ export type SpeedDialItem = {
   playlistId: string;
   params: string;
   track?: any;
+  // Release days (Core's Canon Events, mix_releases.py): a followed artist's new album or single, first in the dial
+  // with an "Out now" tag for its week (a massive artist's until the user removes it).
+  outNow?: boolean;
+  releaseKey?: string;
+  massive?: boolean;
 };
 
 // Where the tiles came from: YouTube Music's own Speed dial shelf (the mobile home feed),
@@ -45,6 +50,8 @@ export const SPEED_DIAL_EVENT = "nowPlaying:speedDialChanged";
 const TYPES: readonly SpeedDialType[] = ["song", "album", "playlist", "artist", "mix", "podcast", "episode"];
 const REASONS: readonly SpeedDialReason[] = ["", "signed_out", "missing", "error"];
 const SOURCES: readonly SpeedDialSource[] = ["", "speed_dial", "history", "cached"];
+
+const RELEASE_KEY = /^album:[A-Za-z0-9_-]{1,120}$/;
 
 function text(value: unknown, max = 300): string {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -73,6 +80,9 @@ export function sanitizeResult(value: unknown): SpeedDialResult {
       playlistId: text(entry?.playlistId, 200),
       params: text(entry?.params, 200),
       ...(entry?.track && typeof entry.track === "object" ? { track: entry.track } : {}),
+      ...(entry?.outNow === true && RELEASE_KEY.test(String(entry?.releaseKey ?? ""))
+        ? { outNow: true, releaseKey: String(entry.releaseKey), massive: entry?.massive === true }
+        : {}),
     });
   }
   const reason = REASONS.includes(raw.reason) ? raw.reason : items.length ? "" : "error";
@@ -110,11 +120,41 @@ export function fullItems(items: SpeedDialItem[]): SpeedDialItem[] {
   return items.slice(0, FULL_COLUMNS * FULL_ROWS * FULL_PAGES);
 }
 
-/** The tiles shown: pins and fetched tiles, or the pins alone while signed out (the
- *  fetched ones would be stale or not the account's). */
-export function visibleTiles(pins: SpeedDialItem[], result: SpeedDialResult | null, signedOut: boolean): SpeedDialItem[] {
-  return mergePinned(pins, signedOut || result?.expired ? [] : result?.items ?? []);
+/** The tiles shown: Out now releases first, then pins and fetched tiles, or the pins alone while signed out (the
+ *  fetched ones and the releases would be stale or not the account's). */
+export function visibleTiles(pins: SpeedDialItem[], result: SpeedDialResult | null, signedOut: boolean, outNow: SpeedDialItem[] = []): SpeedDialItem[] {
+  const away = signedOut || result?.expired;
+  return withOutNow(away ? [] : outNow, mergePinned(pins, away ? [] : result?.items ?? []));
 }
+
+export type ReleasesResult = { items: SpeedDialItem[]; fresh: string[] };
+
+/** The backend's Out now answer, checked: only album tiles with a release key; `fresh` only names those tiles. */
+export function sanitizeReleases(value: unknown): ReleasesResult {
+  const raw = (value && typeof value === "object" ? value : {}) as any;
+  const items = sanitizeResult({ items: Array.isArray(raw.items) ? raw.items : [] }).items
+    .filter((item) => item.outNow && item.type === "album");
+  const keys = new Set(items.map((item) => item.releaseKey));
+  const fresh = (Array.isArray(raw.fresh) ? raw.fresh : []).map(String).filter((key: string) => keys.has(key));
+  return { items, fresh };
+}
+
+/** Out now tiles first (as the backend ordered them), then the rest without them; a pinned release stays a pin. */
+export function withOutNow(outNow: SpeedDialItem[], tiles: SpeedDialItem[]): SpeedDialItem[] {
+  const pinned = new Set(tiles.filter((tile) => tile.pinned).map(itemKey));
+  const first = outNow.filter((item) => !pinned.has(itemKey(item)));
+  const taken = new Set(first.map(itemKey));
+  return [...first, ...tiles.filter((tile) => !taken.has(itemKey(tile)))];
+}
+
+/** The keys of *fresh* not toasted before (the Out now toast shows once per release). */
+export function untoasted(fresh: string[], toasted: string[]): string[] {
+  const done = new Set(toasted);
+  return fresh.filter((key) => !done.has(key));
+}
+
+export const RELEASE_TOASTS_KEY = "nowPlaying:releaseToasts:v1";
+export const RELEASE_TOASTS_MAX = 200;
 
 export type PlayPlan =
   | { kind: "collection"; collection: "album" | "playlist"; id: string }

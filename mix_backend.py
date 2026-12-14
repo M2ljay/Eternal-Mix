@@ -4698,6 +4698,12 @@ class Plugin:
     async def youtube_music_set_speed_dial_pins(self, items: List[Dict[str, Any]]) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.set_speed_dial_pins, items if isinstance(items, list) else [])
 
+    async def youtube_music_get_new_releases(self, refresh: bool = False) -> Dict[str, Any]:
+        return await self._youtube_music_result(self._youtube_music.get_new_releases, refresh is True)
+
+    async def youtube_music_dismiss_release(self, key: str) -> Dict[str, Any]:
+        return await self._youtube_music_result(self._youtube_music.dismiss_release, key if isinstance(key, str) else "")
+
     async def youtube_music_get_speed_dial_queue(self, item: Dict[str, Any]) -> Dict[str, Any]:
         return await self._youtube_music_result(self._youtube_music.get_speed_dial_queue, item if isinstance(item, dict) else {})
 

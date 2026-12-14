@@ -10,6 +10,7 @@ import * as python from "./python";
 import { CORE, CORE_RADII } from "./corePalette";
 import { CoverImage, coreShoulderCss, u, uMin } from "./coreParts";
 import { shortFocusRules } from "./mixFocus";
+import { kitToast } from "./eternalKit";
 import { clampPage, dialPage, dialPageCount, focusSlotAfterPaging, pageLabel, stepPage } from "./qamModel";
 import { noteSpeedDialAnswer, SIGNED_IN_EVENT } from "./ytmAuth";
 import { getTranslations, localizeRuntimeMessage } from "./i18n";
@@ -37,7 +38,12 @@ import {
   pickEpisodeIndex,
   playPlan,
   itemKey,
+  RELEASE_TOASTS_KEY,
+  RELEASE_TOASTS_MAX,
+  type ReleasesResult,
+  sanitizeReleases,
   sanitizeResult,
+  untoasted,
   type SpeedDialItem,
   sourceHintKey,
   type SpeedDialResult,
@@ -56,6 +62,71 @@ let focusFullViewOnOpen = false;
 let pins: SpeedDialItem[] = [];
 let pinsRequest: Promise<void> | null = null;
 const PINS_EVENT = "nowPlaying:speedDialPinsChanged";
+// Release days (Core's Canon Events): the followed artists' releases that are Out now. Asked once an hour at most;
+// the backend checks YouTube Music at most every six hours and otherwise answers from what it stored.
+let releases: SpeedDialItem[] = [];
+let releasesAskedAt = 0;
+const RELEASES_EVENT = "nowPlaying:speedDialReleasesChanged";
+const RELEASES_ASK_GAP_MS = 60 * 60 * 1000;
+
+function publishReleases(next: SpeedDialItem[]) {
+  releases = next;
+  try { window.dispatchEvent(new Event(RELEASES_EVENT)); } catch { /* window gone */ }
+}
+
+function toastedReleases(): string[] {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(RELEASE_TOASTS_KEY) || "[]");
+    return Array.isArray(value) ? value.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+// One toast per release, the day it is first seen: through Core's toaster when Core's kit is there (Core's mark on
+// it), else Decky's.
+function toastFreshReleases(answer: ReleasesResult) {
+  const keys = untoasted(answer.fresh, toastedReleases());
+  if (!keys.length) return;
+  const t = getTranslations("speedDial");
+  for (const key of keys.slice(0, 3)) {
+    const item = answer.items.find((tile) => tile.releaseKey === key);
+    if (!item) continue;
+    const title = item.subtitle ? t.outNowToast.replace("{artist}", item.subtitle) : t.outNow;
+    if (!kitToast(item.title, title)) toaster.toast({ title, body: item.title, duration: 5000 });
+  }
+  try {
+    window.localStorage.setItem(RELEASE_TOASTS_KEY, JSON.stringify([...toastedReleases(), ...keys].slice(-RELEASE_TOASTS_MAX)));
+  } catch { /* storage unavailable: the toast may show again */ }
+}
+
+function loadReleases(): void {
+  const now = Date.now();
+  if (now - releasesAskedAt < RELEASES_ASK_GAP_MS) return;
+  releasesAskedAt = now;
+  void python.youtubeMusicGetNewReleases(false)
+    .then((result) => {
+      if (!result?.ok) { reportSpeedDialOnce("releases_failed", { error: errorText(result?.error ?? "no answer") }); return; }
+      const answer = sanitizeReleases(result.data);
+      publishReleases(answer.items);
+      toastFreshReleases(answer);
+    })
+    .catch((error) => { reportSpeedDialOnce("releases_failed", { error: errorText(error) }); });
+}
+
+async function dismissRelease(item: SpeedDialItem): Promise<void> {
+  if (!item.releaseKey) return;
+  const before = releases;
+  publishReleases(releases.filter((tile) => tile.releaseKey !== item.releaseKey));
+  try {
+    const result = await python.youtubeMusicDismissRelease(item.releaseKey);
+    if (!result?.ok) throw new Error(String(result?.error ?? "no answer"));
+    publishReleases(sanitizeReleases(result.data).items);
+  } catch (error) {
+    publishReleases(before);
+    notify(localizeRuntimeMessage(error, getTranslations("youtubeMusic").genericError));
+  }
+}
 
 function publishPins(next: SpeedDialItem[]) {
   pins = next;
@@ -182,9 +253,10 @@ export function startSpeedDialFreshness(): () => void {
  * stale. A new answer that arrives while focus is inside the grid waits until focus
  * leaves it (or the grid closes), so the tile under the cursor never moves or vanishes.
  */
-function useSpeedDial(gridRef: { current: HTMLElement | null }): { value: SpeedDialResult | null; pinned: SpeedDialItem[]; answered: boolean } {
+function useSpeedDial(gridRef: { current: HTMLElement | null }): { value: SpeedDialResult | null; pinned: SpeedDialItem[]; outNow: SpeedDialItem[]; answered: boolean } {
   const [value, setValue] = useState<SpeedDialResult | null>(current);
   const [pinned, setPinned] = useState<SpeedDialItem[]>(pins);
+  const [outNow, setOutNow] = useState<SpeedDialItem[]>(releases);
   const [answered, setAnswered] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -196,12 +268,15 @@ function useSpeedDial(gridRef: { current: HTMLElement | null }): { value: SpeedD
     const changed = () => { if (focusInside()) waiting = true; else apply(); };
     const focusMoved = () => { if (waiting) window.setTimeout(() => { if (waiting && !focusInside()) apply(); }, 0); };
     const pinsChanged = () => { if (alive) setPinned(pins); };
+    const releasesChanged = () => { if (alive) setOutNow(releases); };
     const signedIn = () => { void loadSpeedDial(OPEN_MAX_AGE_S); };
     window.addEventListener(SIGNED_IN_EVENT, signedIn);
     window.addEventListener(SPEED_DIAL_EVENT, changed);
     window.addEventListener(PINS_EVENT, pinsChanged);
+    window.addEventListener(RELEASES_EVENT, releasesChanged);
     document.addEventListener("focusout", focusMoved, true);
     void loadPins();
+    loadReleases();
     if (current) {
       setAnswered(true);
       refreshSpeedDialIfStale("open");
@@ -213,10 +288,11 @@ function useSpeedDial(gridRef: { current: HTMLElement | null }): { value: SpeedD
       window.removeEventListener(SPEED_DIAL_EVENT, changed);
       window.removeEventListener(SIGNED_IN_EVENT, signedIn);
       window.removeEventListener(PINS_EVENT, pinsChanged);
+      window.removeEventListener(RELEASES_EVENT, releasesChanged);
       document.removeEventListener("focusout", focusMoved, true);
     };
   }, []);
-  return { value, pinned, answered };
+  return { value, pinned, outNow, answered };
 }
 
 function notify(body: string) {
@@ -265,6 +341,8 @@ const TILE_CSS = [
   `.npSpeedDialTile:focus,.npSpeedDialTile.gpfocus{z-index:2}`,
   `.npSpeedDialTile:focus .npSpeedDialName,.npSpeedDialTile.gpfocus .npSpeedDialName{color:${CORE.white}}`,
   ".npSpeedDialBusy{opacity:.5}",
+  // Release days: the "Out now" tag, a small crimson label at the tile's top left (crimson fill, white words).
+  `.npSpeedDialOutNow{position:absolute;top:${u(6)};left:${u(6)};padding:${u(3)} ${u(6)};border-radius:4px;background:${CORE.crimson};color:${CORE.white};font-size:${uMin(11, 10)};font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;pointer-events:none}`,
   // The full-screen page's roomy cards: larger names.
   `.npSpeedDialFull .npSpeedDialName{font-size:${uMin(18, 14)};left:${u(14)};right:${u(12)};bottom:${uMin(14, 12)}}`,
   // The Quick Access grid is secondary to the player: smaller names.
@@ -325,6 +403,7 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
           <FaThumbtack size="1em" style={{ fontSize: uMin(11, 10) }} />
         </span>
       ) : null}
+      {item.outNow && !item.pinned ? <span className="npSpeedDialOutNow">{t.outNow}</span> : null}
       <div className="npSpeedDialName">{item.title}</div>
     </Focusable>
   );
@@ -344,13 +423,13 @@ function SpeedDialTile({ item, busy, onPlay, onMore, onFocused, tileRef, onButto
 export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style, headerExtra }: { variant: "qam" | "full"; onOpenFull?: () => void; signedOut?: boolean; style?: CSSProperties; headerExtra?: ReactNode }) {
   const t = getTranslations("speedDial");
   const gridRef = useRef<HTMLDivElement>(null);
-  const { value: result, pinned, answered } = useSpeedDial(gridRef);
+  const { value: result, pinned, outNow, answered } = useSpeedDial(gridRef);
   const [busyKey, setBusyKey] = useState("");
   const [page, setPage] = useState(0);
   const tileRefs = useRef<(HTMLElement | null)[]>([]);
   const focusedSlot = useRef(-1);
   const full = variant === "full";
-  const merged = visibleTiles(pinned, result, signedOut);
+  const merged = visibleTiles(pinned, result, signedOut, outNow);
   const items = full ? fullItems(merged) : compactItems(merged);
   const columns = full ? FULL_COLUMNS : COMPACT_COLUMNS;
   const pageSize = columns * (full ? FULL_ROWS : COMPACT_ROWS);
@@ -404,6 +483,7 @@ export function SpeedDialGrid({ variant, onOpenFull, signedOut = false, style, h
       showContextMenu(
         <Menu label={item.title}>
           <MenuItem onSelected={pin}>{isPinned(pinned, item) ? t.unpin : t.pin}</MenuItem>
+          {item.outNow ? <MenuItem onSelected={() => void dismissRelease(item)}>{t.removeOutNow}</MenuItem> : null}
           {!full && onOpenFull ? <MenuItem onSelected={openFull}>{t.openFull}</MenuItem> : null}
         </Menu>,
         anchor,

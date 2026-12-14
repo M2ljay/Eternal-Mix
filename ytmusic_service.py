@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import functools
 import hashlib
 import json
@@ -18,6 +19,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import mix_releases
 import mix_soundtrack
 import mix_speed_dial
 
@@ -99,6 +101,8 @@ class YouTubeMusicService:
             for name in ("youtube-music-speed-dial-last-good.json", "youtube-music-speed-dial-last-good-v2.json"))
         self._speed_dial_account_tried = False
         self.speed_dial_pins_path = os.path.join(settings_dir, "youtube-music-speed-dial-pins.json")
+        self.releases_path = os.path.join(settings_dir, "youtube-music-releases.json")
+        self._releases_lock = threading.Lock()
         self._logger = logger
         self._lock = threading.RLock()
         self._client: Any = None
@@ -1465,6 +1469,75 @@ class YouTubeMusicService:
         self._write_json_file(self.speed_dial_pins_path, {"items": pins})
         self._log(f"YouTube Music speed dial: pins saved, count={len(pins)}")
         return pins
+
+    # ---- Release days (Core's Canon Events, mix_releases.py) ----
+
+    RELEASES_CHECK_EVERY_S = 6 * 3600
+
+    def _releases_state(self) -> Dict[str, Any]:
+        return mix_releases.clean_state(self._read_json_file(self.releases_path))
+
+    def _check_followed_releases(self, today: Any) -> Tuple[Dict[str, Any], List[str], int]:
+        """One check of the followed artists' pages. Answers the new state, today's fresh keys and the artists read."""
+        client = self._client_for_request(True)
+        with self._request_context(client):
+            subscriptions = client.get_library_subscriptions(limit=100)
+        artists = mix_releases.followed_artists(subscriptions)
+
+        def read(artist: Tuple[str, str]) -> List[Dict[str, Any]]:
+            request_client = self._independent_client_for_request(True)
+            try:
+                with self._request_context(request_client):
+                    page = request_client.get_artist(artist[0])
+                return mix_releases.releases_from_artist(artist[1], page)
+            except Exception as exc:
+                self._log(f"YouTube Music releases: one artist page unavailable ({mix_speed_dial.short_error(exc)})")
+                return []
+
+        found: List[Dict[str, Any]] = []
+        with ThreadPoolExecutor(max_workers=4, thread_name_prefix="NowPlaying-YTM-Releases") as pool:
+            for releases in pool.map(read, artists):
+                found.extend(releases)
+        state, fresh = mix_releases.track_releases(self._releases_state(), found, today)
+        return state, fresh, len(artists)
+
+    def get_new_releases(self, refresh: bool = False) -> Dict[str, Any]:
+        """The followed artists' releases that are Out now, as speed dial tiles, and the keys first seen today.
+
+        Checks YouTube Music at most every RELEASES_CHECK_EVERY_S (refresh=True checks now); between checks it
+        answers from the stored state, so a release stays Out now for its week whatever happens to the network.
+        Never raises: signed out or failing, it answers what the stored state holds. The log line carries counts
+        only, never a title, an artist or an id.
+        """
+        today = datetime.date.today()
+        with self._releases_lock:
+            stored = self._read_json_file(self.releases_path)
+            state = mix_releases.clean_state(stored)
+            checked_at = stored.get("checkedAt") if isinstance(stored, dict) else 0
+            checked_at = checked_at if isinstance(checked_at, (int, float)) else 0
+            fresh: List[str] = []
+            due = refresh or time.time() - checked_at >= self.RELEASES_CHECK_EVERY_S
+            if due and self._has_auth() and not self._auth_expired():
+                try:
+                    state, fresh, artists = self._check_followed_releases(today)
+                    self._write_json_file(self.releases_path, {**state, "checkedAt": time.time()})
+                    self._log(f"YouTube Music releases: checked {artists} followed artists, {len(fresh)} new today")
+                except Exception as exc:
+                    if mix_speed_dial.is_auth_failure(exc):
+                        self._note_auth(False, "followed artists refused the sign-in")
+                    self._log(f"YouTube Music releases: check failed ({mix_speed_dial.short_error(exc)})")
+            items = mix_releases.out_now(state, today)
+        return {"items": items, "fresh": [key for key in fresh if any(item["releaseKey"] == key for item in items)]}
+
+    def dismiss_release(self, key: Any) -> Dict[str, Any]:
+        """Takes a release off the speed dial's Out now place; answers the tiles still Out now."""
+        with self._releases_lock:
+            stored = self._read_json_file(self.releases_path)
+            checked_at = stored.get("checkedAt", 0) if isinstance(stored, dict) else 0
+            state = mix_releases.dismiss(stored, key)
+            self._write_json_file(self.releases_path, {**state, "checkedAt": checked_at})
+            items = mix_releases.out_now(state, datetime.date.today())
+        return {"items": items, "fresh": []}
 
     @staticmethod
     @contextlib.contextmanager

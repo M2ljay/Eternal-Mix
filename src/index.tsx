@@ -1,4 +1,5 @@
 import { definePlugin, routerHook, toaster } from "@decky/api";
+import { kitFocusRule } from "./eternalKit";
 import { DUCK_STORAGE_KEY, installGameDucking, type Volumes } from "./gameDucking";
 import { DialogButton, Focusable, GamepadButton, Navigation, PanelSection, PanelSectionRow, Router } from "@decky/ui";
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -3698,10 +3699,16 @@ function Content() {
 }
 
 // The header's Expand button: the selected source's full-screen page (Apple Music: the Now Playing page).
-const QAM_EXPAND_CSS = [
-  `.npQamExpand${MIX_BOOST}{background-color:${CORE.gunmetalRaised}!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;box-shadow:none!important}`,
-  shortFocusRules(".npQamExpand"),
-].join("\n");
+// Mark V (Quick Access title on the design brief): the button sits on the title row like Core's own Quick Access title
+// buttons, clear at rest (Option B: no gunmetal box on the starfield), and takes Core's focus from Core's kit when Core
+// publishes it (window.__eternalKit, src/eternalKit.ts), else Mix's own short-line focus, which draws the same.
+function qamExpandCss(): string {
+  const kitFocus = kitFocusRule([`.npQamExpand${MIX_BOOST}`], "under");
+  return [
+    `.npQamExpand${MIX_BOOST}{background-color:transparent!important;background-image:none!important;color:${CORE.steel}!important;border:0!important;box-shadow:none!important}`,
+    kitFocus || shortFocusRules(".npQamExpand"),
+  ].join("\n");
+}
 
 function openFullScreenFor(key: string) {
   if (key === "youtubeMusic") navigateToYouTubeMusicBigPicture();
@@ -3713,7 +3720,7 @@ function QamExpandButton({ sourceKey }: { sourceKey: string }) {
   const label = getTranslations("qam").expand;
   return (
     <>
-      <style>{QAM_EXPAND_CSS}</style>
+      <style>{qamExpandCss()}</style>
       <DialogButton className="npQamExpand" aria-label={label} onOKActionDescription={label} onClick={() => openFullScreenFor(sourceKey)} style={QAM_EXPAND_STYLE}>
         <ExpandGlyph size="1em" />
       </DialogButton>
@@ -3747,6 +3754,7 @@ function NowPlayingTitle() {
   return (
     <div style={QAM_HEADER_STYLE}>
       <div
+        className="core-qam-title"
         aria-label={label}
         title={label}
         style={QAM_TITLE_STYLE}
